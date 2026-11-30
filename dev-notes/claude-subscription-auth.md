@@ -189,3 +189,48 @@ into files (e.g. `schemas/*.yml`) lets non-R consumers use them.
 - The analysis agent (item O) uses the same `read_claude_code_result()`
   and `log_claude_code_usage()`; its own `read_agent_result()` is gone.
 - Not yet run for real.
+
+## Triage on the subscription, through the runner (plan, 2026-11-30)
+
+Not built. The user chose this way (b) over a subscription token in every
+target repository (a), on 2026-11-30: triage is the last bot of the issue
+flow that can only use the API (the naming check too, still a draft).
+
+**Terms first.** The terms check above (2026-10-16) put triage under
+"triggered by others": API with WIF. Triage answers anyone's issue, so on
+the subscription it would answer other people's requests with the user's
+token, which the consumer terms don't allow ("routing requests through
+Free/Pro/Max credentials on behalf of others"). Before building, re-check
+the current pages, and choose one of:
+
+- **Maintainer-started only:** the runner triages an issue only when a
+  listed login asks for it (the `bot-triage` label, which exists already,
+  or a new `bot-triage-sub`). The user decides every run, as with the
+  implementer. Issues nobody asked about stay with the API triage, or
+  untriaged in repositories without WIF.
+- **Automatic for everyone:** only on the API (WIF), as today. A
+  subscription can't take this part.
+
+So (b) changes *who pays when the user asks*, not the automatic triage of
+new issues. Repositories without an Anthropic organization would get
+triage on request only.
+
+**Shape (for the maintainer-started variant):**
+- Target: `issue-triage.yml` gets `runner-repository` (and the App
+  secrets), as `issue-label-check.yml` has. With it, a qualifying request
+  doesn't call Claude here; it sends a `workflow_dispatch` to the runner
+  (`dispatch-runner`, inputs `repository`, `issue`). Without it, nothing
+  changes (WIF). Not breaking.
+- Runner: a caller `triage-issue.yml` in the group `claude-subscription`
+  with `queue: max`; it calls a reusable workflow here that runs the same
+  `R/triage_issue.R` (same prompts, config and schemas) through
+  `call_claude_code_tool()`, then posts with the App's token. Work list as
+  for the idea check: every issue with the request label, oldest first,
+  so a queued run that finds nothing ends at once.
+- The gate checks the request again in the runner (who set the label,
+  from the timeline), as the implementer's `pick` does.
+- A daily limit (input, like the idea check's `daily-limit`), counted from
+  the triage comments' marker; RepositoryOverview's Claude-runs page
+  counts the runs.
+- Slower than today's triage when the queue is busy (a literature watch
+  can hold it back for an hour or more).
