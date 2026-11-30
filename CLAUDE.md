@@ -1402,3 +1402,8 @@ and `CONTRIBUTING.md`); no PRs until a branch model and rules exist.
   hits the limit). Bots skip draft pull requests since
   2026-11-09 (`resolve-suggestion-scope`; callers add `ready_for_review`).
   **Not decided:** new functions and design notes (user: another day).
+  **Proposed, not built (user, 2026-11-30):** disclosure edge-case tests:
+  a standard set of awkward mock data (below each threshold, very few rows,
+  one value, differencing pair) tested for every change that touches what
+  leaves a server, and run by the disclosure reviewer; details in
+  dev-notes/implementer-plan.md, "Proposal: disclosure edge-case tests".
