@@ -39,6 +39,10 @@ out the released commit, builds the package and uploads it with
 `devtools::submit_cran()` without its questions. Then it tags the commit
 `cran-<version>`.
 
+Only a new version is sent: the release workflow runs on every merge into
+`main`, also when only docs or CI changed and no version was released, so
+the submission skips a version that already has its `cran-<version>` tag.
+
 - **CRAN emails the maintainer** (`cre` in `DESCRIPTION`), who confirms the
   submission. That step stays a person's.
 - **`dry-run: true`** (the default) builds the package and shows what would
