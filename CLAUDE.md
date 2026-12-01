@@ -503,6 +503,14 @@ Details per workflow: [dev-notes/roxygen-suggest.md](dev-notes/roxygen-suggest.m
   `claude-setup.qmd` (choosing a model, effort, thinking counts towards
   `max-tokens`), roadmap "Recent changes". Every Claude call goes through
   `call_claude_tool()` (forced tool call; it sets the tool name from config).
+- **Possible bugs -> issues, one rule for both bots** (user, 2026-12-01):
+  at the confidence levels of `bug-issue-min-confidence` (input: lowest
+  level, `bug_issue_levels()`), else `possible_bugs.open_issue` (high), a
+  possible bug gets its own issue with or without a pull request: the test
+  bot's per function (`create_bug_issue()`), the roxygen bot's per file
+  (`create_roxygen_bug_issue()`, linked from the report; the routing
+  fallback leaves those out). Until then the roxygen bot opened none on a
+  PR. **Docs pending:** "Under the hood" roxygen page (the new function).
 - **Provenance** (v1 item K, 2026-11-12): roxygen, test and analysis
   reports end with a small line and a hidden
   `<!-- bot-suggest-provenance: {...} -->` marker — models per profile,

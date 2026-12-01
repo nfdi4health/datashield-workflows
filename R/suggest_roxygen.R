@@ -33,6 +33,7 @@ policy <- suggestion_policy()
 accept_reasons <- accepted_reasons(Sys.getenv("ACCEPT_REASONS"), suggestion_reasons("roxygen", accepted = TRUE, policy = policy), "roxygen")
 code_issue_confidence <- code_issue_confidence_levels(Sys.getenv("CODE_ISSUE_CONFIDENCE"), policy$possible_bugs$report)
 bug_routing <- check_routing(policy$routing$roxygen$possible_bugs, "roxygen possible_bugs")
+issue_levels <- bug_issue_levels(Sys.getenv("BUG_ISSUE_MIN_CONFIDENCE"), policy$possible_bugs$open_issue)
 
 gh_token   <- Sys.getenv("GH_TOKEN")
 repo       <- Sys.getenv("GITHUB_REPOSITORY")
@@ -114,8 +115,33 @@ ctx <- list(
   ds_type = ds_type, role_text = role_text, role_text_local = role_text_local,
   accept_reasons = accept_reasons, code_issue_confidence = code_issue_confidence
 )
+bug_ids_before <- vapply(Filter(function(e) identical(e$kind, "bug"), state$entries), function(e) as.integer(e$id), integer(1))
 reviewed <- review_files(files, state, function(f, parsed, state) review_roxygen_file(f, parsed, state, ctx))
 state <- reviewed$state
+
+# Possible bugs found in this run at an issue confidence (input
+# bug-issue-min-confidence, else possible_bugs$open_issue: high) get their
+# own issue, one per file, as the test bot's do; the bot PR's report links
+# it. The same with or without a pull request.
+for (i in seq_along(state$entries)) {
+  e <- state$entries[[i]]
+  is_new_bug <- identical(e$kind, "bug") && identical(e$status, "active") && !(as.integer(e$id) %in% bug_ids_before)
+  if (is_new_bug && isTRUE(e$confidence %in% issue_levels)) {
+    state$entries[[i]]$issue_pending <- TRUE
+  }
+}
+pending <- Filter(function(e) isTRUE(e$issue_pending), state$entries)
+for (path in unique(vapply(pending, function(e) e$file, character(1)))) {
+  url <- create_roxygen_bug_issue(path, Filter(function(e) identical(e$file, path), pending))
+  for (i in seq_along(state$entries)) {
+    if (isTRUE(state$entries[[i]]$issue_pending) && identical(state$entries[[i]]$file, path)) {
+      state$entries[[i]]$issue <- url %||% NA_character_
+    }
+  }
+}
+for (i in seq_along(state$entries)) {
+  state$entries[[i]]$issue_pending <- NULL
+}
 stats <- reviewed$stats
 updated_files <- reviewed$updated
 # man/ follows the changed roxygen blocks: only the changed files' pages.
@@ -132,12 +158,14 @@ writeLines(updated_files, "updated_files.txt")
 # one. Without a suggestion PR, possible bugs go where
 # routing$roxygen$possible_bugs of the policy file says: by default a
 # comment on the originating PR (posted once), or without a PR that
-# month's issue (report_sweep_code_issues(); callers grant `issues: write`).
+# month's issue (report_sweep_code_issues(); callers grant `issues: write`),
+# leaving out those that got their own issue above.
 if (length(updated_files) > 0 || !is.null(pr_body)) {
   writeLines(format_roxygen_summary(state), "suggestion_summary.md")
   writeLines(format_roxygen_report(state, list(sha = reviewed_sha, stats = stats), state$legacy), "suggestion_report.md")
-} else if (any(vapply(state$entries, function(e) identical(e$kind, "bug"), logical(1)))) {
-  bugs <- paste(format_code_issues(state$entries), collapse = "\n")
+} else if (any(vapply(state$entries, function(e) identical(e$kind, "bug") && is.null(e$issue), logical(1)))) {
+  # those that already have their own issue aren't repeated here
+  bugs <- paste(format_code_issues(Filter(function(e) is.null(e$issue), state$entries)), collapse = "\n")
   if (nzchar(pr_number)) {
     destination <- bug_routing$on_pr
   } else {

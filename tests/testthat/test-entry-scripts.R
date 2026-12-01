@@ -35,6 +35,25 @@ test_that("suggest_roxygen.R documents add1's return value and reports clamp's p
   expect_true(file.exists(file.path(dir, "suggestion_summary.md")))
 })
 
+test_that("suggest_roxygen.R opens an issue for a possible bug at bug-issue-min-confidence and links it", {
+  dir <- local_fixture("r-package")
+  writeLines(c("R/add1.R", "R/clamp.R"), file.path(dir, "files_to_check.txt"))
+  github <- list("/repos/me/fixturepkg/issues" = list(number = 9, html_url = "https://github.com/me/fixturepkg/issues/9"))
+  run_entry_script_mocked("suggest_roxygen.R", dir, c(bot_env("roxygen-review"), BUG_ISSUE_MIN_CONFIDENCE = "medium"),
+    recorded_answers("r-package"), github = github)
+  report <- paste(readLines(file.path(dir, "suggestion_report.md")), collapse = "\n")
+  expect_match(report, "([issue](https://github.com/me/fixturepkg/issues/9))", fixed = TRUE)
+})
+
+test_that("suggest_roxygen.R opens no issue for a medium-confidence bug by default", {
+  dir <- local_fixture("r-package")
+  writeLines(c("R/add1.R", "R/clamp.R"), file.path(dir, "files_to_check.txt"))
+  github <- list("/repos/me/fixturepkg/issues" = list(number = 9, html_url = "https://github.com/me/fixturepkg/issues/9"))
+  run_entry_script_mocked("suggest_roxygen.R", dir, bot_env("roxygen-review"), recorded_answers("r-package"), github = github)
+  report <- paste(readLines(file.path(dir, "suggestion_report.md")), collapse = "\n")
+  expect_false(grepl("[issue](", report, fixed = TRUE))
+})
+
 test_that("suggest_tests.R proposes the passing tests and reports the failing one as a possible bug", {
   dir <- local_fixture("r-package")
   writeLines(c("R/add1.R", "R/clamp.R"), file.path(dir, "files_to_check.txt"))
