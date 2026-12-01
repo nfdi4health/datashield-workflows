@@ -905,6 +905,12 @@ and `CONTRIBUTING.md`); no PRs until a branch model and rules exist.
   is the maintainer's call, the docs page says so. Plan and what was built
   in [dev-notes/claude-subscription-auth.md](dev-notes/claude-subscription-auth.md),
   last section. To do: `bot-triage-waiting` in repo-governance's labels.
+  **Docs pending (user, 2026-12-01: important, "really good"):** the issue
+  flow pages must show complete, working examples for both ways, API (WIF)
+  and subscription (runner), side by side: every caller file, secret,
+  App permission and where each lives; also the case without a separate
+  runner (the target repository as its own runner: works, but the
+  subscription token then sits in a repository others can push to).
 - **Claude prompt caching — checked, set aside (2026-09-26).** Console logs
   of dsSupportClient runs: test review (Opus 5) ~4–8k input / ~1.2–1.9k
   output tokens per function, failure classification ~1.9k / ~170;
