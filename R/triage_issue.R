@@ -47,7 +47,8 @@ answer <- ask_claude_for_triage(claude, issue, settings)
 
 posted <- post_github_json(
   sprintf("/repos/%s/issues/%s/comments", repo, number),
-  list(body = format_triage_comment(answer, issue, settings)),
+  # The provenance line: release of datashield-workflows, models (shortlist, triage).
+  list(body = paste(c(format_triage_comment(answer, issue, settings), "", provenance_footer()), collapse = "\n")),
   "triage comment"
 )
 if (!inherits(posted, "httr2_response")) {

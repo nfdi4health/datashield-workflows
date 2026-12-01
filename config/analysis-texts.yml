@@ -46,6 +46,7 @@ script:
   header:
     - "#### {{TITLE}}"
     - "#### Drafted by the datashield-analysis-suggest workflow from {{PLAN_FILE}}."
+    - "#### Made with {{DRAFTED_WITH}}."
     - "#### A starting point: check and adapt it. The analysis is your responsibility."
     - "#### Tested with {{TESTED_WITH}}, on mock data in DSLite."
   notes_only: "#### No code: this step isn't possible with the packages on your study servers."

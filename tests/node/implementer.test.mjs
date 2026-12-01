@@ -548,3 +548,11 @@ test("the writer is told about the tests from the spec, and the pull request sho
   assert.match(body, /## Tests from the spec\n\nWritten from the spec\./);
   assert.match(body, /## Documentation\n\nThe documentation step updated/);
 });
+
+test("pullRequestBody ends with what built it, commits shortened", () => {
+  const sha = "a".repeat(40);
+  const body = pullRequestBody({ issue: 7, failed: false, needsDisclosureReview: false, runUrl: "",
+    result: { summary: "Did it." }, madeWith: `datashield-workflows v1.2.3 (${sha}) · writer claude-sonnet-5-5 · reviewers claude-sonnet-5-5` });
+  assert.match(body, /<sub>Made with datashield-workflows v1\.2\.3 \(aaaaaaa\) · writer claude-sonnet-5-5 · reviewers claude-sonnet-5-5<\/sub>$/);
+  assert.doesNotMatch(pullRequestBody({ issue: 7, failed: false, needsDisclosureReview: false, runUrl: "", result: {} }), /Made with/);
+});

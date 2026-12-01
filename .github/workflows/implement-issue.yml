@@ -925,6 +925,12 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      # Which release of this repository ran, for the pull request's
+      # "Made with" line (release-version.sh in shared-files).
+      - name: This release
+        id: release
+        uses: $/.github/actions/shared-files
+
       - name: Publish
         id: publish
         uses: $/.github/actions/implementer
@@ -942,6 +948,7 @@ jobs:
           EXISTING_PR: ${{ needs.pick.outputs.existing_pr }}
           OUT: ${{ runner.temp }}/out
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          MADE_WITH: datashield-workflows ${{ steps.release.outputs.version && format('{0} ({1})', steps.release.outputs.version, steps.release.outputs.sha) || steps.release.outputs.sha }} · writer ${{ inputs.model }} · reviewers ${{ inputs.review-model }}
           TIMER_EVENT: ${{ inputs.timer-event }}
           GIT_AUTHOR_NAME: datashield-implementer
           GIT_AUTHOR_EMAIL: datashield-implementer@users.noreply.github.com

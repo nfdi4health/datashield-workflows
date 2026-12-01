@@ -48,7 +48,9 @@ function openPoints(review) {
 const section = (title, text) => (text ? [`## ${title}`, "", text, ""] : []);
 const bullets = (list) => list.map((x) => `- ${x}`).join("\n");
 
-export function pullRequestBody({ issue, failed, needsDisclosureReview, result, runUrl }) {
+// `madeWith`: what built it (release of datashield-workflows, models), so a
+// reader can tell later what ran, also behind @main.
+export function pullRequestBody({ issue, failed, needsDisclosureReview, result, runUrl, madeWith = "" }) {
   const { items, comments } = openPoints(result.review);
   return safeText([
     needsDisclosureReview
@@ -70,6 +72,7 @@ export function pullRequestBody({ issue, failed, needsDisclosureReview, result, 
     ...section("Comments from the maintainability review", bullets(comments)),
     ...section("Checks", result.checks),
     runUrl ? `Run: ${runUrl}` : "",
+    madeWith ? `\n<sub>Made with ${madeWith.replace(/\b([0-9a-f]{7})[0-9a-f]{33}\b/g, "$1")}</sub>` : "",
   ].join("\n").trim());
 }
 
@@ -123,7 +126,7 @@ export function prepareBranch({ bundle, branch, base }) {
 
 // Publishes one result. Returns what the log records.
 export async function publish(api, ctx) {
-  const { repository, issue, branch, base, type, title, labels, outcome, result, runUrl, existingPr, openPullRequest = true } = ctx;
+  const { repository, issue, branch, base, type, title, labels, outcome, result, runUrl, existingPr, openPullRequest = true, madeWith = "" } = ctx;
   const done = [labels.inProgress, labels.proceed];
 
   if (outcome.result === "limit") {
@@ -156,7 +159,7 @@ export async function publish(api, ctx) {
       reason = `Its work changes files it may not change (${changes.forbidden.map((f) => `\`${f}\``).join(", ")}), so it was not published.`;
     } else {
       ctx.push();
-      const body = pullRequestBody({ issue, failed, needsDisclosureReview: changes.needsDisclosureReview, result, runUrl });
+      const body = pullRequestBody({ issue, failed, needsDisclosureReview: changes.needsDisclosureReview, result, runUrl, madeWith });
       // Without a pull request (open-pull-request: false): the branch is
       // pushed, and its comparison link and the report go to the issue.
       if (!openPullRequest) {
