@@ -28,6 +28,11 @@ on:
         required: false
         type: string
         default: ''
+      bug-issue-min-confidence:
+        description: 'Lowest confidence at which a possible bug in the code also gets its own issue (one per file or function): "high", "medium" (high and medium), "low" or "none" (never; the bugs stay in the report); empty: `possible_bugs: open_issue` in `config/suggestion-policy.yml` (high). The same with or without a pull request'
+        required: false
+        type: string
+        default: ''
       datashield-type:
         description: '"none" (not a DataSHIELD package), "client", "server" or "utility" (analyst-side helpers)'
         required: false
@@ -96,7 +101,7 @@ jobs:
       id-token: write
       contents: write
       pull-requests: write
-      issues: write         # possible code bugs from a sweep without a suggestion PR
+      issues: write         # possible code bugs: their own issue (bug-issue-min-confidence), or a sweep's without a suggestion PR
       actions: read         # earlier runs: what the last review covered (review-history.sh)
       checks: read          # their annotations: reviewed commit, failed calls
 
@@ -233,6 +238,7 @@ jobs:
           OPEN_SUGGESTION_PR: ${{ inputs.open-suggestion-pr }}
           REBUILD: ${{ steps.files.outputs.rebuild }}
           CODE_ISSUE_CONFIDENCE: ${{ inputs.code-issue-confidence }}
+          BUG_ISSUE_MIN_CONFIDENCE: ${{ inputs.bug-issue-min-confidence }}
           ACCEPT_REASONS: ${{ inputs.accept-reasons }}
           CLAUDE_RECORDED_ANSWERS: ${{ inputs.self-test-fixture != '' && format('.shared-workflows/tests/fixtures/claude-answers/{0}.json', inputs.self-test-fixture) || '' }}
         run: Rscript .shared-workflows/R/suggest_roxygen.R

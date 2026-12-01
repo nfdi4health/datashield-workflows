@@ -1,7 +1,8 @@
 # "Possible bugs in the code (n)": defects Claude noticed while reviewing
 # the documentation, one collapsible group per file; n counts the open
 # ones, crossed-out ones (finding_line()) stay visible below them. A
-# medium-confidence finding is labelled as such. Nothing is changed in the
+# medium-confidence finding is labelled as such; one that got its own
+# issue (create_roxygen_bug_issue()) links it. Nothing is changed in the
 # code. `entries` are stored findings (merge_roxygen_findings()); only
 # those of kind "bug" are used. `style` from report_style().
 format_code_issues <- function(entries, style = report_style()) {
@@ -27,7 +28,12 @@ format_code_issues <- function(entries, style = report_style()) {
         } else {
           ""
         }
-        finding_line(e, sprintf("**%s**%s %s", e$summary, label, e$explanation), sprintf("**%s**", e$summary))
+        issue <- if (is.character(e$issue) && !is.na(e$issue) && nzchar(e$issue)) {
+          sprintf(" ([issue](%s))", e$issue)
+        } else {
+          ""
+        }
+        finding_line(e, sprintf("**%s**%s %s%s", e$summary, label, e$explanation, issue), sprintf("**%s**", e$summary))
       }, character(1)))
     }), style)
   )

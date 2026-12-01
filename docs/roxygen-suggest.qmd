@@ -58,10 +58,14 @@ out with the reason.
 explains its reasoning, then gives a verdict and how sure it is. Only
 verdicts of a real defect are kept, at high or medium confidence by
 default — set with the input `code-issue-confidence` (`none`: not
-looked for). Without a suggestion PR, they are posted as a comment on
-your PR, or, without a PR, collected in one issue per month ("Roxygen
-sweep: possible bugs in the code (YYYY-MM)"). That's why the caller
-grants `issues: write`; see [where reports go](suggestions.qmd#where-reports-go).
+looked for). A possible bug at high confidence also gets **its own
+issue**, one per file, with or without a pull request, as the test bot's
+do; the report links it. Set the lowest confidence that opens an issue
+with the input `bug-issue-min-confidence` (`high`, `medium`, `low` or
+`none`). The rest stay in the report; without a suggestion PR, they are
+posted as a comment on your PR, or, without a PR, collected in one issue
+per month ("Roxygen sweep: possible bugs in the code (YYYY-MM)"). That's
+why the caller grants `issues: write`; see [where reports go](suggestions.qmd#where-reports-go).
 
 Heading sizes and spacing can be adjusted in `config/report-style.yml`
 ([per repository](suggestions.qmd#adjusting-the-guidance)); GitHub

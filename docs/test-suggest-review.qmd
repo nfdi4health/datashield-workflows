@@ -80,7 +80,10 @@ Claude says why each failed, and how sure it is (high, medium, low):
 - **Which possible bugs are reported** follows the
   `code-issue-confidence` input, else `possible_bugs` in
   `config/suggestion-policy.yml`: reported at high and medium
-  confidence, an issue only at high.
+  confidence, an issue only at high. The input
+  `bug-issue-min-confidence` (`high`, `medium`, `low`, `none`) sets the
+  lowest confidence that opens an issue; the roxygen bot follows the same
+  rule.
 - **One comment per run** on your PR when a suggestion PR carries the
   report: which functions may have a bug, how sure, and the issue if one
   was opened. No test code; that's in the report.

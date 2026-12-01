@@ -29,7 +29,12 @@ on:
         type: string
         default: ''
       code-issue-confidence:
-        description: 'Possible bugs in the code to report, by how sure Claude is: "high", "high,medium" or "high,medium,low" (an issue is opened at the levels of `possible_bugs: open_issue` in `config/suggestion-policy.yml`, high); "none": reported as ordinary notes and failed tests; empty: `possible_bugs: report` there (high, medium)'
+        description: 'Possible bugs in the code to report, by how sure Claude is: "high", "high,medium" or "high,medium,low" (which also open an issue: `bug-issue-min-confidence`); "none": reported as ordinary notes and failed tests; empty: `possible_bugs: report` in `config/suggestion-policy.yml` (high, medium)'
+        required: false
+        type: string
+        default: ''
+      bug-issue-min-confidence:
+        description: 'Lowest confidence at which a possible bug in the code also gets its own issue (one per file or function): "high", "medium" (high and medium), "low" or "none" (never; the bugs stay in the report); empty: `possible_bugs: open_issue` in `config/suggestion-policy.yml` (high). The same with or without a pull request'
         required: false
         type: string
         default: ''
@@ -252,6 +257,7 @@ jobs:
           DATASHIELD_TYPE: ${{ inputs.datashield-type }}
           DSLITE_SETUP: ${{ inputs.dslite-setup }}
           CODE_ISSUE_CONFIDENCE: ${{ inputs.code-issue-confidence }}
+          BUG_ISSUE_MIN_CONFIDENCE: ${{ inputs.bug-issue-min-confidence }}
           ACCEPT_REASONS: ${{ inputs.accept-reasons }}
           # PR and push runs (empty in a sweep): an open bot PR is built on —
           # its findings merged with this run's, its test files the starting
