@@ -63,7 +63,9 @@ write_outputs <- function(report, updated) {
 
 # --- 1. The plan -----------------------------------------------------------------
 
-variables_file <- paths$variables %||% ""
+# The input variables-file, else the settings' paths$variables.
+variables_file <- Sys.getenv("VARIABLES_FILE")
+if (!nzchar(variables_file)) variables_file <- paths$variables %||% ""
 plan <- tryCatch(read_analysis_plan(plan_file, settings$variable_types, texts, variables_file), error = function(e) {
   msg <- conditionMessage(e)
   if (nzchar(summary_file)) {

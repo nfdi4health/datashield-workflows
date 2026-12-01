@@ -36,7 +36,8 @@ paths:
   login_testing: utils/setup/01_DSLite_Setup.R
   # The variables, written by dsAnalysis's initVariables() from the servers'
   # metadata, or by hand in the same format. The only source of variables:
-  # a plan's own variables: section is ignored.
+  # a plan's own variables: section is ignored. The workflow's input
+  # variables-file wins; this is used when it is empty.
   variables: config/variables.yml
 
 # Profile names in the project's config.yml: the real login, and the DSLite
