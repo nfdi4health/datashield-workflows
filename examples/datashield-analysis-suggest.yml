@@ -5,6 +5,10 @@ on:
     # The plan and the variables: the same two paths as plan-file and
     # variables-file below (and initVariables(file = ...) in R).
     paths: ['config/analysis-plan.yml', 'config/variables.yml']
+  # A package box ticked or unticked in the bot's pull request: the steps
+  # are redrafted with or without that package (other edits start nothing).
+  pull_request:
+    types: [edited]
   workflow_dispatch:
 
 jobs:

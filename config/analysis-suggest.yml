@@ -58,6 +58,13 @@ markers:
   # dsAnalysis's own marker in 01_DSLite_Setup.R; the lines above it load
   # the client packages (checked before calling add_dsPackage()).
   dslite_mock_data: "#### Step 2: Import of mock data files"
+  # End of the plan line the bot writes for packages ticked in its pull
+  # request (planned-packages); it only ever changes a line ending so.
+  planned_packages: "# bot-suggest: ticked in the suggestion PR"
+
+# Packages the studies don't have yet: at most this many get a box in the
+# pull request ("draft with it"), those used by the most steps first.
+max_package_boxes: 3
 
 # Variable types the plan may use, mapped to how mock data is generated
 # (continuous: uniform within range; integer: whole numbers within range;

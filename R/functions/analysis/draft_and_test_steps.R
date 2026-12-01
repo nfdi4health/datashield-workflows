@@ -42,8 +42,9 @@ draft_and_test_steps <- function(to_write, plan, steps, existing, context, check
       id <- s$step_id
       answers[[id]] <- s
       unlink(c(candidate[[id]], existing$path[existing$step == id]))
+      needs <- uses_package_functions(unlist(lapply(s$sections, function(x) x$code)), context$planned_clients %||% character(0))
       built <- assemble_step_files(Find(function(p) identical(p$id, id), plan$steps), s$sections, context$numbers[[id]],
-        steps[[id]]$hash, context$header_values, s$notes, settings, texts)
+        steps[[id]]$hash, context$header_values, s$notes, settings, texts, needs = needs)
       for (f in built$files) {
         writeLines(f$lines, f$path)
       }

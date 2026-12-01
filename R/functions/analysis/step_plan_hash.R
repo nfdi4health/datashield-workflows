@@ -5,5 +5,8 @@
 # so changing the type aliases in the settings doesn't rewrite every step.
 step_plan_hash <- function(plan, step) {
   variables <- lapply(plan$variables, function(v) v[setdiff(names(v), "kind")])
-  text_hash(yaml::as.yaml(list(core = list(symbol = plan$symbol, studies = plan$studies, variables = variables), step = step)))
+  # expand_plan_studies()'s bookkeeping isn't the analyst's: a study's
+  # packages read the same whether declared once or per study.
+  studies <- lapply(plan$studies, function(s) if (is.list(s)) s[setdiff(names(s), c("own_packages", "expanded"))] else s)
+  text_hash(yaml::as.yaml(list(core = list(symbol = plan$symbol, studies = studies, variables = variables), step = step)))
 }

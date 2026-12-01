@@ -8,11 +8,22 @@
 # still gets a file, with its `step_notes` as comments only: the analyst
 # sees the gap where the code would go, and the marker line keeps the step
 # from being requested again until its plan entry changes.
+# `needs`: server packages the code uses that the studies don't have yet.
 # Returns list(files = list of list(path, lines), notes).
-assemble_step_files <- function(step, sections, number, plan_hash, header_values, step_notes, settings, texts) {
+assemble_step_files <- function(step, sections, number, plan_hash, header_values, step_notes, settings, texts, needs = character(0)) {
   max_lines <- settings$max_script_lines
+  # Packages the code needs that the servers don't have yet (`needs`,
+  # planned ones, uses_package_functions()), and those that would make more
+  # of it possible (the step's other_package notes): one line each, read
+  # back by find_bot_step_files() to redraft the step when a box changes.
+  possible <- unique(unlist(lapply(Filter(function(n) identical(n$kind, "other_package") && nzchar(n$package %||% ""), step_notes), function(n) n$package)))
+  package_lines <- c(
+    if (length(needs) > 0) fill_template(texts$script$needs_packages, list(PACKAGES = paste(sort(needs), collapse = ", "))),
+    if (length(possible) > 0) fill_template(texts$script$possible_packages, list(PACKAGES = paste(sort(possible), collapse = ", ")))
+  )
   header <- c(
     vapply(texts$script$header, function(line) fill_template(line, c(list(TITLE = step$title), header_values)), character(1)),
+    package_lines,
     ""
   )
   blocks <- lapply(sections, function(s) {
