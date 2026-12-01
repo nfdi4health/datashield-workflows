@@ -35,7 +35,10 @@ the live caller used to validate changes before wider rollout.
     `extra-r-packages` (plain names, `any::` added internally).
   - `package-release.yml` — semantic-release. `dry-run` defaults to `true`
     (user, 2026-12-01, `feat!:`; like `cran-submit.yml`), with a warning on
-    every dry run; callers set `dry-run: false` for real releases. Uses a caller-root
+    every dry run; callers set `dry-run: false` for real releases. Inputs
+    `draft-release` (default `true`) and `release-comments` (default `false`,
+    "Included in version X." on shipped issues/PRs) adjust the shared
+    config's GitHub step (#167, 2026-12-01). Uses a caller-root
     `.releaserc.json` if present, else this repo's `.releaserc.json`
     from the workflow's own commit. Pushes with the
     `resolve-push-token` App token → `commit-push-pat` → `GITHUB_TOKEN`.
@@ -654,12 +657,6 @@ Everything planned in [dev-notes/v1-planning.md](dev-notes/v1-planning.md)
   rulesets with repo-governance's files (§9).
 - **Refactor agent** (performance, new functions, this repository's
   workflows), [dev-notes/issue-agents.md](dev-notes/issue-agents.md).
-- **Release config of R packages** (`.releaserc.json`), undecided:
-  drafts or published directly; release comments on issues/PRs (would need
-  Issues: Read and write on the App, else the first real release fails at
-  the comment step, after tag and release exist); `released` label and
-  failure issue (off). This repository's own releases: published directly,
-  issues through `REPO-release-issue-labels.yml` (decided 2026-11-13).
 - **Suggestion thresholds:** the accept lists are a first guess; tune them
   from the outcome records
   ([dev-notes/suggestion-thresholds.md](dev-notes/suggestion-thresholds.md),
