@@ -1,0 +1,50 @@
+# In a private runner repository, which holds the subscription token (the
+# same one the implementer uses). Save it as .github/workflows/issue-triage.yml
+# there, or set `runner-workflow` in the targets' triage caller.
+name: Issue Triage
+
+on:
+  workflow_dispatch:   # started by the targets' issue-triage.yml
+    inputs:
+      repository: { type: string, required: false }
+      issue: { type: string, required: false }
+      request: { type: string, required: false, default: 'false' }
+      requested-at: { type: string, required: false }
+  schedule:
+    - cron: '23 4 * * *'   # the issues held back by the daily limit
+
+# One run on the subscription at a time, together with the implementer and
+# anything else using it. `queue: max` here and in every workflow of the
+# group, or a start cancels the runs waiting in it.
+concurrency:
+  group: claude-subscription
+  cancel-in-progress: false
+  queue: max
+
+permissions: {}
+
+jobs:
+  triage:
+    permissions:
+      contents: read
+    uses: nfdi4health/datashield-workflows/.github/workflows/issue-triage-runner.yml@main
+    with:
+      # Per target: datashield, server, and its own daily-limit if wanted.
+      targets: '{"your-org/your-package": {"datashield": true}}'
+      allowed-logins: your-login   # who may ask with the bot-triage label
+      daily-limit: 20              # triages per repository in 24 hours, requests not counted
+      repository: ${{ inputs.repository }}
+      issue: ${{ inputs.issue }}
+      request: ${{ inputs.request }}
+      requested-at: ${{ inputs.requested-at }}
+    secrets:
+      claude-code-oauth-token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+      app-client-id: ${{ secrets.APP_CLIENT_ID }}
+      app-private-key: ${{ secrets.APP_PRIVATE_KEY }}
+
+  # GitHub disables a scheduled workflow after 60 days without activity.
+  keepalive:
+    if: github.event_name == 'schedule'
+    permissions:
+      actions: write
+    uses: nfdi4health/datashield-workflows/.github/workflows/workflow-keepalive.yml@main

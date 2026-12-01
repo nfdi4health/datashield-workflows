@@ -1,0 +1,198 @@
+name: Issue Triage Runner
+
+# Triage on a Claude subscription, in a private runner repository (the one
+# that holds the subscription token, as for the implementer). The targets'
+# issue-triage.yml, with `runner-repository`, waits for a quiet issue, runs
+# its gate and then starts this through the caller's workflow_dispatch
+# instead of calling Claude itself. Here the same triage (R/triage_issue.R,
+# same prompts and settings) runs through Claude Code, and the App posts the
+# comment. A daily limit per target repository caps what other people's
+# issues can spend; held-back issues get a label and wait for a later run
+# (the caller's daily schedule). The work list and every check are in the
+# composite action issue-triage-runner.
+#
+# The subscription is personal: whether triaging other people's issues on
+# it fits Anthropic's terms is the maintainer's call (docs:
+# issue-triage-runner).
+on:
+  workflow_call:
+    inputs:
+      targets:
+        description: 'The repositories that may hand over issues, a JSON map: owner/name -> settings, e.g. {"me/pkg": {"datashield": true, "server": "me/pkgServer", "daily-limit": 5}}. All under one owner (one App installation). `datashield` and `server` as in issue-triage.yml; `daily-limit` instead of the input.'
+        required: true
+        type: string
+      allowed-logins:
+        description: 'Who may ask for a triage by label (`triage-label`): exact logins, separated by commas or spaces. Checked again here from the issue''s events. Empty: no requests.'
+        required: false
+        type: string
+        default: ''
+      repository:
+        description: 'The repository of the issue this run was started for (set by issue-triage.yml). Empty: only the held-back issues.'
+        required: false
+        type: string
+        default: ''
+      issue:
+        description: 'That issue''s number.'
+        required: false
+        type: string
+        default: ''
+      request:
+        description: '"true" if a person asked for this triage by label.'
+        required: false
+        type: string
+        default: 'false'
+      requested-at:
+        description: 'When the target handed the issue over (UTC, ISO 8601): a triage after it means the work is done.'
+        required: false
+        type: string
+        default: ''
+      daily-limit:
+        description: 'At most this many triages per target repository in 24 hours, re-runs included, requests not. A target''s own "daily-limit" in `targets` wins. 0: no limit.'
+        required: false
+        type: number
+        default: 20
+      max-per-run:
+        description: 'At most this many triages in one run (a request always runs); the rest waits with the waiting label.'
+        required: false
+        type: number
+        default: 10
+      approval-label:
+        description: 'An issue carrying this label is not triaged: it is already decided.'
+        required: false
+        type: string
+        default: 'bot-proceed'
+      triage-label:
+        description: 'The request label, as in issue-triage.yml. Removed after the run.'
+        required: false
+        type: string
+        default: 'bot-triage'
+      waiting-label:
+        description: 'Set on an issue held back by the daily limit; removed once it is triaged.'
+        required: false
+        type: string
+        default: 'bot-triage-waiting'
+      triage-model:
+        description: 'Claude model for the triage, instead of the one in config/claude.yml. Empty: the config''s.'
+        required: false
+        type: string
+        default: ''
+      triage-effort:
+        description: 'How much Claude thinks for the triage: low, medium, high, xhigh or max. Empty: the config''s.'
+        required: false
+        type: string
+        default: ''
+      shortlist-model:
+        description: 'Claude model for the shortlist, the first, cheap call. Empty: the config''s.'
+        required: false
+        type: string
+        default: ''
+      shortlist-effort:
+        description: 'How much Claude thinks for the shortlist. Empty: the config''s.'
+        required: false
+        type: string
+        default: ''
+    secrets:
+      claude-code-oauth-token:
+        description: 'From `claude setup-token`: the subscription the triage runs on.'
+        required: true
+      app-client-id:
+        description: 'Client ID of the GitHub App installed on the target repositories (issues: read and write, contents: read). It posts the triage comments.'
+        required: true
+      app-private-key:
+        description: 'Its private key.'
+        required: true
+
+jobs:
+  triage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    env:
+      TARGETS: ${{ inputs.targets }}
+      ALLOWED_LOGINS: ${{ inputs.allowed-logins }}
+      REQUEST_REPOSITORY: ${{ inputs.repository }}
+      REQUEST_ISSUE: ${{ inputs.issue }}
+      REQUEST: ${{ inputs.request }}
+      REQUESTED_AT: ${{ inputs.requested-at }}
+      DAILY_LIMIT: ${{ inputs.daily-limit }}
+      MAX_PER_RUN: ${{ inputs.max-per-run }}
+      APPROVAL_LABEL: ${{ inputs.approval-label }}
+      TRIAGE_LABEL: ${{ inputs.triage-label }}
+      WAITING_LABEL: ${{ inputs.waiting-label }}
+    steps:
+      - name: The App installation of the targets
+        id: owner
+        run: |
+          owners="$(jq -r '[keys[] | split("/")[0]] | unique | length' <<< "$TARGETS")"
+          [ "$owners" = 1 ] || { echo "::error::All targets must belong to one owner (one App installation)."; exit 1; }
+          echo "owner=$(jq -r 'keys[0] | split("/")[0]' <<< "$TARGETS")" >> "$GITHUB_OUTPUT"
+          echo "names=$(jq -r '[keys[] | split("/")[1]] | join(",")' <<< "$TARGETS")" >> "$GITHUB_OUTPUT"
+
+      - name: Token for the target repositories
+        id: token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ secrets.app-client-id }}
+          private-key: ${{ secrets.app-private-key }}
+          owner: ${{ steps.owner.outputs.owner }}
+          repositories: ${{ steps.owner.outputs.names }}
+          permission-contents: read
+          permission-issues: write
+
+      - name: Anything to triage?
+        id: list
+        uses: $/.github/actions/issue-triage-runner
+        with:
+          command: list
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          APP_LOGIN: ${{ steps.token.outputs.app-slug }}[bot]
+
+      - name: Shared scripts
+        if: steps.list.outputs.count != '0'
+        uses: $/.github/actions/shared-files
+
+      - uses: r-lib/actions/setup-r@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2.14.0
+        if: steps.list.outputs.count != '0'
+        with:
+          use-public-rspm: true
+
+      - uses: r-lib/actions/setup-r-dependencies@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2.14.0
+        if: steps.list.outputs.count != '0'
+        with:
+          packages: any::yaml, any::jsonlite, any::httr2, any::purrr, any::processx
+
+      - name: Install Claude Code
+        if: steps.list.outputs.count != '0'
+        run: npm install -g --no-fund --no-audit @anthropic-ai/claude-code@2.1.312
+
+      - name: Triage
+        id: run
+        if: steps.list.outputs.count != '0'
+        uses: $/.github/actions/issue-triage-runner
+        with:
+          command: run
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          APP_LOGIN: ${{ steps.token.outputs.app-slug }}[bot]
+          # Both count as a triage (is_triage_comment(), the gate): earlier
+          # triages on the API and this App's.
+          TRIAGE_AUTHORS: github-actions[bot] ${{ steps.token.outputs.app-slug }}[bot]
+          ALLOWED_LOGINS: ${{ inputs.allowed-logins }}
+          APPROVAL_LABEL: ${{ inputs.approval-label }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.claude-code-oauth-token }}
+          CLAUDE_MODEL_ISSUE_TRIAGE: ${{ inputs.triage-model }}
+          CLAUDE_EFFORT_ISSUE_TRIAGE: ${{ inputs.triage-effort }}
+          CLAUDE_MODEL_ISSUE_TRIAGE_SHORTLIST: ${{ inputs.shortlist-model }}
+          CLAUDE_EFFORT_ISSUE_TRIAGE_SHORTLIST: ${{ inputs.shortlist-effort }}
+
+      # Counts this run once, anonymously (see docs: usage counting); only
+      # runs that triaged something.
+      - name: Count this run
+        if: ${{ !cancelled() && steps.run.outputs.triaged != '' && steps.run.outputs.triaged != '0' }}
+        continue-on-error: true
+        uses: $/.github/actions/count-run
+        with:
+          workflow: issue-triage-runner
+          job-status: ${{ job.status }}

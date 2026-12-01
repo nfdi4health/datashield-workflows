@@ -192,7 +192,8 @@ into files (e.g. `schemas/*.yml`) lets non-R consumers use them.
 
 ## Triage on the subscription, through the runner (plan, 2026-11-30)
 
-Not built. The user chose this way (b) over a subscription token in every
+**Built 2026-12-01** (branch `agent-suggest/feat/triage-runner`, tested with
+stand-ins, not yet run for real); details under "Built" below. The user chose this way (b) over a subscription token in every
 target repository (a), on 2026-11-30: triage is the last bot of the issue
 flow that can only use the API (the naming check too, still a draft).
 
@@ -242,3 +243,27 @@ can start. Re-read the terms when building.
   annotation there. RepositoryOverview's Claude-runs page counts the runs.
 - Slower than today's triage when the queue is busy (a literature watch
   can hold it back for an hour or more).
+
+**Built (2026-12-01):**
+- `issue-triage.yml`: inputs `runner-repository`, `runner-mode`
+  (`all` | `request`), `runner-workflow`, `runner-ref`; secrets
+  `app-client-id` / `app-private-key`; the Anthropic secrets optional. A
+  step `route` (runner | api | none) after the second gate; `runner` starts
+  the runner (`dispatch-runner`, fields repository, issue, request,
+  requested-at) and leaves the request label for the runner. The gate job
+  learns the App's login (`app-slug`) so its triages count
+  (`triage-authors`).
+- `issue-triage-runner.yml` + composite action `issue-triage-runner`
+  (`list` / `run`): the work list (started issue + `bot-triage-waiting`
+  issues), the checks, the daily limit per target (`daily-limit`, per
+  target in `targets`), `max-per-run`; R/triage_issue.R with
+  `TRIAGE_REPOSITORY`, `TRIAGE_REQUEST` (second marker
+  `<!-- bot-triage-request -->`, left out of the limit), Claude Code 2.1.312.
+- Triage authors are a list everywhere: the gate (`TRIAGE_AUTHORS`),
+  `is_triage_comment()` / `triage_authors()` in R, the implementer's
+  `triage-author` (now a list).
+- Tests: `tests/shell/test-triage-runner.sh` (22), gate (2 new), testthat
+  (2 new), node (1 new). Docs: `issue-triage-runner.qmd`, examples.
+- Not yet run: the dispatch from a target, the App's comment, the waiting
+  label in a real repository (repo-governance's `labels.json` should get
+  `bot-triage-waiting`).

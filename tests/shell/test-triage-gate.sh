@@ -54,6 +54,7 @@ gate() {
   (cd "$WORK" && PATH="$BIN:$PATH" GITHUB_EVENT_NAME="${EVENT_NAME:-issues}" GITHUB_EVENT_PATH="$WORK/event.json" \
     GITHUB_OUTPUT="$WORK/out.txt" GITHUB_REPOSITORY=me/pkg APPROVAL_LABEL=bot-proceed MAX_TRIAGES=3 \
     TRIAGE_LABEL=bot-triage ALLOWED_LOGINS="${ALLOWED-FlorianSchw}" TRIAGE_BOTS="${BOTS:-}" \
+    TRIAGE_AUTHORS="${AUTHORS:-}" \
     bash "$ACTION/issue-triage-gate.sh" > "$WORK/log.txt" 2>&1)
 }
 runs()  { grep -qx 'run=true' "$WORK/out.txt"; }
@@ -219,6 +220,13 @@ LABEL=bot-triage SENDER=FlorianSchw gate labeled; skips; check "a request on a c
 issue open Bot '["bot-proceed"]' 'app[bot]'
 LABEL=bot-triage SENDER=FlorianSchw gate labeled; skips; check "a request on an approved issue: no triage" $?
 issue
+
+# Triage through the runner: the App's comments count when it is listed.
+issue
+printf '[{"user": {"login": "my-app[bot]"}, "body": "<!-- bot-triage: idea -->\\n**Triage**"}]\n' > "$WORK/comments.json"
+gate edited; runs; check "an unlisted login's triage marker doesn't count" $?
+AUTHORS="github-actions[bot] my-app[bot]" gate edited; skips; check "a listed App's triage counts: no second triage" $?
+echo '[]' > "$WORK/comments.json"
 
 echo "$passed passed, $failed failed"
 [ "$failed" = 0 ]

@@ -25,12 +25,18 @@ functions_dir <- if (dir.exists("R/functions/triage")) {
 }
 walk(list.files(file.path(functions_dir, c("shared", "triage")), pattern = "\\.R$", full.names = TRUE), source)
 
-repo <- Sys.getenv("GITHUB_REPOSITORY")
+# The repository of the issue: this one, or, in the runner
+# (issue-triage-runner.yml), the target named by TRIAGE_REPOSITORY.
+repo <- Sys.getenv("TRIAGE_REPOSITORY")
+if (!nzchar(repo)) repo <- Sys.getenv("GITHUB_REPOSITORY")
 gh_token <- Sys.getenv("GH_TOKEN")
 number <- Sys.getenv("ISSUE_NUMBER")
 
 settings <- read_config_yaml("config/issue-triage.yml")
 settings$server <- Sys.getenv("TRIAGE_SERVER")
+# A maintainer's request (bot-triage): marked, so the runner's daily limit
+# leaves it out.
+settings$request <- identical(Sys.getenv("TRIAGE_REQUEST"), "true")
 # Their comments count as a maintainer's (format_triage_history()).
 settings$maintainers <- strsplit(trimws(Sys.getenv("ALLOWED_LOGINS")), "[,[:space:]]+")[[1]]
 if (identical(Sys.getenv("TRIAGE_DATASHIELD"), "true")) {

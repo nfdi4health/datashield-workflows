@@ -209,6 +209,18 @@ the live caller used to validate changes before wider rollout.
     back to `GITHUB_TOKEN`): issues opened with `GITHUB_TOKEN` start no
     workflow, so triage would never see them. `create-issue.yml` stays on
     `GITHUB_TOKEN` (release failures aren't tasks).
+  - `issue-triage-runner.yml` — triage on a Claude subscription, called
+    from a private runner (2026-12-01): `issue-triage.yml` with
+    `runner-repository` hands an issue over after its wait and gate
+    (`runner-mode` `all` | `request`); here the composite action
+    `issue-triage-runner` works through the started issue and the ones
+    labelled `bot-triage-waiting`, checks them again, applies a daily limit
+    per target (`daily-limit`, the App's triage comments in 24 hours,
+    requests left out), and runs `R/triage_issue.R` through Claude Code
+    (`TRIAGE_REPOSITORY`); the App posts. Triage authors are a list since
+    then (gate `triage-authors`, `is_triage_comment()`, the implementer's
+    `triage-author`). Tests `tests/shell/test-triage-runner.sh`; docs
+    `issue-triage-runner.qmd`.
   - `release-issues.yml` — closes issues with the release that ships
     their fix (2026-11-09, user's design): input `step`. `mark` (caller on
     `pull_request: closed` into `dev`, merged): issues the PR's description
@@ -884,14 +896,15 @@ and `CONTRIBUTING.md`); no PRs until a branch model and rules exist.
   mock data, gates and PR; the sandbox denies the login file and
   `.Renviron`; runs on the analyst's subscription or WIF. A colleague's
   real trial run follows her analysis plan (from 2026-11-13).
-- **Triage on the subscription, through the runner** (user, 2026-11-30:
-  way (b), maybe soon; not built): the target's triage dispatches to the
-  private runner, which triages in the `claude-subscription` queue with a
-  daily limit. An option for every maintainer (user, 2026-12-01), mode
-  `all` or `request` (`bot-triage` only); whether `all` fits the
-  subscription terms is the maintainer's call, the docs say so. Plan in
-  [dev-notes/claude-subscription-auth.md](dev-notes/claude-subscription-auth.md),
-  last section.
+- **Triage on the subscription, through the runner** (user, 2026-11-30 /
+  12-01): **built 2026-12-01** on `agent-suggest/feat/triage-runner`, tested
+  with stand-ins, not yet run for real. `issue-triage.yml` with
+  `runner-repository` hands issues to the runner (`runner-mode` `all` or
+  `request`); `issue-triage-runner.yml` there triages on the subscription
+  with a daily limit per target. Whether `all` fits the subscription terms
+  is the maintainer's call, the docs page says so. Plan and what was built
+  in [dev-notes/claude-subscription-auth.md](dev-notes/claude-subscription-auth.md),
+  last section. To do: `bot-triage-waiting` in repo-governance's labels.
 - **Claude prompt caching — checked, set aside (2026-09-26).** Console logs
   of dsSupportClient runs: test review (Opus 5) ~4–8k input / ~1.2–1.9k
   output tokens per function, failure classification ~1.9k / ~170;

@@ -30,13 +30,14 @@
 # sets it is the label check's business.
 #
 # Earlier triages are the marker comments of format_triage_comment(), and
-# only github-actions[bot]'s count: anyone can write the same text in a
-# comment, which must not switch triage off.
+# only those of TRIAGE_AUTHORS count (default github-actions[bot]; with
+# triage in the runner also the App's `<slug>[bot]`): anyone can write the
+# same text in a comment, which must not switch triage off.
 #
 # Reads the event file and the API; needs APPROVAL_LABEL, TRIAGE_LABEL,
 # ALLOWED_LOGINS, MAX_TRIAGES, GH_TOKEN and the GITHUB_* variables of the
-# runner; SUSPICIOUS_LABEL (default bot-suspicious) and TRIAGE_BOTS (empty:
-# no bot's issues) are optional.
+# runner; SUSPICIOUS_LABEL (default bot-suspicious), TRIAGE_BOTS (empty:
+# no bot's issues) and TRIAGE_AUTHORS are optional.
 set -euo pipefail
 
 skip() {
@@ -107,9 +108,10 @@ if labels_match bot-created; then skip "a bot-created issue"; fi
 
 # --paginate gives one JSON array per page; a failed read fails the run.
 # One line per triage: its category and 1 if its spec has open questions.
-triages="$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$number/comments" | jq -rs '
+authors="$(tr ',\n' '  ' <<< "${TRIAGE_AUTHORS:-github-actions[bot]}" | jq -R 'split(" ") | map(select(length > 0))')"
+triages="$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$number/comments" | jq -rs --argjson authors "$authors" '
   add // [] | .[]
-  | select(.user.login == "github-actions[bot]")
+  | select(.user.login as $l | $authors | index($l))
   | .body as $b
   | ($b | capture("^<!-- bot-triage: (?<category>[a-z-]+) -->") | .category) as $c
   | "\($c) \(if ($b | contains("<!-- bot-triage-open-questions -->")) then 1 else 0 end)"')"
