@@ -54,7 +54,9 @@ the live caller used to validate changes before wider rollout.
     submission (after the release, chained with `needs`) builds the
     package, uploads it with `cran-comments.md` through CRAN's form (the
     two steps of `devtools::submit_cran()`, `upload_to_cran()`), tags
-    `cran-<version>` (annotated); `dry-run` by default. The maintainer still
+    `cran-<version>` (annotated); `dry-run` by default; a version that
+    already has its tag is skipped (2026-12-01: a release run that released
+    nothing would otherwise resubmit it). The maintainer still
     confirms CRAN's email. Entry scripts `R/check_cran_wait.R`,
     `R/cran_submit.R`, functions `R/functions/cran/`. `r-cmd-check.yml`'s
     `as-cran` input is the matching check. ~~**Docs pending:**~~ Done in the

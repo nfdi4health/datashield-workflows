@@ -9,7 +9,8 @@ name: CRAN submission
 # stays a person's. Meant to run after every other release step is done
 # and green (the caller chains it with `needs`), and as `dry-run` (the
 # default) until a package is ready: then it only builds and shows what
-# would be sent.
+# would be sent. A version that already has its cran-<version> tag is
+# not sent again, so a release run that released nothing submits nothing.
 on:
   workflow_call:
     inputs:
@@ -63,19 +64,36 @@ jobs:
           echo "tarball=${package}_${version}.tar.gz" >> "$GITHUB_OUTPUT"
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
+      # Only a new version goes to CRAN: the caller runs this after every
+      # release run, also one that released nothing (only docs or ci
+      # commits), and a version already submitted has its cran-<version> tag.
+      - name: Already submitted?
+        id: already
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag-prefix }}${{ steps.build.outputs.version }}
+        run: |
+          if gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/${TAG}" >/dev/null 2>&1; then
+            echo "submitted=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::${TAG} exists: this version was already submitted to CRAN; nothing is sent."
+          else
+            echo "submitted=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: cran-package
           path: ${{ steps.build.outputs.tarball }}
 
       - name: Submit to CRAN
+        if: steps.already.outputs.submitted != 'true'
         env:
           TARBALL: ${{ steps.build.outputs.tarball }}
           DRY_RUN: ${{ inputs.dry-run }}
         run: Rscript .shared-workflows/R/cran_submit.R
 
       - name: Tag the submission
-        if: ${{ !inputs.dry-run }}
+        if: ${{ !inputs.dry-run && steps.already.outputs.submitted != 'true' }}
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag-prefix }}${{ steps.build.outputs.version }}
