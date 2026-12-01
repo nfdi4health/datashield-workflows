@@ -12,7 +12,7 @@ jobs:
       pull-requests: write
     uses: nfdi4health/datashield-workflows/.github/workflows/package-release.yml@main
     with:
-      dry-run: false   # true: report the next version only, release nothing
+      dry-run: false   # real releases; true (the default): report the next version only
     secrets:
       app-client-id: ${{ secrets.APP_CLIENT_ID }}
       app-private-key: ${{ secrets.APP_PRIVATE_KEY }}

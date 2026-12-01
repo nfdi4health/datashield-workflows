@@ -4,10 +4,10 @@ on:
   workflow_call:
     inputs:
       dry-run:
-        description: 'Only report the next version and release notes; release nothing'
+        description: 'true (the default, like cran-submit.yml): only report the next version and release notes, release nothing; a warning says so on every run. Set false for real releases.'
         required: false
         type: boolean
-        default: false
+        default: true
     secrets:
       app-client-id:
         description: 'GitHub App Client ID (Iv23li...); its token lets bot PRs trigger checks (optional).'
@@ -80,3 +80,6 @@ jobs:
           if [ "$DRY_RUN" = "true" ]; then ARGS+=(--dry-run); fi
           if [ ! -f .releaserc.json ]; then ARGS+=(--extends ./.shared-config/.releaserc.json); fi
           npx semantic-release "${ARGS[@]}"
+          if [ "$DRY_RUN" = "true" ]; then
+            echo "::warning title=Dry run::Nothing was released (dry-run is true, the default). Set dry-run: false in the caller for real releases."
+          fi
