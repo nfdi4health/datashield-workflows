@@ -33,7 +33,9 @@ the live caller used to validate changes before wider rollout.
     Inputs: `os-list`, `r-version-list` (JSON array strings; default
     release + oldrel-1/2), `run-codecov`, `extra-apt-packages`,
     `extra-r-packages` (plain names, `any::` added internally).
-  - `package-release.yml` — semantic-release. Uses a caller-root
+  - `package-release.yml` — semantic-release. `dry-run` defaults to `true`
+    (user, 2026-12-01, `feat!:`; like `cran-submit.yml`), with a warning on
+    every dry run; callers set `dry-run: false` for real releases. Uses a caller-root
     `.releaserc.json` if present, else this repo's `.releaserc.json`
     from the workflow's own commit (`config-repo` / `config-ref` removed on
     `v1/foundation`, 2026-10-19). Pushes with the

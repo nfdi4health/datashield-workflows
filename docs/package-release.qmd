@@ -54,9 +54,12 @@ needs more packages, the release will fail on the missing package.
 
 ## Dry run
 
-With `dry-run: true`, semantic-release checks its access, works out the
-next version and prints the release notes — but prepares, commits, tags and
-publishes nothing. Useful for testing the chain on a real repository.
+`dry-run` is `true` by default, as for the [CRAN submission](cran.qmd):
+semantic-release checks its access, works out the next version and prints
+the release notes, but prepares, commits, tags and publishes nothing, and
+the run shows a warning that nothing was released. Useful for testing the
+chain on a real repository. Set `dry-run: false` in the caller for real
+releases.
 
 ## Inputs
 

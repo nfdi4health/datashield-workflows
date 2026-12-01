@@ -47,6 +47,9 @@ after that, breaking changes only come with a new major version.
 - **Package release:** the inputs `config-repo` and `config-ref` are
   gone; the shared release configuration comes from the version of the
   workflows you call.
+- **Package release is a dry run by default:** set `dry-run: false` in
+  your publish caller for real releases, or nothing is released (the run
+  shows a warning). Same default as the CRAN submission.
 - **Permissions:** the roxygen and test caller jobs grant
   `actions: read` and `checks: read`, or GitHub refuses to start the
   run.
