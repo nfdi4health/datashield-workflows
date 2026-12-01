@@ -43,6 +43,7 @@ texts <- read_config_yaml("config/analysis-texts.yml")
 gh_token       <- Sys.getenv("GH_TOKEN")  # read-only here: open gap issues of the collection repo
 plan_file      <- Sys.getenv("PLAN_FILE", "config/analysis-plan.yml")
 dsanalysis_dir <- Sys.getenv("DSANALYSIS_DIR", ".dsanalysis")
+dsanalysis_version <- record_dsanalysis_version(dsanalysis_dir)
 summary_file   <- Sys.getenv("GITHUB_STEP_SUMMARY")
 paths          <- settings$paths
 # File and profile names the texts mention ({{MAIN}} etc. in analysis-texts.yml).
@@ -170,7 +171,8 @@ context <- list(
   plan_text = plan_text,
   max_lines = settings$max_script_lines,
   numbers = assign_step_numbers(to_write, existing, paths$scripts, settings$numbering),
-  header_values = list(PLAN_FILE = plan_file, TESTED_WITH = installed$tested_with),
+  header_values = list(PLAN_FILE = plan_file, TESTED_WITH = installed$tested_with,
+                       DRAFTED_WITH = drafted_with(dsanalysis_version, analysis_claude$config$model)),
   claude = analysis_claude,
   prompt_template = read_text_file("prompts/analysis-script-prompt.md"),
   repair_template = read_text_file("prompts/analysis-repair-prompt.md")
