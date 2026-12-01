@@ -12,7 +12,8 @@ preinstall_from_cran <- function(wanted, catalogue) {
   if (length(missing) == 0) {
     return(invisible(character(0)))
   }
-  refs <- sprintf("%s@%s", missing, wanted[missing])
+  # No version (a planned package): the current one.
+  refs <- ifelse(nzchar(wanted[missing]), sprintf("%s@%s", missing, wanted[missing]), missing)
   tryCatch(pak::pkg_install(refs, ask = FALSE, upgrade = FALSE), error = function(e) {
     message(sprintf("Installing %s together failed, trying one by one: %s", paste(refs, collapse = ", "), conditionMessage(e)))
   })

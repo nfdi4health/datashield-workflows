@@ -11,10 +11,13 @@ You don't need it to get started.
 | Field | Required | Meaning |
 |---|---|---|
 | `symbol` | no (default `D`) | The data frame the login assigns on the servers, as in `R/01_DS_Login.R` |
-| `studies` | yes | One entry per study: `server` (the server name, as in your login file) and `packages`, the DataSHIELD **server** packages installed there with their versions, e.g. `{dsBase: "6.3.2"}` |
+| `studies` | yes | The server names as in your login file, e.g. `[study1, study2, study3]` |
+| `packages` | yes | The DataSHIELD **server** packages installed on the studies, with their versions in quotes, declared once for all of them, e.g. `{dsBase: "6.3.2"}`. dsAnalysis's `initPlanPackages(datasources = conns)` writes it (and the next two entries) from your servers |
+| `study-specific-packages` | no | Only for studies with other packages or versions, by server name, e.g. `study3: {dsBase: "6.3.0", dsMediation: "0.1.0"}`: they add to `packages`, or replace a version, for that study only |
 | `steps` | yes | The analysis, in order: each step needs a `title`; an `id` (else derived from the title), `description`, `depends_on`, `studies` and any other fields (e.g. `model`, `outcome`, `exposure`, `adjust`, `outputs`) are optional; the other fields are passed to Claude as hints, not checked |
 | `mock-data` | no (default `plan`) | `plan`: mock data generated from the variables. Or the name of a folder under `utils/mock_data` with your own, one `<server>.rda` per study holding an object named after the server (as dsAnalysis's `initMockData()` writes it) |
 | `package-catalogue` | no | Where the list of known DataSHIELD packages comes from (default: [packages.datashield.org](https://packages.datashield.org)) |
+| `planned-packages` | no | Packages your study servers don't have yet, but the scripts may use (tested in DSLite), e.g. `{dsSurvival: "2.1.0"}` or `[dsSurvival]` for the current version. Usually written by ticking a box in the bot's pull request |
 | `package-status` | no (default `[production]`) | Which other packages may be suggested, by their status: `production`, `development`, `unknown`, `retired`. A method is only called missing if no package of any status offers it |
 | `project` | no | Title and research question, passed on as context |
 
@@ -112,11 +115,18 @@ which also lists their functions.
 Claude sees the client functions of all the packages your studies don't
 have yet; `package-status` only decides which of them may be suggested:
 
-- **Possible with another package:** the report names the server package,
-  its status and the client function, e.g. "`dsSurvival` (production),
-  `ds.coxph.SLMA()`". Its client package is listed, commented out, in
-  `dependencies.R`. Uncomment it once your study servers have the
-  package, or to try it locally in DSLite.
+- **Possible with another package:** the pull request lists these
+  packages with a checkbox each (at most three, those that would help the
+  most steps first), with the steps and the client function, e.g.
+  "`dsSurvival` (production): *Survival* (`ds.coxph.SLMA()`)".
+  **Tick a box** and the steps are drafted with that package: it is
+  installed in DSLite, the steps are redrafted and tested on the mock
+  data, and the pull request gets a request for your data owners, ready
+  to forward (which package, the version tested with, which servers).
+  Scripts that use it say so in their header ("Needs on the servers").
+  The ticked package goes into your plan's `planned-packages`, so it stays
+  planned after the merge; untick the box to draft the steps without it
+  again. You can also write `planned-packages` into the plan yourself.
 - **Only in a package your plan doesn't suggest:** the method exists, but
   only in a package whose status isn't in your `package-status` (e.g.
   `development` or `retired`). The report names it with its status in a

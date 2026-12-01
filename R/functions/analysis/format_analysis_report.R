@@ -34,20 +34,7 @@ format_analysis_report <- function(r, texts) {
   is_suggested <- function(n) is.null(r$suggested) || isTRUE(n$package %in% r$suggested)
   other <- Filter(is_suggested, other_all)
   unsuggested <- Filter(Negate(is_suggested), other_all)
-  if (length(other) > 0) {
-    out <- c(out, "", t$other_package_heading, "", fill_template(t$other_package_intro, r$names), "")
-    for (n in other) {
-      # The package's catalogue status next to it, so a development package
-      # isn't mistaken for an established one.
-      pkg <- sprintf("`%s` (%s)", n$package, r$package_status[[n$package]] %||% "unknown")
-      where <- if (nzchar(n[["function"]] %||% "")) {
-        sprintf("%s, `%s()`", pkg, n[["function"]])
-      } else {
-        pkg
-      }
-      out <- c(out, sprintf("- **%s** — %s: %s", n$step_title, where, n$text))
-    }
-  }
+  out <- c(out, format_package_boxes(other, r, t))
   if (length(unsuggested) > 0) {
     out <- c(out, "", t$unsuggested_package_heading, "", t$unsuggested_package_intro, "")
     for (n in unsuggested) {

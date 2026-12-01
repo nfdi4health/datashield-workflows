@@ -1047,7 +1047,7 @@ removes such things and cites the gate findings.
   (no Read of `.rda` is useful; a Read deny would also block the helper,
   because Read denies are merged into the sandbox).
 
-## Packages the studies don't have yet: checkboxes (decided 2026-11-13, not built)
+## Packages the studies don't have yet: checkboxes (decided 2026-11-13, built 2026-12-01)
 
 **Why (user):** one advantage of dsAnalysis is that researchers can find
 out in DSLite which DataSHIELD packages their analysis needs, write the
@@ -1087,6 +1087,19 @@ per package (they would touch the same files and conflict):
   it.
 
 Build after the model comparison.
+
+**Built 2026-12-01** (user: now, before the new run), on these decisions,
+with these differences: the boxes are offered for packages of the plan's
+`package-status` (production by default) rather than production only; the
+durable record is the plan's `planned-packages` (one line the bot owns,
+ending with `markers.planned_packages`), not the DSLite setup, so it
+survives a merge and the analyst sees it; a package added with
+`add_dsPackage()` alone doesn't count yet (write it into
+`planned-packages`). Redrafting uses header lines ("Needs on the
+servers", "Possible with") instead of a state marker. A box run redrafts
+every step not yet merged, as every run does with
+`open-suggestion-pr: replace`. Not yet run in CI or with a real Claude
+answer.
 
 ## Variables only from config/variables.yml (2026-12-01, user)
 

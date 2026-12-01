@@ -8,13 +8,8 @@ project:
 
 symbol: D
 
-studies:                          # the server names of dsAnalysis's login templates
-  - server: DEMO_OBIBA_1
-    packages: {dsBase: "6.3.5"}
-  - server: DEMO_OBIBA_2
-    packages: {dsBase: "6.3.5"}
-  - server: DEMO_OBIBA_3
-    packages: {dsBase: "6.3.5"}
+studies: [DEMO_OBIBA_1, DEMO_OBIBA_2, DEMO_OBIBA_3]  # the server names of dsAnalysis's login templates
+packages: {dsBase: "6.3.5"}       # declared once for all studies
 
 package-catalogue: self-test-no-catalogue.json   # not there: no catalogue notes, no network
 package-status: [production]

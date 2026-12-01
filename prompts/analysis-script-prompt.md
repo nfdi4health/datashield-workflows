@@ -67,6 +67,12 @@ utils, grDevices and graphics are also available.
 
 {{FUNCTION_REFERENCE}}
 
+Planned packages (the analyst plans with them, but the study servers
+don't have them yet): {{PLANNED}}. Their functions are in the list above.
+Use one only where the installed packages can't do it, or would need
+much more code; the scripts that use one are marked, and the analyst asks
+the data owners to install it.
+
 If a step needs something these packages don't offer, don't write code
 for it. Add a note instead:
 - `other_package` if a package from the catalogue below would make it

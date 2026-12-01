@@ -2,7 +2,8 @@
 # (`existing`, from find_bot_step_files()):
 #   new       — no script yet;
 #   changed   — scripts untouched, but the plan entry changed: rewrite;
-#   unchanged — nothing to do;
+#   unchanged — nothing to do (also the planned packages still match,
+#               step_packages_changed());
 #   edited    — the analyst changed a script: never overwritten, only a
 #               note if the plan entry changed too.
 # Steps with scripts that are no longer in the plan are "removed" (note
@@ -10,7 +11,7 @@
 # with title, status, files, notes, error (text for the report, from
 # `texts$step`, filled with `names`: MAIN etc., see the entry script) and
 # hash.
-classify_plan_steps <- function(plan, existing, texts, names) {
+classify_plan_steps <- function(plan, existing, texts, names, planned = character(0)) {
   steps <- list()
   for (s in plan$steps) {
     own <- existing[existing$step == s$id, ]
@@ -21,7 +22,7 @@ classify_plan_steps <- function(plan, existing, texts, names) {
       else if (any(own$edited)) {
         "edited"
       }
-      else if (all(own$plan_hash == hash)) {
+      else if (all(own$plan_hash == hash) && !step_packages_changed(own, planned)) {
         "unchanged"
       }
       else {

@@ -171,6 +171,18 @@ the live caller used to validate changes before wider rollout.
     `paths.variables`, `read_variables_file()`); since 2026-12-01 (user,
     breaking) a plan's own `variables:` section is ignored with a note, and
     roles go into the steps. Its fields are an interface with dsAnalysis.
+    **Planned packages** (built 2026-12-01, not yet run for real): the
+    pull request has a box per suggested package (`format_package_boxes()`,
+    `max_package_boxes`); ticking one (`pull_request: edited`, job `boxes`
+    compares the boxes) installs it in DSLite, redrafts the steps whose
+    header says "Possible with" it (`step_packages_changed()`), marks
+    scripts using it "Needs on the servers" (`uses_package_functions()`),
+    writes the request for the data owners, and keeps it in the plan's
+    `planned-packages` (one bot line, `update_plan_planned_packages()`).
+    The studies' packages are declared once (top-level `packages`, plus
+    `study-specific-packages` for studies that differ;
+    `expand_plan_studies()`, which still reads a study entry with its own
+    `packages`); dsAnalysis's `initPlanPackages()` writes them.
     Design, marker formats and the dsAnalysis checklist are in
     [dev-notes/analysis-suggest.md](dev-notes/analysis-suggest.md).
     **Missing functions** (user, 2026-12-01): a method counts as missing

@@ -36,7 +36,7 @@ test_that("format_analysis_report() lists a package outside package-status apart
   out <- paste(format_analysis_report(r, texts), collapse = "\n")
   expect_match(out, texts$report$unsuggested_package_heading, fixed = TRUE)
   expect_match(out, "`dsTidyverse` (development), `ds.mutate()`", fixed = TRUE)
-  head_other <- regexpr(texts$report$other_package_heading, out, fixed = TRUE)
+  head_other <- regexpr(texts$report$packages_heading, out, fixed = TRUE)
   head_unsug <- regexpr(texts$report$unsuggested_package_heading, out, fixed = TRUE)
   expect_true(head_other > 0 && head_unsug > head_other)
   expect_false(grepl(texts$report$gaps_heading, out, fixed = TRUE))
