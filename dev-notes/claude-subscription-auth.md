@@ -196,41 +196,43 @@ Not built. The user chose this way (b) over a subscription token in every
 target repository (a), on 2026-11-30: triage is the last bot of the issue
 flow that can only use the API (the naming check too, still a draft).
 
-**Terms first.** The terms check above (2026-10-16) put triage under
-"triggered by others": API with WIF. Triage answers anyone's issue, so on
-the subscription it would answer other people's requests with the user's
-token, which the consumer terms don't allow ("routing requests through
-Free/Pro/Max credentials on behalf of others"). Before building, re-check
-the current pages, and choose one of:
+**An option of the reusable workflows, not a policy** (user, 2026-12-01):
+the subscription path is offered either way; each maintainer decides how
+their runner uses it. Two modes, chosen in the target's caller:
 
-- **Maintainer-started only:** the runner triages an issue only when a
-  listed login asks for it (the `bot-triage` label, which exists already,
-  or a new `bot-triage-sub`). The user decides every run, as with the
-  implementer. Issues nobody asked about stay with the API triage, or
-  untriaged in repositories without WIF.
-- **Automatic for everyone:** only on the API (WIF), as today. A
-  subscription can't take this part.
+- `all`: every issue the gate lets through is triaged in the runner, as
+  today on the API (answers, `needs-info` re-runs, `bot-triage` requests
+  included). No labels to set by hand.
+- `request`: only `bot-triage` by a listed login goes to the runner; the
+  rest stays on WIF if the caller has its secrets, else untriaged.
 
-So (b) changes *who pays when the user asks*, not the automatic triage of
-new issues. Repositories without an Anthropic organization would get
-triage on request only.
+Without `runner-repository` nothing changes (WIF). Not breaking.
 
-**Shape (for the maintainer-started variant):**
-- Target: `issue-triage.yml` gets `runner-repository` (and the App
-  secrets), as `issue-label-check.yml` has. With it, a qualifying request
-  doesn't call Claude here; it sends a `workflow_dispatch` to the runner
-  (`dispatch-runner`, inputs `repository`, `issue`). Without it, nothing
-  changes (WIF). Not breaking.
+**Terms: the maintainer's call, stated in the docs.** The terms check above
+(2026-10-16) put triage under "triggered by others". The user's view
+(2026-12-01): the maintainer is the one who benefits; triage does work they
+would otherwise do by hand, as reading an issue with Claude Code would.
+Against it: an outsider's issue starts the run and gets the answer, and the
+terms speak of "ordinary, individual usage" and not routing others'
+requests through a subscription. Not settled here. The docs page should say
+plainly that a subscription is personal, link the current terms, and leave
+`all` vs `request` to the maintainer; the daily limit caps what outsiders
+can start. Re-read the terms when building.
+
+**Shape:**
+- Target: `issue-triage.yml` gets `runner-repository`, `runner-mode`
+  (`all` | `request`) and the App secrets, as `issue-label-check.yml` has.
+  The gate and the wait stay in the target (so an edit still restarts the
+  wait); after the second gate a qualifying run sends a `workflow_dispatch`
+  to the runner (`dispatch-runner`, inputs `repository`, `issue`) instead of
+  calling Claude.
 - Runner: a caller `triage-issue.yml` in the group `claude-subscription`
-  with `queue: max`; it calls a reusable workflow here that runs the same
-  `R/triage_issue.R` (same prompts, config and schemas) through
-  `call_claude_code_tool()`, then posts with the App's token. Work list as
-  for the idea check: every issue with the request label, oldest first,
-  so a queued run that finds nothing ends at once.
-- The gate checks the request again in the runner (who set the label,
-  from the timeline), as the implementer's `pick` does.
+  with `queue: max`; it calls a reusable workflow here that runs the gate
+  once more and the same `R/triage_issue.R` (same prompts, config and
+  schemas) through `call_claude_code_tool()`, then posts with the App's
+  token.
 - A daily limit (input, like the idea check's `daily-limit`), counted from
-  the triage comments' marker; RepositoryOverview's Claude-runs page
-  counts the runs.
+  the triage comments' marker; held-back issues wait for the next run.
+  RepositoryOverview's Claude-runs page counts the runs.
 - Slower than today's triage when the queue is busy (a literature watch
   can hold it back for an hour or more).

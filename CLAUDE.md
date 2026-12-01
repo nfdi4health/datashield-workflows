@@ -885,11 +885,11 @@ and `CONTRIBUTING.md`); no PRs until a branch model and rules exist.
   `.Renviron`; runs on the analyst's subscription or WIF. A colleague's
   real trial run follows her analysis plan (from 2026-11-13).
 - **Triage on the subscription, through the runner** (user, 2026-11-30:
-  way (b), maybe soon; not built): the target's triage only dispatches to
-  the private runner, which triages in the `claude-subscription` queue with
-  a daily limit. The terms allow the subscription only for runs the user
-  starts, so most likely on request (`bot-triage`) only, automatic triage
-  stays on WIF. Plan in
+  way (b), maybe soon; not built): the target's triage dispatches to the
+  private runner, which triages in the `claude-subscription` queue with a
+  daily limit. An option for every maintainer (user, 2026-12-01), mode
+  `all` or `request` (`bot-triage` only); whether `all` fits the
+  subscription terms is the maintainer's call, the docs say so. Plan in
   [dev-notes/claude-subscription-auth.md](dev-notes/claude-subscription-auth.md),
   last section.
 - **Claude prompt caching — checked, set aside (2026-09-26).** Console logs
