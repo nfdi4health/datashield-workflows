@@ -3,6 +3,16 @@ name: Release
 on:
   pull_request:
     branches: [main]
+    # `labeled`: setting cran-hotfix on a pull request the CRAN waiting
+    # time has failed runs this workflow again (other labels are ignored,
+    # see RUN below). Without the CRAN check, the default types are enough.
+    types: [opened, synchronize, reopened, labeled]
+
+# A newer run (new commits, or the cran-hotfix label) replaces one still
+# running for the same pull request.
+concurrency:
+  group: release-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 permissions:
   contents: write
@@ -11,16 +21,19 @@ permissions:
 
 jobs:
   check:
-    if: github.head_ref == 'dev'
+    # RUN: only from dev, and not for labels other than cran-hotfix.
+    if: github.head_ref == 'dev' && (github.event.action != 'labeled' || github.event.label.name == 'cran-hotfix')
     uses: nfdi4health/datashield-workflows/.github/workflows/r-cmd-check.yml@main
     secrets:
       CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
 
   # For a package on CRAN (optional): no release before the waiting time
-  # since the last CRAN submission is over (cran-hotfix label: an urgent
-  # fix may go earlier). Add it to on-success's `needs` and `if`.
+  # since the last CRAN submission is over. For an urgent fix, add the
+  # label cran-hotfix to the failed pull request: the workflow runs again
+  # (type `labeled` above) and the check passes. Add it to on-success's
+  # `needs` and `if`.
   # cran-waiting-time:
-  #   if: github.head_ref == 'dev'
+  #   if: github.head_ref == 'dev' && (github.event.action != 'labeled' || github.event.label.name == 'cran-hotfix')
   #   permissions:
   #     contents: read
   #   uses: nfdi4health/datashield-workflows/.github/workflows/cran-wait-check.yml@main
@@ -30,7 +43,7 @@ jobs:
   # Writes `Closes #n` for each issue labelled next-release into this pull
   # request's description, so the merge closes them.
   link-issues:
-    if: github.head_ref == 'dev'
+    if: github.head_ref == 'dev' && (github.event.action != 'labeled' || github.event.label.name == 'cran-hotfix')
     uses: nfdi4health/datashield-workflows/.github/workflows/release-issues.yml@main
     with:
       step: link
