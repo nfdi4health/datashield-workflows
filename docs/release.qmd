@@ -1,10 +1,10 @@
 ---
 title: "Release chain"
-description: "From a dev → main pull request to a drafted GitHub release, automatically."
+description: "From a dev → main pull request to a GitHub release, automatically."
 ---
 
 A release needs two caller files. Together they turn a pull request from
-`dev` into `main` into a merged PR and a drafted release — the only manual
+`dev` into `main` into a merged PR and a release (a draft by default) — the only manual
 step is opening the PR.
 
 ```{mermaid}

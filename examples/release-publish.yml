@@ -13,6 +13,8 @@ jobs:
     uses: nfdi4health/datashield-workflows/.github/workflows/package-release.yml@main
     with:
       dry-run: false   # real releases; true (the default): report the next version only
+      # draft-release: false     # publish the GitHub release directly (default: a draft)
+      # release-comments: true   # "Included in version X." on the issues and PRs it ships
     secrets:
       app-client-id: ${{ secrets.APP_CLIENT_ID }}
       app-private-key: ${{ secrets.APP_PRIVATE_KEY }}

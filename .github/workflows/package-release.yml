@@ -8,6 +8,16 @@ on:
         required: false
         type: boolean
         default: true
+      draft-release:
+        description: 'true (the default): the GitHub release is a draft, published by hand after a final look. false: published directly. Only with the shared configuration (a caller''s own .releaserc.json decides itself).'
+        required: false
+        type: boolean
+        default: true
+      release-comments:
+        description: 'true: comment "Included in version X." on the issues and pull requests the release ships (those its commits reference). The GitHub App then needs Issues and Pull requests: Read and write. false (the default): no comments. NEWS.md is written either way. Only with the shared configuration.'
+        required: false
+        type: boolean
+        default: false
     secrets:
       app-client-id:
         description: 'GitHub App Client ID (Iv23li...); its token lets bot PRs trigger checks (optional).'
@@ -75,10 +85,25 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ steps.push_token.outputs.token || secrets.commit-push-pat || secrets.GITHUB_TOKEN }}
           DRY_RUN: ${{ inputs.dry-run }}
+          DRAFT_RELEASE: ${{ inputs.draft-release }}
+          RELEASE_COMMENTS: ${{ inputs.release-comments }}
         run: |
           ARGS=()
           if [ "$DRY_RUN" = "true" ]; then ARGS+=(--dry-run); fi
-          if [ ! -f .releaserc.json ]; then ARGS+=(--extends ./.shared-config/.releaserc.json); fi
+          if [ -f .releaserc.json ]; then
+            if [ "$DRAFT_RELEASE" != "true" ] || [ "$RELEASE_COMMENTS" = "true" ]; then
+              echo "::notice title=Own release config::.releaserc.json in the repository is used as is; draft-release and release-comments apply only to the shared configuration."
+            fi
+          else
+            # The shared configuration with the two inputs applied to the
+            # GitHub plugin's options.
+            jq --argjson draft "$DRAFT_RELEASE" --argjson comments "$RELEASE_COMMENTS" \
+              '(.plugins[] | select(type == "array" and .[0] == "@semantic-release/github") | .[1]) |=
+                 (.draftRelease = $draft
+                  | if $comments then .successComment = "Included in version ${nextRelease.version}." else . end)' \
+              .shared-config/.releaserc.json > .shared-config/releaserc-run.json
+            ARGS+=(--extends ./.shared-config/releaserc-run.json)
+          fi
           npx semantic-release "${ARGS[@]}"
           if [ "$DRY_RUN" = "true" ]; then
             echo "::warning title=Dry run::Nothing was released (dry-run is true, the default). Set dry-run: false in the caller for real releases."
