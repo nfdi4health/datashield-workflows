@@ -86,7 +86,7 @@ on:
         type: number
         default: 150
       triage-author:
-        description: 'The login that writes triage comments (issue-triage.yml with GITHUB_TOKEN).'
+        description: 'The logins that write triage comments, separated by commas or spaces: github-actions[bot] (issue-triage.yml on the API) and, with triage in the runner (issue-triage-runner.yml), the App''s `<slug>[bot]`.'
         required: false
         type: string
         default: 'github-actions[bot]'

@@ -114,7 +114,10 @@ triage holds a runner during the wait, which counts as Actions minutes in
 private repositories.
 
 The workflow needs [Claude access](claude-setup.qmd): its own federation
-rule for `issue-triage.yml`, set up like the others. A separate workspace
+rule for `issue-triage.yml`, set up like the others. Or it runs on your
+Claude subscription, in a private runner:
+[triage on a subscription](issue-triage-runner.qmd) (`runner-repository`,
+`runner-mode`). A separate workspace
 gives triage its own spend limit, which helps because anyone who can open
 an issue can start a run.
 

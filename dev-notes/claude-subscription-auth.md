@@ -189,3 +189,84 @@ into files (e.g. `schemas/*.yml`) lets non-R consumers use them.
 - The analysis agent (item O) uses the same `read_claude_code_result()`
   and `log_claude_code_usage()`; its own `read_agent_result()` is gone.
 - Not yet run for real.
+
+## Triage on the subscription, through the runner (plan, 2026-11-30)
+
+**Built 2026-12-01** (branch `agent-suggest/feat/triage-runner`, tested with
+stand-ins, not yet run for real); details under "Built" below. The user chose this way (b) over a subscription token in every
+target repository (a), on 2026-11-30: triage is the last bot of the issue
+flow that can only use the API (the naming check too, still a draft).
+
+**An option of the reusable workflows, not a policy** (user, 2026-12-01):
+the subscription path is offered either way; each maintainer decides how
+their runner uses it. Two modes, chosen in the target's caller:
+
+- `all`: every issue the gate lets through is triaged in the runner, as
+  today on the API (answers, `needs-info` re-runs, `bot-triage` requests
+  included). No labels to set by hand.
+- `request`: only `bot-triage` by a listed login goes to the runner; the
+  rest stays on WIF if the caller has its secrets, else untriaged.
+
+Without `runner-repository` nothing changes (WIF). Not breaking.
+
+**Terms: the maintainer's call, stated in the docs.** The terms check above
+(2026-10-16) put triage under "triggered by others". The user's view
+(2026-12-01): the maintainer is the one who benefits; triage does work they
+would otherwise do by hand, as reading an issue with Claude Code would.
+Against it: an outsider's issue starts the run and gets the answer, and the
+terms speak of "ordinary, individual usage" and not routing others'
+requests through a subscription. Not settled here. The docs page should say
+plainly that a subscription is personal, link the current terms, and leave
+`all` vs `request` to the maintainer; the daily limit caps what outsiders
+can start. Re-read the terms when building.
+
+**Shape:**
+- Target: `issue-triage.yml` gets `runner-repository`, `runner-mode`
+  (`all` | `request`) and the App secrets, as `issue-label-check.yml` has.
+  The gate and the wait stay in the target (so an edit still restarts the
+  wait); after the second gate a qualifying run sends a `workflow_dispatch`
+  to the runner (`dispatch-runner`, inputs `repository`, `issue`) instead of
+  calling Claude.
+- Runner: a caller `triage-issue.yml` in the group `claude-subscription`
+  with `queue: max`; it calls a reusable workflow here that runs the gate
+  once more and the same `R/triage_issue.R` (same prompts, config and
+  schemas) through `call_claude_code_tool()`, then posts with the App's
+  token.
+- A daily limit **per target repository** (user, 2026-12-01): triage runs
+  in 24 hours, counted from the triage comments' marker in that repository;
+  re-runs count, a listed login's `bot-triage` doesn't; `0` = none. Input
+  `daily-limit` on the runner's caller as the default, overridable per
+  target in `targets` (`{"owner/pkg": {"daily-limit": 5}}`). So a flood in
+  one repository doesn't hold back the others; the subscription's total is
+  at most the sum over the targets. Held-back issues wait for the next run
+  (a daily run in the runner, as the idea check has) and get a warning
+  annotation there. RepositoryOverview's Claude-runs page counts the runs.
+- Slower than today's triage when the queue is busy (a literature watch
+  can hold it back for an hour or more).
+
+**Built (2026-12-01):**
+- `issue-triage.yml`: inputs `runner-repository`, `runner-mode`
+  (`all` | `request`), `runner-workflow`, `runner-ref`; secrets
+  `app-client-id` / `app-private-key`; the Anthropic secrets optional. A
+  step `route` (runner | api | none) after the second gate; `runner` starts
+  the runner (`dispatch-runner`, fields repository, issue, request,
+  requested-at) and leaves the request label for the runner. The gate job
+  learns the App's login (`app-slug`) so its triages count
+  (`triage-authors`).
+- `issue-triage-runner.yml` + composite action `issue-triage-runner`
+  (`list` / `run`): the work list (started issue + `bot-triage-waiting`
+  issues), the checks, the daily limit per target (`daily-limit`, per
+  target in `targets`), `max-per-run`; R/triage_issue.R with
+  `TRIAGE_REPOSITORY`, `TRIAGE_REQUEST` (second marker
+  `<!-- bot-triage-request -->`, left out of the limit), Claude Code 2.1.312.
+- Triage authors are a list everywhere: the gate (`TRIAGE_AUTHORS`),
+  `is_triage_comment()` / `triage_authors()` in R, the implementer's
+  `triage-author` (now a list).
+- Tests: `tests/shell/test-triage-runner.sh` (22), gate (2 new), testthat
+  (2 new), node (1 new). Docs: `issue-triage-runner.qmd`, examples.
+- A failed triage (most often the subscription's usage limit) gets the
+  waiting label once and stops the run, the rest of the list gets it too;
+  a second failure removes it (no daily retries of a lasting failure).
+- Not yet run: the dispatch from a target, the App's comment, the waiting
+  label in a real repository (repo-governance's `labels.json` should get
+  `bot-triage-waiting`).

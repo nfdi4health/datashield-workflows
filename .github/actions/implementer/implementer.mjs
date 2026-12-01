@@ -20,7 +20,7 @@ export function config(e = env) {
   return {
     labels: labelNames(e),
     allowedLogins: splitLogins(e.ALLOWED_LOGINS),
-    triageAuthor: e.TRIAGE_AUTHOR || "github-actions[bot]",
+    triageAuthor: splitLogins(e.TRIAGE_AUTHOR || "github-actions[bot]"),
     specCategories: splitLogins(e.SPEC_CATEGORIES || "bug idea"),
     typeLabels: JSON.parse(e.TYPE_LABELS || '{"enhancement":"feat","bug":"fix"}'),
     issueTypes: JSON.parse(e.ISSUE_TYPES || '{"Feature":"feat","Bug":"fix"}'),

@@ -1,0 +1,28 @@
+name: Issue triage runner
+description: >
+  The work list of triage in the runner (issue-triage-runner.yml): the
+  issue the run was started for and the issues held back by the daily
+  limit, checked and triaged one after another. See the script's header.
+
+inputs:
+  command:
+    description: '"list" (count=<n>: anything to do?) or "run".'
+    required: true
+
+outputs:
+  count:
+    description: 'list: issues on the work list.'
+    value: ${{ steps.runner.outputs.count }}
+  triaged:
+    description: 'run: issues triaged.'
+    value: ${{ steps.runner.outputs.triaged }}
+
+runs:
+  using: composite
+  steps:
+    - name: Triage in the runner
+      id: runner
+      shell: bash
+      env:
+        COMMAND: ${{ inputs.command }}
+      run: bash "$GITHUB_ACTION_PATH/issue-triage-runner.sh"
