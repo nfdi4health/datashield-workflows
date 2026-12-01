@@ -179,8 +179,10 @@ the live caller used to validate changes before wider rollout.
     scripts using it "Needs on the servers" (`uses_package_functions()`),
     writes the request for the data owners, and keeps it in the plan's
     `planned-packages` (one bot line, `update_plan_planned_packages()`).
-    The studies' packages can be declared once (top-level `packages`,
-    `expand_plan_studies()`).
+    The studies' packages are declared once (top-level `packages`, plus
+    `study-specific-packages` for studies that differ;
+    `expand_plan_studies()`, which still reads a study entry with its own
+    `packages`); dsAnalysis's `initPlanPackages()` writes them.
     Design, marker formats and the dsAnalysis checklist are in
     [dev-notes/analysis-suggest.md](dev-notes/analysis-suggest.md).
     **Missing functions** (user, 2026-12-01): a method counts as missing

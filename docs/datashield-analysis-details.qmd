@@ -11,8 +11,9 @@ You don't need it to get started.
 | Field | Required | Meaning |
 |---|---|---|
 | `symbol` | no (default `D`) | The data frame the login assigns on the servers, as in `R/01_DS_Login.R` |
-| `studies` | yes | The server names as in your login file, e.g. `[study1, study2]`. A study whose packages differ is written `{server: study2, packages: {...}}`: its own packages add to the shared ones or override a version |
-| `packages` | yes (here or per study) | The DataSHIELD **server** packages installed on the studies, with their versions in quotes, declared once for all studies, e.g. `{dsBase: "6.3.2"}` |
+| `studies` | yes | The server names as in your login file, e.g. `[study1, study2, study3]` |
+| `packages` | yes | The DataSHIELD **server** packages installed on the studies, with their versions in quotes, declared once for all of them, e.g. `{dsBase: "6.3.2"}`. dsAnalysis's `initPlanPackages(datasources = conns)` writes it (and the next two entries) from your servers |
+| `study-specific-packages` | no | Only for studies with other packages or versions, by server name, e.g. `study3: {dsBase: "6.3.0", dsMediation: "0.1.0"}`: they add to `packages`, or replace a version, for that study only |
 | `steps` | yes | The analysis, in order: each step needs a `title`; an `id` (else derived from the title), `description`, `depends_on`, `studies` and any other fields (e.g. `model`, `outcome`, `exposure`, `adjust`, `outputs`) are optional; the other fields are passed to Claude as hints, not checked |
 | `mock-data` | no (default `plan`) | `plan`: mock data generated from the variables. Or the name of a folder under `utils/mock_data` with your own, one `<server>.rda` per study holding an object named after the server (as dsAnalysis's `initMockData()` writes it) |
 | `package-catalogue` | no | Where the list of known DataSHIELD packages comes from (default: [packages.datashield.org](https://packages.datashield.org)) |

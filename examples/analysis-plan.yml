@@ -30,13 +30,13 @@ symbol: D                         # as assigned in 01_DS_Login.R
 studies: [study1, study2, study3]  # server names as in 01_DS_Login.R
 
 # The server packages installed on the studies, with their versions in
-# quotes; declared once for all studies. A study that differs gets its own
-# entry instead, which adds to these or overrides a version, e.g.
-#   studies:
-#     - study1
-#     - server: study2
-#       packages: {dsBase: "6.3.0"}
+# quotes, declared once for all of them. dsAnalysis can write both entries
+# from your servers: initPlanPackages(datasources = conns).
 packages: {dsBase: "6.3.2"}
+# Only if a study has other packages or versions: they add to the ones
+# above, or replace a version, for that study only.
+# study-specific-packages:
+#   study3: {dsBase: "6.3.0", dsMediation: "0.1.0"}
 
 package-catalogue: https://packages.datashield.org/packages.json
 

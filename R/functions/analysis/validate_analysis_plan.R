@@ -58,6 +58,20 @@ validate_analysis_plan <- function(plan, types, texts) {
   if (!is.null(plan$packages)) {
     check_versions(plan$packages, "packages")
   }
+  # Packages of single studies (`study-specific-packages`): only the plan's
+  # studies, each with its packages and versions.
+  specific <- plan$`study-specific-packages`
+  if (!is.null(specific)) {
+    servers_known <- vapply(plan$studies, function(s) if (is.list(s) && is.character(s$server)) s$server else NA_character_, character(1))
+    if (!is.list(specific) || is.null(names(specific))) {
+      add("study_specific", NAMES = "not a mapping of study names")
+    } else {
+      unknown <- setdiff(names(specific), servers_known)
+      if (length(unknown) > 0) {
+        add("study_specific", NAMES = paste(unknown, collapse = ", "))
+      }
+    }
+  }
 
   studies <- plan$studies
   if (!is.list(studies) || length(studies) == 0) {

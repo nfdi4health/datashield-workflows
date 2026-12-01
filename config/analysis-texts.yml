@@ -20,6 +20,7 @@ plan:
   no_studies: "studies: list at least one study by its server name; the packages go in `packages` (for all studies) or per study."
   server_name: "{{LABEL}}: server must be a plain R name (letters, digits, . and _), as in 01_DS_Login.R."
   packages: "{{LABEL}}: no server packages: list them once for all studies (top-level `packages: {dsBase: \"6.3.2\"}`) or in the study's own `packages`, with their versions."
+  study_specific: "study-specific-packages: list the plan's studies by server name, each with its own packages, e.g. study3: {dsBase: \"6.3.2\"} (not a study: {{NAMES}})."
   one_version: "{{LABEL}}: give one version per package ({{PACKAGES}})."
   version_quotes: "{{LABEL}}: write versions in quotes, e.g. \"6.10\" ({{PACKAGES}}); without quotes YAML reads 6.10 as the number 6.1."
   duplicate_servers: "studies: server names must be unique ({{NAMES}})."

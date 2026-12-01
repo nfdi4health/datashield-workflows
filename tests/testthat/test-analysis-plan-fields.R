@@ -89,3 +89,23 @@ test_that("validate_analysis_plan() checks shared package versions once, under p
     variables = list(list(name = "x", type = "numeric", range = list(0, 1))), steps = list(list(id = "a", title = "A"))))
   expect_true(any(grepl("no server packages", validate_analysis_plan(none, "numeric", texts))))
 })
+
+test_that("study-specific-packages add to or override the shared packages of one study", {
+  plan <- list(packages = list(dsBase = "6.3.5", dsSurvival = "2.1.0"), studies = list("study1", "study3"),
+    `study-specific-packages` = list(study3 = list(dsBase = "6.3.2", dsMediation = "0.1.0")))
+  out <- expand_plan_studies(plan)
+  expect_equal(out$studies[[1]]$packages, list(dsBase = "6.3.5", dsSurvival = "2.1.0"))
+  expect_equal(out$studies[[2]]$packages, list(dsBase = "6.3.2", dsSurvival = "2.1.0", dsMediation = "0.1.0"))
+  # The same as the older form with a study entry of its own.
+  old <- expand_plan_studies(list(packages = plan$packages,
+    studies = list("study1", list(server = "study3", packages = list(dsBase = "6.3.2", dsMediation = "0.1.0")))))
+  expect_equal(step_plan_hash(out, list(id = "a")), step_plan_hash(old, list(id = "a")))
+})
+
+test_that("validate_analysis_plan() names study-specific packages of an unknown study", {
+  texts <- read_config_yaml("config/analysis-texts.yml")
+  plan <- expand_plan_studies(list(symbol = "D", packages = list(dsBase = "6.3.5"), studies = list("study1"),
+    `study-specific-packages` = list(studyX = list(dsBase = "6.3.2")),
+    variables = list(list(name = "x", type = "numeric", range = list(0, 1))), steps = list(list(id = "a", title = "A"))))
+  expect_true(any(grepl("not a study: studyX", validate_analysis_plan(plan, "numeric", texts), fixed = TRUE)))
+})
