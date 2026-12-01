@@ -18,11 +18,18 @@ request and fails it while the last CRAN submission is less than
   on CRAN and the newest `cran-*` tag, which the submission below sets.
 - **Not on CRAN yet:** the check passes.
 - **An urgent fix:** the label `cran-hotfix` on the pull request lets it
-  through; CRAN's policy allows urgent fixes.
+  through; CRAN's policy allows urgent fixes. No need to work out the
+  days beforehand: open the pull request as usual, and if the check fails,
+  add the label. The release trigger runs again (it listens to `labeled`,
+  for this label only) and the check passes. Re-running the failed run
+  doesn't work: a re-run reuses the old event, without the label.
 
 Add it to the release trigger next to the R CMD check, and to the merge
 job's `needs` and `if`, as in the commented job of the
-[release trigger example](release.qmd#release-trigger).
+[release trigger example](release.qmd#release-trigger), with its
+`types: [..., labeled]`, the `concurrency` and the label condition in the
+jobs' `if`. A label added later starts the whole release trigger again,
+R CMD check included.
 
 ## Submission
 

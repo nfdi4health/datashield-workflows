@@ -6,7 +6,9 @@ name: CRAN waiting time
 # months" once a package is established. The last submission is the later
 # of the package's publication date on CRAN (crandb) and the newest
 # `cran-*` tag, which cran-submit.yml sets. A label (`override-label`) on
-# the pull request lets an urgent fix through. Not on CRAN yet: passes.
+# the pull request lets an urgent fix through; set after a failed check, it
+# counts once the caller runs again, so callers listen to `labeled` too.
+# Not on CRAN yet: passes.
 on:
   workflow_call:
     inputs:
@@ -47,5 +49,10 @@ jobs:
       - name: Time since the last CRAN submission
         env:
           MIN_DAYS: ${{ inputs.min-days }}
+          # The labels as of the event: setting the label later only counts
+          # in a new run, which the caller starts on `labeled` (see
+          # examples/release-trigger.yml); a re-run of an old run reuses
+          # its event and doesn't see it.
           OVERRIDE: ${{ contains(github.event.pull_request.labels.*.name, inputs.override-label) }}
+          OVERRIDE_LABEL: ${{ inputs.override-label }}
         run: Rscript .shared-workflows/R/check_cran_wait.R

@@ -20,7 +20,7 @@ lines <- system2("git", c("for-each-ref", sprintf("refs/tags/%s*", prefix), "--f
 tags <- setNames(sub("^\\S+ ", "", lines), sub(" .*$", "", lines))
 
 verdict <- cran_wait_verdict(last_cran_submission(cran, tags), Sys.Date(), as.integer(Sys.getenv("MIN_DAYS", "60")),
-  identical(Sys.getenv("OVERRIDE"), "true"))
+  identical(Sys.getenv("OVERRIDE"), "true"), Sys.getenv("OVERRIDE_LABEL"))
 message(verdict$message)
 summary_file <- Sys.getenv("GITHUB_STEP_SUMMARY")
 if (nzchar(summary_file)) write(paste("### CRAN waiting time\n\n", verdict$message), summary_file, append = TRUE)
