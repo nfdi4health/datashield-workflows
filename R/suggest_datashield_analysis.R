@@ -63,7 +63,9 @@ write_outputs <- function(report, updated) {
 
 # --- 1. The plan -----------------------------------------------------------------
 
-variables_file <- paths$variables %||% ""
+# The input variables-file, else the settings' paths$variables.
+variables_file <- Sys.getenv("VARIABLES_FILE")
+if (!nzchar(variables_file)) variables_file <- paths$variables %||% ""
 plan <- tryCatch(read_analysis_plan(plan_file, settings$variable_types, texts, variables_file), error = function(e) {
   msg <- conditionMessage(e)
   if (nzchar(summary_file)) {
@@ -72,11 +74,12 @@ plan <- tryCatch(read_analysis_plan(plan_file, settings$variable_types, texts, v
   stop(msg, call. = FALSE)
 })
 plan_text <- paste(readLines(plan_file, warn = FALSE), collapse = "\n")
-# The variables file (dsAnalysis's initVariables()) goes to Claude with the
-# plan: the plan's own variables entries only add to it.
+# The variables file (dsAnalysis's initVariables(), or written by hand)
+# goes to Claude with the plan; it is the only source of variables.
 if (isTRUE(plan$variables_from_file)) {
-  plan_text <- paste0(plan_text, "\n\n# ---- ", variables_file, " (the plan's variables entries are merged on top) ----\n",
-                      paste(readLines(variables_file, warn = FALSE), collapse = "\n"))
+  plan_text <- paste0(plan_text, "\n\n# ---- ", variables_file,
+                      if (plan$variables_ignored > 0) " (the variables; the plan's own variables: section is ignored)" else " (the variables)",
+                      " ----\n", paste(readLines(variables_file, warn = FALSE), collapse = "\n"))
 }
 
 # --- 2. What to write --------------------------------------------------------------
@@ -102,6 +105,9 @@ functions <- read_function_catalogue(settings$function_catalogue)
 statuses <- unlist(plan$`package-status` %||% settings$package_status)
 installed <- install_study_packages(usable$packages, catalogue, settings$client_suffix, texts)
 notes <- c(usable$notes, installed$notes)
+if (plan$variables_ignored > 0) {
+  notes <- c(notes, fill_template(texts$notes$variables_ignored, list(FILE = variables_file, COUNT = plan$variables_ignored)))
+}
 if (length(plan$variables_left_out) > 0) {
   notes <- c(notes, fill_template(texts$notes$variables_left_out, list(FILE = variables_file,
     NAMES = paste(sprintf("`%s`", plan$variables_left_out), collapse = ", "))))

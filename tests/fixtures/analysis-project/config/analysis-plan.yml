@@ -20,15 +20,8 @@ package-catalogue: self-test-no-catalogue.json   # not there: no catalogue notes
 package-status: [production]
 mock-data: plan
 
-# The variables' types, categories and ranges come from config/variables.yml
-# (as dsAnalysis's initVariables() writes it); only the roles are added here.
-variables:
-  - name: DIS_DIAB
-    role: outcome
-  - name: PM_BMI_CONTINUOUS
-    role: exposure
-  - name: GENDER
-    role: confounder
+# The variables come only from config/variables.yml (as dsAnalysis's
+# initVariables() writes it); the roles are given in the steps.
 
 steps:
   - id: data_management
@@ -42,3 +35,6 @@ steps:
   - id: main_model
     title: Main model
     description: "Logistic regression of DIS_DIAB on BMI and GENDER, pooled and as study-level meta-analysis."
+    outcome: DIS_DIAB
+    exposure: PM_BMI_CONTINUOUS
+    adjust: [GENDER]

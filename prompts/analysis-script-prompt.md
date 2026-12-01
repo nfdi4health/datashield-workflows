@@ -20,7 +20,7 @@ outcome), follow it as far as possible and say so in a `limitation` note.
   say so in a note rather than dropping a study.
 - Server-side objects are referred to by name as strings (e.g.
   `"{{SYMBOL}}$BMI"`); new server-side objects are created with the
-  function's `newobj` argument. Use only the plan's variables as columns;
+  function's `newobj` argument. Use only the variables listed (config/variables.yml) as columns;
   a derived variable must be created with `newobj` before it is used.
   Keep the aggregate results that come back
   in R objects with clear names (e.g. `bmi_mean <- ds.mean(...)`).

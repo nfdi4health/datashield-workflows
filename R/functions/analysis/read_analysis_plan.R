@@ -3,12 +3,14 @@
 # `texts$plan`), before any package install or Claude call, so the analyst
 # can fix the file in one go. Fills in defaults: symbol "D" (as in the
 # dsAnalysis login templates), a step id from the title where none is
-# given, and each variable's `kind` (continuous / integer / categorical)
-# from its type via `variable_types` (settings: type names -> kind).
-# With `variables_file` (settings paths$variables, dsAnalysis's
-# initVariables()), its variables come first and the plan's own entries
-# are merged on top (merge_variables_file()); file entries that wouldn't
-# pass the check are left out and listed in `variables_left_out`.
+# given. The variables come only from `variables_file` (settings
+# paths$variables: dsAnalysis's initVariables() writes it, or the analyst by
+# hand; read_variables_file(), which derives each variable's `kind` from its
+# type via `variable_types`); entries that wouldn't pass the check are left
+# out and listed in `variables_left_out`. A plan's own `variables:` section
+# is ignored (user, 2026-12-01: a plan with hundreds of variables is
+# unreadable; roles belong in the steps): its number of entries is kept in
+# `variables_ignored` for a note.
 read_analysis_plan <- function(path, variable_types, texts, variables_file = "") {
   fail <- function(key, ...) stop(fill_template(texts$plan[[key]], list(PATH = path, ...)), call. = FALSE)
   if (!file.exists(path)) {
@@ -28,22 +30,13 @@ read_analysis_plan <- function(path, variable_types, texts, variables_file = "")
     }
     s
   })
-  plan$variables <- lapply(plan$variables, function(v) {
-    if (is.list(v) && is.character(v$type) && !is.null(variable_types[[v$type]])) {
-      v$kind <- variable_types[[v$type]]
-    }
-    v
-  })
-
-  # The generated variables file, with the plan's own entries on top.
-  plan$variables_left_out <- character(0)
-  if (nzchar(variables_file)) {
-    check <- function(v) check_plan_variable(v, fill_template(texts$plan$label_variable, list(NAME = v$name)), names(variable_types), texts)
-    merged <- merge_variables_file(variables_file, plan$variables, variable_types, check)
-    plan$variables <- merged$variables
-    plan$variables_left_out <- merged$left_out
-    plan$variables_from_file <- merged$from_file
-  }
+  # The variables file is the only source of variables.
+  plan$variables_ignored <- length(plan$variables)
+  check <- function(v) check_plan_variable(v, fill_template(texts$plan$label_variable, list(NAME = v$name)), names(variable_types), texts)
+  from_file <- read_variables_file(variables_file, variable_types, check)
+  plan$variables <- from_file$variables
+  plan$variables_left_out <- from_file$left_out
+  plan$variables_from_file <- from_file$from_file
 
   problems <- validate_analysis_plan(plan, names(variable_types), texts)
   if (length(problems) > 0) {

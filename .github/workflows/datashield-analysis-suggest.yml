@@ -8,13 +8,13 @@ on:
         required: false
         type: string
         default: 'config/analysis-plan.yml'
-      dsanalysis-repository:
-        description: 'Repository of dsAnalysis, whose functions update the DSLite test setup'
+      variables-file:
+        description: 'The variables (dsAnalysis initVariables() writes it, or you by hand), relative to the repository root; the only source of variables. Keep it in step with the trigger''s paths and initVariables(file = ...). Empty: paths.variables of config/analysis-suggest.yml.'
         required: false
         type: string
-        default: 'nfdi4health/dsAnalysis'
+        default: 'config/variables.yml'
       dsanalysis-ref:
-        description: 'Branch or tag of dsAnalysis to use'
+        description: 'Branch or tag of nfdi4health/dsAnalysis to use; its add_dsPackage() and update_MockData() update the DSLite test setup and the mock data. For testing a dsAnalysis branch, or pinning a release tag.'
         required: false
         type: string
         default: 'main'
@@ -97,7 +97,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false   # no token in .git/config while package or generated code runs
-          repository: ${{ inputs.dsanalysis-repository }}
+          repository: nfdi4health/dsAnalysis
           ref: ${{ inputs.dsanalysis-ref }}
           path: .dsanalysis
 
@@ -156,6 +156,7 @@ jobs:
           # run of the generated scripts gets no tokens.
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PLAN_FILE: ${{ inputs.plan-file }}
+          VARIABLES_FILE: ${{ inputs.variables-file }}
           DSANALYSIS_DIR: .dsanalysis
         run: Rscript .shared-workflows/R/suggest_datashield_analysis.R
 

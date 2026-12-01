@@ -45,9 +45,9 @@ flowchart TD
   anything is installed or sent.
 - **The studies' server packages are installed,** at the versions you
   list, together with the matching client packages.
-- **The variables can come from your servers:** dsAnalysis's
-  `initVariables()` writes `config/variables.yml` from their metadata, and
-  the plan only adds roles and corrections, see
+- **The variables come from `config/variables.yml`:** dsAnalysis's
+  `initVariables()` writes it from your servers' metadata, or you write it
+  by hand; the plan itself lists no variables, see
   [the plan's fields](datashield-analysis-details.qmd#the-plans-fields).
 - **Mock data is generated from your variables:** their names, types,
   categories and ranges, so the scripts use your real variable names. Or

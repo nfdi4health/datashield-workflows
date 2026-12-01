@@ -1,6 +1,6 @@
 # Checks the new scripts: every DataSHIELD call against the installed
 # clients (check_ds_calls()) and every "object$column" string against the
-# plan's variables (check_column_references()), calls that only look at
+# variables (check_column_references()), calls that only look at
 # something (check_inspection_calls()), then a test run of all
 # scripts in file order (run_analysis_scripts()): the new ones
 # (`candidate`, step id -> paths) together with `other_files`, the
