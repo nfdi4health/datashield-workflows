@@ -1,7 +1,7 @@
 # Checks the fixed core of an analysis plan and returns the problems found
 # (character(0) if none), worded by `texts$plan`. Only what the workflow
 # itself relies on is checked: the symbol, the studies with their server
-# packages (mock data, installs) and the variables (mock data). Steps only
+# packages (shared ones from the top-level `packages`, expand_plan_studies()) (mock data, installs) and the variables (mock data). Steps only
 # need a title and a unique id, and an optional `depends_on` may only name
 # steps earlier in the plan; everything else in a step is free and goes
 # to Claude as written. An optional `package-status` list may only use
@@ -38,6 +38,27 @@ validate_analysis_plan <- function(plan, types, texts) {
     add("symbol")
   }
 
+  # Versions: one per package, in quotes (YAML reads an unquoted 6.10 as
+  # the number 6.1: only quoted versions are exact).
+  check_versions <- function(pkgs, l) {
+    if (!is.list(pkgs) || is.null(names(pkgs))) {
+      add("packages", LABEL = l)
+      return(invisible())
+    }
+    bad <- names(pkgs)[!vapply(pkgs, function(v) (is.character(v) || is.numeric(v)) && length(v) == 1, logical(1))]
+    if (length(bad) > 0) {
+      add("one_version", LABEL = l, PACKAGES = paste(bad, collapse = ", "))
+    }
+    unquoted <- names(pkgs)[vapply(pkgs, is.numeric, logical(1))]
+    if (length(unquoted) > 0) {
+      add("version_quotes", LABEL = l, PACKAGES = paste(unquoted, collapse = ", "))
+    }
+  }
+  # The packages shared by all studies (top-level `packages`).
+  if (!is.null(plan$packages)) {
+    check_versions(plan$packages, "packages")
+  }
+
   studies <- plan$studies
   if (!is.list(studies) || length(studies) == 0) {
     add("no_studies")
@@ -51,16 +72,10 @@ validate_analysis_plan <- function(plan, types, texts) {
       pkgs <- s$packages
       if (!is.list(pkgs) || length(pkgs) == 0 || is.null(names(pkgs)) || any(!nzchar(names(pkgs)))) {
         add("packages", LABEL = l)
-      } else {
-        bad <- names(pkgs)[!vapply(pkgs, function(v) (is.character(v) || is.numeric(v)) && length(v) == 1, logical(1))]
-        if (length(bad) > 0) {
-          add("one_version", LABEL = l, PACKAGES = paste(bad, collapse = ", "))
-        }
-        # YAML reads an unquoted 6.10 as the number 6.1: only quoted versions are exact.
-        unquoted <- names(pkgs)[vapply(pkgs, is.numeric, logical(1))]
-        if (length(unquoted) > 0) {
-          add("version_quotes", LABEL = l, PACKAGES = paste(unquoted, collapse = ", "))
-        }
+      } else if (!isTRUE(s$expanded)) {
+        check_versions(pkgs, l)
+      } else if (!is.null(s$own_packages)) {
+        check_versions(s$own_packages, l)
       }
     }
     servers <- text_values(studies, "server")

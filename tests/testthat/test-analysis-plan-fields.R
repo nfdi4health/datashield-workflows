@@ -63,3 +63,29 @@ test_that("check_step_datasources() flags calls on all connections in a subset s
   expect_match(problems[1], "ds.mean")
   expect_length(check_step_datasources(code, NULL, "conns", reference, texts), 0)
 })
+
+test_that("expand_plan_studies() applies the shared packages to every study, a study's own on top", {
+  plan <- list(packages = list(dsBase = "6.3.5", dsSurvival = "2.1.0"),
+    studies = list("study1", list(server = "study2", packages = list(dsBase = "6.3.2", dsTidyverse = "1.0.0"))))
+  out <- expand_plan_studies(plan)
+  expect_equal(out$studies[[1]]$server, "study1")
+  expect_equal(out$studies[[1]]$packages, list(dsBase = "6.3.5", dsSurvival = "2.1.0"))
+  expect_equal(out$studies[[2]]$packages, list(dsBase = "6.3.2", dsSurvival = "2.1.0", dsTidyverse = "1.0.0"))
+  # Without shared packages a study keeps its own.
+  plain <- expand_plan_studies(list(studies = list(list(server = "s", packages = list(dsBase = "6.3.5")))))
+  expect_equal(plain$studies[[1]]$packages, list(dsBase = "6.3.5"))
+})
+
+test_that("validate_analysis_plan() checks shared package versions once, under packages", {
+  texts <- read_config_yaml("config/analysis-texts.yml")
+  plan <- expand_plan_studies(list(symbol = "D", packages = list(dsBase = 6.3),
+    studies = list("study1", "study2"), variables = list(list(name = "x", type = "numeric", range = list(0, 1))),
+    steps = list(list(id = "a", title = "A"))))
+  problems <- validate_analysis_plan(plan, "numeric", texts)
+  quotes <- grep("in quotes", problems, value = TRUE)
+  expect_length(quotes, 1)
+  expect_match(quotes, "^packages:")
+  none <- expand_plan_studies(list(symbol = "D", studies = list("study1"),
+    variables = list(list(name = "x", type = "numeric", range = list(0, 1))), steps = list(list(id = "a", title = "A"))))
+  expect_true(any(grepl("no server packages", validate_analysis_plan(none, "numeric", texts))))
+})
