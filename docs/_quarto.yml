@@ -73,6 +73,7 @@ website:
         contents:
           - issue-label-check.qmd
           - issue-triage.qmd
+          - issue-triage-runner.qmd
           - implementer.qmd
       - section: "Workflow upkeep"
         contents:

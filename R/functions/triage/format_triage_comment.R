@@ -5,11 +5,14 @@
 # named if it is one of the open or closed issues Claude was shown (the
 # related ones are among them): the number has to be real, since it
 # becomes a link. How the report compares with the documentation of the
-# functions it is about gets its own line, with the files read.
+# functions it is about gets its own line, with the files read. A triage a
+# maintainer asked for (settings$request) carries a second marker, which the
+# runner's daily limit leaves out (issue-triage-runner.yml).
 format_triage_comment <- function(answer, issue, settings) {
   text <- function(x) plain_comment_text(x, settings$max_text_chars)
   lines <- c(
     sprintf("<!-- bot-triage: %s -->", answer$category),
+    if (isTRUE(settings$request)) "<!-- bot-triage-request -->",
     sprintf("**Triage: %s.** %s", settings$categories[[answer$category]]$label, text(answer$summary)),
     triage_spec_lines(answer, settings),
     "",

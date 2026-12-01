@@ -8,6 +8,13 @@ name: Issue Triage
 # per issue, repeated if someone answers it (the gate action has the rules).
 # No checkout of the calling repository.
 #
+# With `runner-repository`, the Claude part can run on a Claude
+# subscription instead, in a private runner (issue-triage-runner.yml):
+# after the wait and the gate this hands the issue over, and the runner's
+# App posts the triage. `runner-mode` says which issues: `all`, or only
+# `request` (a listed login's `triage-label`; the rest then stays on the
+# API if its secrets are set, else isn't triaged).
+#
 # Two jobs, so that the concurrency group is only entered by a run that
 # will triage: every comment on an issue starts this workflow, and one that
 # is ignored must not cancel a triage waiting for its 10 minutes.
@@ -84,16 +91,42 @@ on:
         required: false
         type: string
         default: ''
+      runner-repository:
+        description: 'A private runner repository (owner/name) that triages on a Claude subscription (issue-triage-runner.yml there): issues of `runner-mode` are handed over to it after the wait. Needs `app-client-id` / `app-private-key`. Empty: triage on the API here.'
+        required: false
+        type: string
+        default: ''
+      runner-mode:
+        description: 'With `runner-repository`: `all` (every issue the gate lets through) or `request` (only a listed login''s `triage-label`; the rest on the API if its secrets are set, else not triaged).'
+        required: false
+        type: string
+        default: 'all'
+      runner-workflow:
+        description: 'The runner''s caller of issue-triage-runner.yml.'
+        required: false
+        type: string
+        default: 'issue-triage.yml'
+      runner-ref:
+        description: 'The branch that caller runs on.'
+        required: false
+        type: string
+        default: 'main'
     secrets:
       anthropic-organization-id:
-        description: 'Anthropic organization ID.'
-        required: true
+        description: 'Anthropic organization ID (triage on the API). Not needed when every issue goes to the runner.'
+        required: false
       anthropic-service-account-id:
         description: 'Anthropic service account ID, svac_...'
-        required: true
+        required: false
       anthropic-federation-rule-id:
         description: 'Federation rule ID for this workflow, fdrl_...'
-        required: true
+        required: false
+      app-client-id:
+        description: 'With `runner-repository`: Client ID of the App installed on this repository (issues: read) and on the runner (actions: read and write); it starts the runner, and its triage comments count as triages.'
+        required: false
+      app-private-key:
+        description: 'Its private key.'
+        required: false
 
 jobs:
   # Before the wait, so an edit or comment that needs nothing holds no runner.
@@ -101,11 +134,30 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       issues: read
+    env:
+      HAS_APP: ${{ secrets.app-client-id != '' }}
     outputs:
       run: ${{ steps.gate.outputs.run }}
       request: ${{ steps.gate.outputs.request }}
       number: ${{ steps.gate.outputs.number }}
+      authors: ${{ steps.authors.outputs.authors }}
     steps:
+      # Triages by the runner's App count too (the gate, the history).
+      - name: The App's login
+        id: app
+        if: env.HAS_APP == 'true'
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ secrets.app-client-id }}
+          private-key: ${{ secrets.app-private-key }}
+          permission-issues: read
+
+      - name: Who writes triages
+        id: authors
+        env:
+          SLUG: ${{ steps.app.outputs.app-slug }}
+        run: echo "authors=github-actions[bot]${SLUG:+ ${SLUG}[bot]}" >> "$GITHUB_OUTPUT"
+
       - name: Does this issue need triage?
         id: gate
         uses: $/.github/actions/issue-triage-gate
@@ -115,6 +167,7 @@ jobs:
           allowed-logins: ${{ inputs.allowed-logins }}
           max-triages: ${{ inputs.max-triages }}
           triage-bots: ${{ inputs.triage-bots }}
+          triage-authors: ${{ steps.authors.outputs.authors }}
           token: ${{ github.token }}
 
   triage:
@@ -127,6 +180,10 @@ jobs:
     permissions:
       issues: write
       id-token: write
+    env:
+      HAS_API: ${{ secrets.anthropic-organization-id != '' }}
+    outputs:
+      route: ${{ steps.route.outputs.route }}
     steps:
       # A person's request by label doesn't wait.
       - name: Wait for a quiet issue
@@ -145,25 +202,66 @@ jobs:
           allowed-logins: ${{ inputs.allowed-logins }}
           max-triages: ${{ inputs.max-triages }}
           triage-bots: ${{ inputs.triage-bots }}
+          triage-authors: ${{ needs.gate.outputs.authors }}
           token: ${{ github.token }}
 
-      - name: Shared scripts
+      # runner: hand over; api: triage here; none: not triaged.
+      - name: Where the triage runs
+        id: route
         if: steps.gate.outputs.run == 'true'
+        env:
+          RUNNER: ${{ inputs.runner-repository }}
+          MODE: ${{ inputs.runner-mode }}
+          REQUEST: ${{ steps.gate.outputs.request }}
+        run: |
+          case "$MODE" in all|request) ;; *) echo "::error::runner-mode must be all or request, not $MODE."; exit 1 ;; esac
+          if [ -n "$RUNNER" ] && { [ "$MODE" = all ] || [ "$REQUEST" = true ]; }; then
+            route=runner
+          elif [ "$HAS_API" = true ]; then
+            route=api
+          else
+            route=none
+            echo "::notice::Not triaged: runner-mode is request and no Anthropic secrets are set."
+          fi
+          echo "route=$route" >> "$GITHUB_OUTPUT"
+
+      - name: Hand the issue over to the runner
+        if: steps.route.outputs.route == 'runner'
+        id: requested
+        run: echo "at=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+
+      - name: Start the runner
+        if: steps.route.outputs.route == 'runner'
+        uses: $/.github/actions/dispatch-runner
+        with:
+          repository: ${{ inputs.runner-repository }}
+          workflow: ${{ inputs.runner-workflow }}
+          ref: ${{ inputs.runner-ref }}
+          app-client-id: ${{ secrets.app-client-id }}
+          app-private-key: ${{ secrets.app-private-key }}
+          fields: |
+            repository=${{ github.repository }}
+            issue=${{ steps.gate.outputs.number }}
+            request=${{ steps.gate.outputs.request == 'true' }}
+            requested-at=${{ steps.requested.outputs.at }}
+
+      - name: Shared scripts
+        if: steps.route.outputs.route == 'api'
         uses: $/.github/actions/shared-files
 
       - uses: r-lib/actions/setup-r@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2.14.0
-        if: steps.gate.outputs.run == 'true'
+        if: steps.route.outputs.route == 'api'
         with:
           use-public-rspm: true
 
       - uses: r-lib/actions/setup-r-dependencies@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2.14.0
-        if: steps.gate.outputs.run == 'true'
+        if: steps.route.outputs.route == 'api'
         with:
           packages: any::yaml, any::jsonlite, any::httr2, any::purrr
 
       - name: Get Anthropic access token
         id: anthropic_auth
-        if: steps.gate.outputs.run == 'true'
+        if: steps.route.outputs.route == 'api'
         uses: $/.github/actions/anthropic-token
         with:
           organization-id: ${{ secrets.anthropic-organization-id }}
@@ -171,7 +269,7 @@ jobs:
           federation-rule-id: ${{ secrets.anthropic-federation-rule-id }}
 
       - name: Triage the issue
-        if: steps.gate.outputs.run == 'true'
+        if: steps.route.outputs.route == 'api'
         env:
           ANTHROPIC_API_KEY: ${{ steps.anthropic_auth.outputs.access-token }}
           CLAUDE_MODEL_ISSUE_TRIAGE: ${{ inputs.triage-model }}
@@ -186,6 +284,8 @@ jobs:
           TRIAGE_DATASHIELD: ${{ inputs.datashield }}
           TRIAGE_SERVER: ${{ inputs.server }}
           ALLOWED_LOGINS: ${{ inputs.allowed-logins }}
+          TRIAGE_AUTHORS: ${{ needs.gate.outputs.authors }}
+          TRIAGE_REQUEST: ${{ steps.gate.outputs.request }}
         run: Rscript .shared-workflows/R/triage_issue.R
 
       # Counts this run once, anonymously, by workflow, outcome and version
@@ -193,7 +293,7 @@ jobs:
       # Only runs that got as far as Claude: a run cancelled by an edit, or
       # one with nothing to do, is not a triage.
       - name: Count this run
-        if: ${{ !cancelled() && steps.gate.outputs.run == 'true' }}
+        if: ${{ !cancelled() && steps.route.outputs.route == 'api' }}
         continue-on-error: true
         uses: $/.github/actions/count-run
         with:
@@ -201,10 +301,12 @@ jobs:
           job-status: ${{ job.status }}
 
   # A request's label comes off whatever happened, also if the gate refused
-  # or the run failed: it asks for one run, and can then be set again.
+  # or the run failed: it asks for one run, and can then be set again. A
+  # request handed to the runner keeps it: the runner checks who set it,
+  # and takes it off.
   remove-request-label:
     needs: [gate, triage]
-    if: ${{ always() && needs.gate.outputs.request == 'true' }}
+    if: ${{ always() && needs.gate.outputs.request == 'true' && needs.triage.outputs.route != 'runner' }}
     runs-on: ubuntu-latest
     permissions:
       issues: write

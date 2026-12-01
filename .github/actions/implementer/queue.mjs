@@ -42,8 +42,10 @@ export function latestApproval(events, label) {
 }
 
 // The newest triage comment. It is the spec only if its category gets one.
+// `author`: one login or a list (triage on the API and the runner's App).
 export function newestTriage(comments, author) {
-  return comments.filter((c) => c.user?.login === author && TRIAGE_MARKER.test(c.body ?? "")).at(-1) ?? null;
+  const authors = [].concat(author);
+  return comments.filter((c) => authors.includes(c.user?.login) && TRIAGE_MARKER.test(c.body ?? "")).at(-1) ?? null;
 }
 
 // The commit type comes from the issue, never from Claude: it decides the
