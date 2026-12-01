@@ -13,13 +13,8 @@ on:
         required: false
         type: string
         default: 'config/variables.yml'
-      dsanalysis-repository:
-        description: 'Repository of dsAnalysis, whose functions update the DSLite test setup'
-        required: false
-        type: string
-        default: 'nfdi4health/dsAnalysis'
       dsanalysis-ref:
-        description: 'Branch or tag of dsAnalysis to use'
+        description: 'Branch or tag of nfdi4health/dsAnalysis to use; its add_dsPackage() and update_MockData() update the DSLite test setup and the mock data. For testing a dsAnalysis branch, or pinning a release tag.'
         required: false
         type: string
         default: 'main'
@@ -102,7 +97,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false   # no token in .git/config while package or generated code runs
-          repository: ${{ inputs.dsanalysis-repository }}
+          repository: nfdi4health/dsAnalysis
           ref: ${{ inputs.dsanalysis-ref }}
           path: .dsanalysis
 
