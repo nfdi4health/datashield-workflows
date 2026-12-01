@@ -2,8 +2,13 @@ name: DataSHIELD Analysis Suggestions
 
 on:
   push:
-    # Must match the plan-file input (default config/analysis-plan.yml).
+    # The plan and the variables: the same two paths as plan-file and
+    # variables-file below (and initVariables(file = ...) in R).
     paths: ['config/analysis-plan.yml', 'config/variables.yml']
+  # A package box ticked or unticked in the bot's pull request: the steps
+  # are redrafted with or without that package (other edits start nothing).
+  pull_request:
+    types: [edited]
   workflow_dispatch:
 
 jobs:
@@ -13,8 +18,11 @@ jobs:
       contents: write
       pull-requests: write
     uses: nfdi4health/datashield-workflows/.github/workflows/datashield-analysis-suggest.yml@main
-    # with:
-    #   plan-file: config/analysis-plan.yml
+    with:
+      # Where the plan and the variables are. To move them, change them
+      # here, in the trigger's paths above, and in initVariables(file = ...).
+      plan-file: config/analysis-plan.yml
+      variables-file: config/variables.yml
     secrets:
       # Either your Claude subscription (run `claude setup-token` and save
       # the token as a repository secret) ...

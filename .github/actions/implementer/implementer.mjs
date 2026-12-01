@@ -20,7 +20,7 @@ export function config(e = env) {
   return {
     labels: labelNames(e),
     allowedLogins: splitLogins(e.ALLOWED_LOGINS),
-    triageAuthor: e.TRIAGE_AUTHOR || "github-actions[bot]",
+    triageAuthor: splitLogins(e.TRIAGE_AUTHOR || "github-actions[bot]"),
     specCategories: splitLogins(e.SPEC_CATEGORIES || "bug idea"),
     typeLabels: JSON.parse(e.TYPE_LABELS || '{"enhancement":"feat","bug":"fix"}'),
     issueTypes: JSON.parse(e.ISSUE_TYPES || '{"Feature":"feat","Bug":"fix"}'),
@@ -211,7 +211,7 @@ const commands = {
     const bundle = join(out, "agent.bundle");
     const logged = await publish(githubApi(env.GH_TOKEN), {
       repository: env.REQUEST_REPOSITORY, issue: env.REQUEST_ISSUE, branch: env.BRANCH, base: env.BASE, type: env.TYPE,
-      title: env.TITLE, labels: cfg.labels, outcome, result: readResult(out), runUrl: env.RUN_URL, existingPr: env.EXISTING_PR,
+      title: env.TITLE, labels: cfg.labels, outcome, result: readResult(out), runUrl: env.RUN_URL, existingPr: env.EXISTING_PR, madeWith: env.MADE_WITH || "",
       openPullRequest: cfg.openPullRequest,
       now: new Date(), timerEvent: env.TIMER_EVENT, timerMaxMinutes: Number(env.TIMER_MAX_MINUTES || 345),
       bundleExists: existsSync(bundle),

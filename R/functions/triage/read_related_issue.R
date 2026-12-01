@@ -3,7 +3,7 @@
 # prompt. Other bots' comments stay (the test bot's "still failing" updates
 # are the discussion of the issues it opens); triage's own are left out,
 # being only a summary of the issue (as in triage_history(), only
-# github-actions[bot]'s count). Cut to settings$max_related_chars: the body keeps at most a third
+# the triage authors' count, is_triage_comment()). Cut to settings$max_related_chars: the body keeps at most a third
 # of it, the rest goes to the comments, newest kept, since a discussion
 # often ends somewhere else than it began. NULL if the issue can't be read;
 # the triage works without it.
@@ -19,10 +19,7 @@ read_related_issue <- function(number, settings) {
     body <- paste0(substr(body, 1, body_limit), "\n[... rest cut]")
   }
   comments <- get_github_json_pages(sprintf("/repos/%s/issues/%s/comments", repo, number)) %||% list()
-  is_triage <- function(x) {
-    identical(x$user$login, "github-actions[bot]") && grepl("^<!-- bot-triage: [a-z-]+ -->", x$body %||% "")
-  }
-  kept_comments <- Filter(Negate(is_triage), comments)
+  kept_comments <- Filter(Negate(is_triage_comment), comments)
   replies <- vapply(kept_comments, function(x) {
     sprintf("<comment by=\"%s\">\n%s\n</comment>", x$user$login %||% "someone", x$body %||% "")
   }, character(1))

@@ -548,3 +548,22 @@ test("the writer is told about the tests from the spec, and the pull request sho
   assert.match(body, /## Tests from the spec\n\nWritten from the spec\./);
   assert.match(body, /## Documentation\n\nThe documentation step updated/);
 });
+
+test("pullRequestBody ends with what built it, commits shortened", () => {
+  const sha = "a".repeat(40);
+  const body = pullRequestBody({ issue: 7, failed: false, needsDisclosureReview: false, runUrl: "",
+    result: { summary: "Did it." }, madeWith: `datashield-workflows v1.2.3 (${sha}) · writer claude-sonnet-5-5 · reviewers claude-sonnet-5-5` });
+  assert.match(body, /<sub>Made with datashield-workflows v1\.2\.3 \(aaaaaaa\) · writer claude-sonnet-5-5 · reviewers claude-sonnet-5-5<\/sub>$/);
+  assert.doesNotMatch(pullRequestBody({ issue: 7, failed: false, needsDisclosureReview: false, runUrl: "", result: {} }), /Made with/);
+});
+
+test("newestTriage takes triages of every listed author", async () => {
+  const { newestTriage } = await import("../../.github/actions/implementer/queue.mjs");
+  const comments = [
+    { user: { login: "github-actions[bot]" }, body: "<!-- bot-triage: bug -->\nold" },
+    { user: { login: "my-app[bot]" }, body: "<!-- bot-triage: idea -->\nnew" },
+    { user: { login: "someone" }, body: "<!-- bot-triage: spam -->" },
+  ];
+  assert.equal(newestTriage(comments, "github-actions[bot]").body, "<!-- bot-triage: bug -->\nold");
+  assert.equal(newestTriage(comments, ["github-actions[bot]", "my-app[bot]"]).body, "<!-- bot-triage: idea -->\nnew");
+});

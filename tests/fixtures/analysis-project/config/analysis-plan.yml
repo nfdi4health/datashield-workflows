@@ -8,27 +8,15 @@ project:
 
 symbol: D
 
-studies:                          # the server names of dsAnalysis's login templates
-  - server: DEMO_OBIBA_1
-    packages: {dsBase: "6.3.5"}
-  - server: DEMO_OBIBA_2
-    packages: {dsBase: "6.3.5"}
-  - server: DEMO_OBIBA_3
-    packages: {dsBase: "6.3.5"}
+studies: [DEMO_OBIBA_1, DEMO_OBIBA_2, DEMO_OBIBA_3]  # the server names of dsAnalysis's login templates
+packages: {dsBase: "6.3.5"}       # declared once for all studies
 
 package-catalogue: self-test-no-catalogue.json   # not there: no catalogue notes, no network
 package-status: [production]
 mock-data: plan
 
-# The variables' types, categories and ranges come from config/variables.yml
-# (as dsAnalysis's initVariables() writes it); only the roles are added here.
-variables:
-  - name: DIS_DIAB
-    role: outcome
-  - name: PM_BMI_CONTINUOUS
-    role: exposure
-  - name: GENDER
-    role: confounder
+# The variables come only from config/variables.yml (as dsAnalysis's
+# initVariables() writes it); the roles are given in the steps.
 
 steps:
   - id: data_management
@@ -42,3 +30,6 @@ steps:
   - id: main_model
     title: Main model
     description: "Logistic regression of DIS_DIAB on BMI and GENDER, pooled and as study-level meta-analysis."
+    outcome: DIS_DIAB
+    exposure: PM_BMI_CONTINUOUS
+    adjust: [GENDER]

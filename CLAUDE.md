@@ -33,7 +33,9 @@ the live caller used to validate changes before wider rollout.
     Inputs: `os-list`, `r-version-list` (JSON array strings; default
     release + oldrel-1/2), `run-codecov`, `extra-apt-packages`,
     `extra-r-packages` (plain names, `any::` added internally).
-  - `package-release.yml` — semantic-release. Uses a caller-root
+  - `package-release.yml` — semantic-release. `dry-run` defaults to `true`
+    (user, 2026-12-01, `feat!:`; like `cran-submit.yml`), with a warning on
+    every dry run; callers set `dry-run: false` for real releases. Uses a caller-root
     `.releaserc.json` if present, else this repo's `.releaserc.json`
     from the workflow's own commit (`config-repo` / `config-ref` removed on
     `v1/foundation`, 2026-10-19). Pushes with the
@@ -50,11 +52,15 @@ the live caller used to validate changes before wider rollout.
     built, not yet run, not in a caller yet). The check fails a pull
     request into main while the last CRAN submission (crandb's
     publication date or the newest `cran-*` tag) is less than `min-days`
-    (60) ago; label `cran-hotfix` overrides; never on CRAN passes. The
+    (60) ago; label `cran-hotfix` overrides, also when set after a failed check (the
+    release trigger example listens to `labeled`, this label only, user
+    2026-12-01); never on CRAN passes. The
     submission (after the release, chained with `needs`) builds the
     package, uploads it with `cran-comments.md` through CRAN's form (the
     two steps of `devtools::submit_cran()`, `upload_to_cran()`), tags
-    `cran-<version>` (annotated); `dry-run` by default. The maintainer still
+    `cran-<version>` (annotated); `dry-run` by default; a version that
+    already has its tag is skipped (2026-12-01: a release run that released
+    nothing would otherwise resubmit it). The maintainer still
     confirms CRAN's email. Entry scripts `R/check_cran_wait.R`,
     `R/cran_submit.R`, functions `R/functions/cran/`. `r-cmd-check.yml`'s
     `as-cran` input is the matching check. ~~**Docs pending:**~~ Done in the
@@ -160,12 +166,29 @@ the live caller used to validate changes before wider rollout.
     project's own copy of either config is merged over the defaults key
     by key (`read_config_yaml()`), like every config file since v1 (before,
     the others replaced the whole file). Adjustments go there rather than into R.
-    The variables can come from `config/variables.yml` (dsAnalysis's
-    `initVariables()`, 2026-11-12; settings `paths.variables`), with the
-    plan's entries merged on top (`merge_variables_file()`); its fields are
-    an interface with dsAnalysis.
+    The variables come only from `config/variables.yml` (dsAnalysis's
+    `initVariables()`, 2026-11-12, or written by hand; settings
+    `paths.variables`, `read_variables_file()`); since 2026-12-01 (user,
+    breaking) a plan's own `variables:` section is ignored with a note, and
+    roles go into the steps. Its fields are an interface with dsAnalysis.
+    **Planned packages** (built 2026-12-01, not yet run for real): the
+    pull request has a box per suggested package (`format_package_boxes()`,
+    `max_package_boxes`); ticking one (`pull_request: edited`, job `boxes`
+    compares the boxes) installs it in DSLite, redrafts the steps whose
+    header says "Possible with" it (`step_packages_changed()`), marks
+    scripts using it "Needs on the servers" (`uses_package_functions()`),
+    writes the request for the data owners, and keeps it in the plan's
+    `planned-packages` (one bot line, `update_plan_planned_packages()`).
+    The studies' packages are declared once (top-level `packages`, plus
+    `study-specific-packages` for studies that differ;
+    `expand_plan_studies()`, which still reads a study entry with its own
+    `packages`); dsAnalysis's `initPlanPackages()` writes them.
     Design, marker formats and the dsAnalysis checklist are in
     [dev-notes/analysis-suggest.md](dev-notes/analysis-suggest.md).
+    **Missing functions** (user, 2026-12-01): a method counts as missing
+    only if no catalogue package of any status offers it; `package-status`
+    only limits what is suggested, others get their own report list
+    (`suggested`).
   - `ds-naming-check.yml`, `ds-naming-apply.yml` — DataSHIELD argument
     naming harmonisation (rules not agreed yet; draft pages
     `docs/ds-naming.qmd`, `docs/ds-naming-rules.qmd` since 2026-11-05). Run from a client package, which checks out its server
@@ -209,6 +232,18 @@ the live caller used to validate changes before wider rollout.
     back to `GITHUB_TOKEN`): issues opened with `GITHUB_TOKEN` start no
     workflow, so triage would never see them. `create-issue.yml` stays on
     `GITHUB_TOKEN` (release failures aren't tasks).
+  - `issue-triage-runner.yml` — triage on a Claude subscription, called
+    from a private runner (2026-12-01): `issue-triage.yml` with
+    `runner-repository` hands an issue over after its wait and gate
+    (`runner-mode` `all` | `request`); here the composite action
+    `issue-triage-runner` works through the started issue and the ones
+    labelled `bot-triage-waiting`, checks them again, applies a daily limit
+    per target (`daily-limit`, the App's triage comments in 24 hours,
+    requests left out), and runs `R/triage_issue.R` through Claude Code
+    (`TRIAGE_REPOSITORY`); the App posts. Triage authors are a list since
+    then (gate `triage-authors`, `is_triage_comment()`, the implementer's
+    `triage-author`). Tests `tests/shell/test-triage-runner.sh`; docs
+    `issue-triage-runner.qmd`.
   - `release-issues.yml` — closes issues with the release that ships
     their fix (2026-11-09, user's design): input `step`. `mark` (caller on
     `pull_request: closed` into `dev`, merged): issues the PR's description
@@ -484,6 +519,14 @@ Details per workflow: [dev-notes/roxygen-suggest.md](dev-notes/roxygen-suggest.m
   `claude-setup.qmd` (choosing a model, effort, thinking counts towards
   `max-tokens`), roadmap "Recent changes". Every Claude call goes through
   `call_claude_tool()` (forced tool call; it sets the tool name from config).
+- **Possible bugs -> issues, one rule for both bots** (user, 2026-12-01):
+  at the confidence levels of `bug-issue-min-confidence` (input: lowest
+  level, `bug_issue_levels()`), else `possible_bugs.open_issue` (high), a
+  possible bug gets its own issue with or without a pull request: the test
+  bot's per function (`create_bug_issue()`), the roxygen bot's per file
+  (`create_roxygen_bug_issue()`, linked from the report; the routing
+  fallback leaves those out). Until then the roxygen bot opened none on a
+  PR. **Docs pending:** "Under the hood" roxygen page (the new function).
 - **Provenance** (v1 item K, 2026-11-12): roxygen, test and analysis
   reports end with a small line and a hidden
   `<!-- bot-suggest-provenance: {...} -->` marker — models per profile,
@@ -884,6 +927,21 @@ and `CONTRIBUTING.md`); no PRs until a branch model and rules exist.
   mock data, gates and PR; the sandbox denies the login file and
   `.Renviron`; runs on the analyst's subscription or WIF. A colleague's
   real trial run follows her analysis plan (from 2026-11-13).
+- **Triage on the subscription, through the runner** (user, 2026-11-30 /
+  12-01): **built 2026-12-01** on `agent-suggest/feat/triage-runner`, tested
+  with stand-ins, not yet run for real. `issue-triage.yml` with
+  `runner-repository` hands issues to the runner (`runner-mode` `all` or
+  `request`); `issue-triage-runner.yml` there triages on the subscription
+  with a daily limit per target. Whether `all` fits the subscription terms
+  is the maintainer's call, the docs page says so. Plan and what was built
+  in [dev-notes/claude-subscription-auth.md](dev-notes/claude-subscription-auth.md),
+  last section. To do: `bot-triage-waiting` in repo-governance's labels.
+  **Docs pending (user, 2026-12-01: important, "really good"):** the issue
+  flow pages must show complete, working examples for both ways, API (WIF)
+  and subscription (runner), side by side: every caller file, secret,
+  App permission and where each lives; also the case without a separate
+  runner (the target repository as its own runner: works, but the
+  subscription token then sits in a repository others can push to).
 - **Claude prompt caching — checked, set aside (2026-09-26).** Console logs
   of dsSupportClient runs: test review (Opus 5) ~4–8k input / ~1.2–1.9k
   output tokens per function, failure classification ~1.9k / ~170;
@@ -1402,3 +1460,8 @@ and `CONTRIBUTING.md`); no PRs until a branch model and rules exist.
   hits the limit). Bots skip draft pull requests since
   2026-11-09 (`resolve-suggestion-scope`; callers add `ready_for_review`).
   **Not decided:** new functions and design notes (user: another day).
+  **Proposed, not built (user, 2026-11-30):** disclosure edge-case tests:
+  a standard set of awkward mock data (below each threshold, very few rows,
+  one value, differencing pair) tested for every change that touches what
+  leaves a server, and run by the disclosure reviewer; details in
+  dev-notes/implementer-plan.md, "Proposal: disclosure edge-case tests".

@@ -25,4 +25,8 @@ fi
 echo "sha=$sha" >> "$GITHUB_OUTPUT"
 # For the reports' provenance line (provenance_footer()).
 printf '%s\n' "$sha" > "$TARGET/.commit"
-echo "Shared files from ${sha:-an unnamed ref} in $TARGET."
+# The release that commit is, or builds on (empty: none yet, or unknown).
+version="$(bash "$GITHUB_ACTION_PATH/release-version.sh" "$sha")"
+printf '%s\n' "$version" > "$TARGET/.version"
+echo "version=$version" >> "$GITHUB_OUTPUT"
+echo "Shared files from ${sha:-an unnamed ref}${version:+ ($version)} in $TARGET."

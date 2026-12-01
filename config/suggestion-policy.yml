@@ -47,8 +47,11 @@ tests:
 
 possible_bugs:
   # Claude's confidence levels of possible bugs in the code that are
-  # reported (empty list: not asked for, no such section), and those for
-  # which a failed generated test (real_bug) also opens an issue.
+  # reported (empty list: not asked for, no such section), and those that
+  # also open an issue, for both bots, with or without a pull request: the
+  # roxygen bot's (one per file) and the test bot's, when a generated test
+  # failed on the code (real_bug; one per function). The input
+  # bug-issue-min-confidence overrides open_issue.
   report: [high, medium]
   open_issue: [high]
 

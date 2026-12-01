@@ -618,6 +618,50 @@ report (except the correction round).
   place, but input vs config file is left open. A target repository needs
   no file of its own as long as the defaults suit it.
 
+## Proposal: disclosure edge-case tests (user, 2026-11-30; not built)
+
+Question on the Issue Flow board: can the disclosure reviewer test with
+awkward mock data that really only something safe gets out?
+
+**Today:** the test writer (`implementer-oracle.md`) tests "the edge cases
+and the disclosure behaviour the spec names", so only what the triage's spec
+mentions. The disclosure reviewer only reads the code: it works out what
+leaves the server and compares it with the spec; it runs nothing. The first
+run (dsSupportClient #95 → PR #96, a data quality report) had such tests
+because the spec named them: a factor level with one observation below
+`nfilter.tab` shown as "suppressed", a refused table, a histogram bin marked
+invalid, a study without rows, an entirely missing variable. dsSupportClient
+only wraps existing client functions and does no disclosure control itself
+(user), so there the tests can only show that the function behaves well
+when the server's disclosure control refuses or masks something; for a
+package with server functions they would also test the control itself.
+
+**Gaps:** no fixed set of edge cases (a risk the spec doesn't name gets no
+test); the mock data is the test writer's choice per case; the disclosure
+reviewer's findings rest on reading alone.
+
+**Proposal:**
+- **A standard set of disclosure mock data** (in `datashield-skills`'
+  `dslite-tests`, or here as a fixture), loaded into DSLite next to the
+  package's own test data: a group below each threshold (`nfilter.tab`,
+  `nfilter.subset`, `nfilter.glm`, …), a study with very few rows, a variable
+  with a single value, an extreme single value, a factor with one rare
+  level, and two subsets that differ by one person (differencing).
+- **The test writer** always adds tests on that set for a change that
+  touches what leaves a server, whether the spec names it or not, of two
+  kinds: *client-side packages* (as dsSupportClient): the function fails
+  cleanly or shows "suppressed" when the server refuses or masks, and
+  passes nothing on that the server held back; *server functions*: the
+  server refuses below each threshold, and a differencing pair doesn't
+  reveal the one person.
+- **The disclosure reviewer** runs these tests (and may add a case it
+  suspects from the code) and reports the results next to its reading; a
+  test that shows something leaving the server that the spec doesn't allow
+  is a deviation (goes back to the writer, as today).
+- **Open:** where the set lives (`datashield-skills` vs. this repository),
+  how the reviewer may add a case without changing the package's tests,
+  thresholds from the package's own defaults or DSLite's.
+
 ## Open
 
 1. **New functions:** see above, for another day.

@@ -9,7 +9,7 @@
 #   3. the GitHub default branch — its version is then compared.
 # A version that doesn't match, or no install at all, becomes a note for
 # the report (wording from `texts$notes`); the run goes on with what is
-# installed.
+# installed. An empty `version` installs the current one.
 install_ds_package <- function(package, version, catalogue, texts) {
   installed_version <- function() {
     tryCatch(as.character(utils::packageVersion(package)), error = function(e) NA_character_)
@@ -25,11 +25,22 @@ install_ds_package <- function(package, version, catalogue, texts) {
     NA_character_
   }
   refs <- character(0)
-  if (is.null(entry) || nzchar(entry$cran)) {
-    refs <- c(refs, sprintf("%s@%s", package, version))
-  }
-  if (!is.na(repo)) {
-    refs <- c(refs, sprintf("%s@v%s", repo, version), sprintf("%s@%s", repo, version), repo)
+  if (!nzchar(version)) {
+    # No version asked for (a planned package, planned_packages()): the
+    # current one, from CRAN or the GitHub default branch.
+    if (is.null(entry) || nzchar(entry$cran)) {
+      refs <- c(refs, package)
+    }
+    if (!is.na(repo)) {
+      refs <- c(refs, repo)
+    }
+  } else {
+    if (is.null(entry) || nzchar(entry$cran)) {
+      refs <- c(refs, sprintf("%s@%s", package, version))
+    }
+    if (!is.na(repo)) {
+      refs <- c(refs, sprintf("%s@v%s", repo, version), sprintf("%s@%s", repo, version), repo)
+    }
   }
 
   for (ref in refs) {
@@ -44,7 +55,7 @@ install_ds_package <- function(package, version, catalogue, texts) {
       next
     }
     got <- installed_version()
-    note <- if (!identical(got, version)) {
+    note <- if (nzchar(version) && !identical(got, version)) {
       fill_template(texts$notes$version_not_found, list(PACKAGE = package, VERSION = version, INSTALLED = got, REF = ref))
     }
     return(list(package = package, requested = version, installed = got, ref = ref, note = note))

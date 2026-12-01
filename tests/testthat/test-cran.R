@@ -18,6 +18,15 @@ test_that("cran_wait_verdict() needs min_days, unless overridden or never submit
   expect_false(cran_wait_verdict(as.Date("2026-09-01"), today, 90)$ok)
 })
 
+test_that("cran_wait_verdict() names the override label and says the check runs again", {
+  today <- as.Date("2026-11-12")
+  early <- cran_wait_verdict(as.Date("2026-10-20"), today, 60, label = "cran-hotfix")
+  expect_match(early$message, "add the label cran-hotfix to the pull request: the check then runs again", fixed = TRUE)
+  expect_match(cran_wait_verdict(as.Date("2026-10-20"), today, 60, override = TRUE, label = "cran-hotfix")$message,
+    "but the label cran-hotfix is set", fixed = TRUE)
+  expect_match(cran_wait_verdict(as.Date("2026-10-20"), today, 60)$message, "add the override label", fixed = TRUE)
+})
+
 test_that("upload_to_cran() uploads, then confirms with the submission id", {
   tarball <- withr::local_tempfile(fileext = ".tar.gz")
   writeLines("x", tarball)

@@ -28,19 +28,21 @@ format_analysis_report <- function(r, texts) {
   by_kind <- function(kind) {
     unlist(lapply(r$steps, function(s) lapply(Filter(function(n) identical(n$kind, kind), s$notes), function(n) c(n, step_title = s$title))), recursive = FALSE)
   }
-  other <- by_kind("other_package")
-  if (length(other) > 0) {
-    out <- c(out, "", t$other_package_heading, "", fill_template(t$other_package_intro, r$names), "")
-    for (n in other) {
-      # The package's catalogue status next to it, so a development package
-      # isn't mistaken for an established one.
+  other_all <- by_kind("other_package")
+  # A package outside the plan's package-status (r$suggested) has its own
+  # list: the method isn't missing, but the package isn't suggested.
+  is_suggested <- function(n) is.null(r$suggested) || isTRUE(n$package %in% r$suggested)
+  other <- Filter(is_suggested, other_all)
+  unsuggested <- Filter(Negate(is_suggested), other_all)
+  out <- c(out, format_package_boxes(other, r, t))
+  if (length(unsuggested) > 0) {
+    out <- c(out, "", t$unsuggested_package_heading, "", t$unsuggested_package_intro, "")
+    for (n in unsuggested) {
       pkg <- sprintf("`%s` (%s)", n$package, r$package_status[[n$package]] %||% "unknown")
-      where <- if (nzchar(n[["function"]] %||% "")) {
-        sprintf("%s, `%s()`", pkg, n[["function"]])
-      } else {
-        pkg
+      if (nzchar(n[["function"]] %||% "")) {
+        pkg <- sprintf("%s, `%s()`", pkg, n[["function"]])
       }
-      out <- c(out, sprintf("- **%s** — %s: %s", n$step_title, where, n$text))
+      out <- c(out, sprintf("- **%s** — %s: %s", n$step_title, pkg, n$text))
     }
   }
   gaps <- by_kind("missing_function")

@@ -47,7 +47,7 @@ policy <- suggestion_policy()
 accept_reasons <- accepted_reasons(Sys.getenv("ACCEPT_REASONS"), suggestion_reasons("tests", accepted = TRUE, policy = policy), "tests")
 max_new_tests <- as.integer(policy$tests$max_new_tests)
 code_issue_confidence <- code_issue_confidence_levels(Sys.getenv("CODE_ISSUE_CONFIDENCE"), policy$possible_bugs$report)
-issue_confidence <- unlist(policy$possible_bugs$open_issue)
+issue_confidence <- bug_issue_levels(Sys.getenv("BUG_ISSUE_MIN_CONFIDENCE"), policy$possible_bugs$open_issue)
 report_routing <- check_routing(policy$routing$tests$report, "tests report")
 
 gh_token   <- Sys.getenv("GH_TOKEN")

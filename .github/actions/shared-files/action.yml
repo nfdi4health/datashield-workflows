@@ -13,11 +13,18 @@ inputs:
     description: Folder in the workspace to copy into (replaced). Must not be the workspace itself.
     required: false
     default: .shared-workflows
+  token:
+    description: Token for reading this public repository's releases (GitHub's compare API); the default is enough.
+    required: false
+    default: ${{ github.token }}
 
 outputs:
   sha:
     description: The commit of this repository the workflow runs; empty if the runner's folder doesn't name it.
     value: ${{ steps.copy.outputs.sha }}
+  version:
+    description: The release that commit is (v1.2.3) or builds on (v1.2.3 + 4 commits); empty before the first release or if GitHub couldn't be asked.
+    value: ${{ steps.copy.outputs.version }}
 
 runs:
   using: composite
@@ -27,4 +34,5 @@ runs:
       shell: bash
       env:
         TARGET: ${{ inputs.path }}
+        GH_TOKEN: ${{ inputs.token }}
       run: bash "$GITHUB_ACTION_PATH/shared-files.sh"

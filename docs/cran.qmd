@@ -18,11 +18,18 @@ request and fails it while the last CRAN submission is less than
   on CRAN and the newest `cran-*` tag, which the submission below sets.
 - **Not on CRAN yet:** the check passes.
 - **An urgent fix:** the label `cran-hotfix` on the pull request lets it
-  through; CRAN's policy allows urgent fixes.
+  through; CRAN's policy allows urgent fixes. No need to work out the
+  days beforehand: open the pull request as usual, and if the check fails,
+  add the label. The release trigger runs again (it listens to `labeled`,
+  for this label only) and the check passes. Re-running the failed run
+  doesn't work: a re-run reuses the old event, without the label.
 
 Add it to the release trigger next to the R CMD check, and to the merge
 job's `needs` and `if`, as in the commented job of the
-[release trigger example](release.qmd#release-trigger).
+[release trigger example](release.qmd#release-trigger), with its
+`types: [..., labeled]`, the `concurrency` and the label condition in the
+jobs' `if`. A label added later starts the whole release trigger again,
+R CMD check included.
 
 ## Submission
 
@@ -31,6 +38,10 @@ out the released commit, builds the package and uploads it with
 `cran-comments.md` through CRAN's submission form, the steps of
 `devtools::submit_cran()` without its questions. Then it tags the commit
 `cran-<version>`.
+
+Only a new version is sent: the release workflow runs on every merge into
+`main`, also when only docs or CI changed and no version was released, so
+the submission skips a version that already has its `cran-<version>` tag.
 
 - **CRAN emails the maintainer** (`cre` in `DESCRIPTION`), who confirms the
   submission. That step stays a person's.

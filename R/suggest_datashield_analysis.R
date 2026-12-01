@@ -40,9 +40,14 @@ shared_root <- dirname(dirname(functions_dir))  # "." or ".shared-workflows"
 settings <- check_analysis_settings(read_config_yaml("config/analysis-suggest.yml"))
 texts <- read_config_yaml("config/analysis-texts.yml")
 
-gh_token       <- Sys.getenv("GH_TOKEN")  # read-only here: open gap issues of the collection repo
+gh_token       <- Sys.getenv("GH_TOKEN")  # read-only here: open gap issues, the bot's open pull request
+repo           <- Sys.getenv("GITHUB_REPOSITORY")
+# The branch the scripts are for: the pushed one, or the base of the bot's
+# pull request when a box in it was ticked (pull_request: edited).
+branch         <- Sys.getenv("BRANCH", Sys.getenv("GITHUB_REF_NAME"))
 plan_file      <- Sys.getenv("PLAN_FILE", "config/analysis-plan.yml")
 dsanalysis_dir <- Sys.getenv("DSANALYSIS_DIR", ".dsanalysis")
+dsanalysis_version <- record_dsanalysis_version(dsanalysis_dir)
 summary_file   <- Sys.getenv("GITHUB_STEP_SUMMARY")
 paths          <- settings$paths
 # File and profile names the texts mention ({{MAIN}} etc. in analysis-texts.yml).
@@ -63,7 +68,9 @@ write_outputs <- function(report, updated) {
 
 # --- 1. The plan -----------------------------------------------------------------
 
-variables_file <- paths$variables %||% ""
+# The input variables-file, else the settings' paths$variables.
+variables_file <- Sys.getenv("VARIABLES_FILE")
+if (!nzchar(variables_file)) variables_file <- paths$variables %||% ""
 plan <- tryCatch(read_analysis_plan(plan_file, settings$variable_types, texts, variables_file), error = function(e) {
   msg <- conditionMessage(e)
   if (nzchar(summary_file)) {
@@ -72,36 +79,73 @@ plan <- tryCatch(read_analysis_plan(plan_file, settings$variable_types, texts, v
   stop(msg, call. = FALSE)
 })
 plan_text <- paste(readLines(plan_file, warn = FALSE), collapse = "\n")
-# The variables file (dsAnalysis's initVariables()) goes to Claude with the
-# plan: the plan's own variables entries only add to it.
+# The variables file (dsAnalysis's initVariables(), or written by hand)
+# goes to Claude with the plan; it is the only source of variables.
 if (isTRUE(plan$variables_from_file)) {
-  plan_text <- paste0(plan_text, "\n\n# ---- ", variables_file, " (the plan's variables entries are merged on top) ----\n",
-                      paste(readLines(variables_file, warn = FALSE), collapse = "\n"))
+  plan_text <- paste0(plan_text, "\n\n# ---- ", variables_file,
+                      if (plan$variables_ignored > 0) " (the variables; the plan's own variables: section is ignored)" else " (the variables)",
+                      " ----\n", paste(readLines(variables_file, warn = FALSE), collapse = "\n"))
 }
 
 # --- 2. What to write --------------------------------------------------------------
 
+usable <- usable_server_packages(plan, texts)
+# Planned packages (not on the servers yet): the plan's planned-packages and
+# the boxes of the bot's open pull request (the edited description itself
+# when a box was just ticked). The plan line follows the boxes, so a
+# planned package stays planned once the pull request is merged.
+pr_body <- if (identical(Sys.getenv("GITHUB_EVENT_NAME"), "pull_request")) {
+  jsonlite::read_json(Sys.getenv("GITHUB_EVENT_PATH"))$pull_request$body %||% ""
+} else if (nzchar(gh_token) && nzchar(repo) && nzchar(branch)) {
+  fetch_suggestion_pr_body(paste0("bot-suggest/analysis/", gsub("/", "-", branch)))
+}
+planned_marker <- settings$markers$planned_packages
+planned <- planned_packages(plan, readLines(plan_file, warn = FALSE), read_package_boxes(pr_body), usable$packages$package, planned_marker)
+# The plan line gets the version each planned package was tested with
+# (below, after the install); a package without a known version yet (just
+# ticked, nothing to draft) is left for the next run.
+plan_line_changed <- if (all(nzchar(planned))) update_plan_planned_packages(plan_file, planned, planned_marker) else FALSE
+
 existing <- find_bot_step_files(paths$scripts)
-classified <- classify_plan_steps(plan, existing, texts, names_in_texts)
+classified <- classify_plan_steps(plan, existing, texts, names_in_texts, names(planned))
 steps <- classified$steps
 to_write <- classified$to_write
 if (length(to_write) == 0) {
-  write_outputs(texts$report$nothing_to_do, character(0))
+  write_outputs(texts$report$nothing_to_do, if (plan_line_changed) plan_file else character(0))
   quit(save = "no")
 }
 
 # --- 3. Packages -------------------------------------------------------------------
 
-usable <- usable_server_packages(plan, texts)
 if (length(plan$variables_left_out) > 0) {
   message("Variables of ", variables_file, " left out: ", paste(plan$variables_left_out, collapse = ", "))
 }
 catalogue <- read_package_catalogue(plan$`package-catalogue` %||% settings$package_catalogue)
 functions <- read_function_catalogue(settings$function_catalogue)
-# Which catalogue packages may be suggested: the plan's package-status, else the settings'.
+# Which catalogue packages may be suggested: the plan's package-status, else the
+# settings'. Whether a method is missing is judged against all packages.
 statuses <- unlist(plan$`package-status` %||% settings$package_status)
 installed <- install_study_packages(usable$packages, catalogue, settings$client_suffix, texts)
 notes <- c(usable$notes, installed$notes)
+# The planned packages are installed for the test run too; the scripts that
+# use them are marked, and the report asks the data owners for them.
+planned_installed <- install_study_packages(data.frame(package = names(planned) %||% character(0), version = unname(planned)), catalogue, settings$client_suffix, texts)
+notes <- c(notes, planned_installed$notes)
+# Recorded in the plan with the version tested, so later runs keep it.
+tested_planned <- planned_installed$versions[names(planned_installed$versions) %in% names(planned)]
+plan_line_changed <- update_plan_planned_packages(plan_file, tested_planned, planned_marker) || plan_line_changed
+planned_clients <- setNames(
+  vapply(planned_installed$servers, client_package_name, character(1), catalogue = catalogue, suffix = settings$client_suffix),
+  planned_installed$servers)
+planned_clients <- planned_clients[!is.na(planned_clients) & planned_clients %in% planned_installed$clients]
+installed$servers <- c(installed$servers, planned_installed$servers)
+installed$clients <- c(installed$clients, planned_installed$clients)
+if (nzchar(planned_installed$tested_with)) {
+  installed$tested_with <- paste0(installed$tested_with, ", ", fill_template(texts$report$planned_tested_with, list(PACKAGES = planned_installed$tested_with)))
+}
+if (plan$variables_ignored > 0) {
+  notes <- c(notes, fill_template(texts$notes$variables_ignored, list(FILE = variables_file, COUNT = plan$variables_ignored)))
+}
 if (length(plan$variables_left_out) > 0) {
   notes <- c(notes, fill_template(texts$notes$variables_left_out, list(FILE = variables_file,
     NAMES = paste(sprintf("`%s`", plan$variables_left_out), collapse = ", "))))
@@ -157,13 +201,16 @@ context <- list(
   catalogue_text = catalogue_prompt$text,
   catalogue_names = catalogue_prompt$names,
   catalogue_functions = catalogue_prompt$functions,
+  planned_text = if (length(planned_clients) > 0) paste(sprintf("%s (client %s)", names(planned_clients), planned_clients), collapse = ", "),
+  planned_clients = planned_clients,
   # The fixed start of the issue title template marks the gap issues.
   gap_issues = fetch_gap_issues(settings$gap_issue_repo, sub("\\{\\{.*$", "", texts$issue$title), settings$gap_issues_max),
   existing_steps = format_existing_steps(sort(existing$path[!existing$step %in% to_write])),
   plan_text = plan_text,
   max_lines = settings$max_script_lines,
   numbers = assign_step_numbers(to_write, existing, paths$scripts, settings$numbering),
-  header_values = list(PLAN_FILE = plan_file, TESTED_WITH = installed$tested_with),
+  header_values = list(PLAN_FILE = plan_file, TESTED_WITH = installed$tested_with,
+                       DRAFTED_WITH = drafted_with(dsanalysis_version, analysis_claude$config$model)),
   claude = analysis_claude,
   prompt_template = read_text_file("prompts/analysis-script-prompt.md"),
   repair_template = read_text_file("prompts/analysis-repair-prompt.md")
@@ -227,9 +274,15 @@ steps <- verify_note_issues(verify_note_functions(settled$steps, functions, sett
 updated <- character(0)
 if (length(settled$written_files) > 0) {
   replaced <- setdiff(rewritten$path[!file.exists(rewritten$path)], settled$written_files)
-  notes <- c(notes, update_project_blocks(steps, installed, catalogue, settings, texts))
+  notes <- c(notes, update_project_blocks(steps, installed, catalogue, settings, texts, catalogue_prompt$suggested))
   updated <- c(settled$written_files, replaced, mock_paths$written, mock_paths$removed, setup_file, paths$main, paths$dependencies)
 }
+if (plan_line_changed) {
+  updated <- c(updated, plan_file)
+}
+# Which scripts need which planned package (their header lines), for the
+# report's boxes and the request to the data owners.
+final_files <- find_bot_step_files(paths$scripts)
 
 # Objects the scripts create but never use (all bot scripts, since a later
 # step may use what an earlier one creates): reported for the analyst.
@@ -244,6 +297,10 @@ report <- format_analysis_report(list(
   notes = unique(notes), tested_with = installed$tested_with, gap_issue_repo = settings$gap_issue_repo,
   names = names_in_texts,
   package_status = lapply(catalogue, function(p) p$status),
+  suggested = catalogue_prompt$suggested,
+  planned = planned, planned_versions = planned_installed$tested_with,
+  needs = final_files[nzchar(final_files$needs), c("step", "needs")],
+  plan_servers = plan_servers, max_package_boxes = settings$max_package_boxes %||% 3,
   gap_issues = context$gap_issues
 ), texts)
 write_outputs(report, updated)

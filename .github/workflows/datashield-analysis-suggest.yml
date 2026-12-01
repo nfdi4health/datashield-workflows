@@ -8,13 +8,13 @@ on:
         required: false
         type: string
         default: 'config/analysis-plan.yml'
-      dsanalysis-repository:
-        description: 'Repository of dsAnalysis, whose functions update the DSLite test setup'
+      variables-file:
+        description: 'The variables (dsAnalysis initVariables() writes it, or you by hand), relative to the repository root; the only source of variables. Keep it in step with the trigger''s paths and initVariables(file = ...). Empty: paths.variables of config/analysis-suggest.yml.'
         required: false
         type: string
-        default: 'nfdi4health/dsAnalysis'
+        default: 'config/variables.yml'
       dsanalysis-ref:
-        description: 'Branch or tag of dsAnalysis to use'
+        description: 'Branch or tag of nfdi4health/dsAnalysis to use; its add_dsPackage() and update_MockData() update the DSLite test setup and the mock data. For testing a dsAnalysis branch, or pinning a release tag.'
         required: false
         type: string
         default: 'main'
@@ -62,8 +62,38 @@ on:
         required: false
 
 jobs:
+  # On a `pull_request: edited` of the bot's own pull request (callers add
+  # that trigger): only when a person ticked or unticked a package box
+  # (read_package_boxes() reads the same lines). Other edits, and the bot's
+  # own updates of the description, start nothing.
+  boxes:
+    if: >-
+      github.event_name == 'pull_request' &&
+      startsWith(github.head_ref, 'bot-suggest/analysis/') &&
+      github.event.sender.type != 'Bot'
+    runs-on: ubuntu-latest
+    permissions: {}
+    outputs:
+      changed: ${{ steps.compare.outputs.changed }}
+    steps:
+      - name: Did a package box change?
+        id: compare
+        env:
+          OLD_BODY: ${{ github.event.changes.body.from }}
+          NEW_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          boxes() { grep -E '^\s*[-*]\s+\[[ xX]\].*<!-- bot-suggest-package: ' | sed -E 's/^\s*[-*]\s+\[([ xX])\].*<!-- bot-suggest-package: ([A-Za-z0-9._]+) -->.*/\2 \1/' | tr 'X' 'x' | sort; }
+          old="$(printf '%s\n' "$OLD_BODY" | boxes || true)"
+          new="$(printf '%s\n' "$NEW_BODY" | boxes || true)"
+          if [ "$old" != "$new" ]; then echo "changed=true" >> "$GITHUB_OUTPUT"; else echo "changed=false" >> "$GITHUB_OUTPUT"; fi
+
   suggest-analysis:
-    if: ${{ !startsWith(github.ref_name, 'bot-suggest/') }}
+    needs: boxes
+    # Pushes (and manual runs) as before; a pull_request event only when a
+    # box changed. A bot branch itself is never the source.
+    if: >-
+      always() && !startsWith(github.ref_name, 'bot-suggest/') &&
+      (github.event_name != 'pull_request' || needs.boxes.outputs.changed == 'true')
     # 24.04, not ubuntu-latest: on 26.04 the sandbox can't set up its user
     # namespace (apply-seccomp: write /proc/self/setgroups: Permission
     # denied, DataSHIELD_CONF_DEMO 2026-11-13), so the agent tried nothing.
@@ -72,7 +102,8 @@ jobs:
     # older one, instead of both force-pushing the same bot branch.
     concurrency:
       # A self-test run gets a queue of its own (see roxygen-suggest.yml).
-      group: datashield-analysis-${{ github.repository }}-${{ github.ref }}${{ inputs.self-test-fixture != '' && format('-self-test-{0}', github.run_id) || '' }}
+      # A ticked box runs for the pull request's base branch, in its queue.
+      group: datashield-analysis-${{ github.repository }}-${{ github.event_name == 'pull_request' && github.base_ref || github.ref_name }}${{ inputs.self-test-fixture != '' && format('-self-test-{0}', github.run_id) || '' }}
       cancel-in-progress: true
     # Installs + per step an agent run (config agent.timeout_minutes) or
     # Claude calls, with test runs; caps a hanging run.
@@ -89,6 +120,8 @@ jobs:
         if: inputs.self-test-fixture == ''
         with:
           persist-credentials: false   # no token in .git/config while package or generated code runs
+          # A ticked box: the branch the bot's pull request goes into.
+          ref: ${{ github.event_name == 'pull_request' && github.base_ref || '' }}
 
       - name: Shared scripts
         uses: $/.github/actions/shared-files
@@ -97,7 +130,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false   # no token in .git/config while package or generated code runs
-          repository: ${{ inputs.dsanalysis-repository }}
+          repository: nfdi4health/dsAnalysis
           ref: ${{ inputs.dsanalysis-ref }}
           path: .dsanalysis
 
@@ -156,7 +189,9 @@ jobs:
           # run of the generated scripts gets no tokens.
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PLAN_FILE: ${{ inputs.plan-file }}
+          VARIABLES_FILE: ${{ inputs.variables-file }}
           DSANALYSIS_DIR: .dsanalysis
+          BRANCH: ${{ github.event_name == 'pull_request' && github.base_ref || github.ref_name }}
         run: Rscript .shared-workflows/R/suggest_datashield_analysis.R
 
       - name: Keep the self-test results

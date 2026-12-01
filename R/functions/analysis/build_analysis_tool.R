@@ -3,7 +3,7 @@
 # checks the calls and runs them. Enums keep the answer inside what exists:
 # step ids from the plan (`step_ids`, only the steps asked for) and, for
 # "possible with another package" notes, package names from the catalogue
-# (`catalogue_names`, retired packages already removed) and client
+# (`catalogue_names`, every package not installed, whatever its status) and client
 # function names from the function catalogue (`catalogue_functions`).
 # Whether the function belongs to that package is checked afterwards
 # (verify_note_functions()). For "missing_function" notes, the numbers of

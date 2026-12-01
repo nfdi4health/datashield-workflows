@@ -1,0 +1,92 @@
+---
+title: "Triage on a subscription"
+description: "Runs the issue triage on your Claude subscription, in the private runner the implementer uses, instead of on the API."
+---
+
+[Triage](issue-triage.qmd) normally calls Claude on the API, paid by your
+Anthropic organization. With this option it runs on your **Claude
+subscription** instead, in the private runner repository that already holds
+the [implementer](implementer.qmd)'s token. The triage itself is the same:
+same prompts, settings, comment and labels.
+
+::: {.callout-warning}
+## A subscription is personal
+Anthropic's consumer terms cover ordinary, individual use of a subscription,
+not answering other people's requests with it. Triage answers whoever opens
+an issue. Whether that fits your use is your call: read the
+[current terms](https://code.claude.com/docs/en/legal-and-compliance). If in
+doubt, use `runner-mode: request`, so only triages you ask for run on the
+subscription, and leave the rest on the API.
+:::
+
+## How it works
+
+1. A new issue, edit or answer starts `issue-triage.yml` in the target
+   repository as usual: the gate decides, the wait lets the issue settle.
+2. With `runner-repository` set, it then hands the issue over: it starts the
+   runner's caller of `issue-triage-runner.yml` through your GitHub App. No
+   Claude call happens in the target repository.
+3. The runner checks the issue again (open, not approved, not triaged in the
+   meantime; a request: set by a login in `allowed-logins`), applies the
+   daily limit, triages through Claude Code and posts the comment as your App.
+   The runs wait in the same queue as the implementer, so a triage can wait
+   behind a long run.
+
+`runner-mode` says which issues go:
+
+| Mode | Goes to the runner | The rest |
+|---|---|---|
+| `all` | every issue the gate lets through, re-runs after answers included | – |
+| `request` | only the `bot-triage` label set by a login in `allowed-logins` | on the API if its secrets are set, else not triaged |
+
+## Daily limit
+
+Each target repository gets at most `daily-limit` triages (default 20) in 24
+hours, counted from the App's triage comments; re-runs count, triages you
+asked for with `bot-triage` don't. A target can have its own value in
+`targets`. Above the limit, the issue gets the label `bot-triage-waiting`
+and is triaged by a later run: the caller's daily schedule, or the next
+start once the window has room. It caps what other people's issues can
+spend of your subscription; set `0` for no limit.
+
+## When the subscription hits its limit
+
+Claude subscriptions have a usage limit per five hours. A triage that runs
+into it fails; the issue gets `bot-triage-waiting`, and so do the issues
+after it in the same run, which stops there instead of failing them one by
+one. The next run (the daily schedule, or the next start) tries them again.
+An issue that fails a second time loses the label and isn't retried
+automatically, so a lasting problem doesn't use your subscription every day:
+the run's warning names it, and `bot-triage` asks again once it is fixed.
+
+## Setting it up
+
+You need the implementer's setup, or the same parts:
+
+| Where | What |
+|---|---|
+| Runner repository (private) | The caller below; the secrets `CLAUDE_CODE_OAUTH_TOKEN` (`claude setup-token`), `APP_CLIENT_ID`, `APP_PRIVATE_KEY` |
+| GitHub App | Installed on the runner (Actions: read and write) and on the targets (Issues: read and write, Contents: read) |
+| Target repository | `runner-repository` and `runner-mode` in its triage caller, and the App secrets |
+
+The runner's caller:
+
+{{< example issue-triage-runner.yml >}}
+
+In the target, the triage caller gets `runner-repository`, `runner-mode`
+and the App secrets ([example](issue-triage.qmd#example)). With
+`runner-mode: all` it needs no Anthropic secrets. If you also use the
+implementer, give its `triage-author` both authors
+(`github-actions[bot] your-app[bot]`), so it finds specs from either.
+
+## Secrets
+
+{{< wf-secrets issue-triage-runner.yml >}}
+
+## Inputs
+
+{{< wf-inputs issue-triage-runner.yml >}}
+
+## Permissions
+
+{{< wf-permissions issue-triage-runner.yml >}}

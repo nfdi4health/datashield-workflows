@@ -234,11 +234,20 @@ A comment isn't posted again on the next push if it says the same.
 ## Where a suggestion comes from {#provenance}
 
 Each report ends with a small line naming the model, short fingerprints of
-the prompts and settings as used, and the workflow version, e.g.
-"Made with claude-sonnet-5-5 · prompts 3f2a… · config 91c0… ·
-datashield-workflows a1b2c3d". The same is stored, hidden, in the
-description. So a suggestion can later be traced to what made it, also
-after the prompts changed.
+the prompts and settings as used, and the release of datashield-workflows
+that ran, e.g. "Made with claude-sonnet-5-5 · prompts 3f2a… · config 91c0…
+· datashield-workflows v1.2.3 (a1b2c3d)". The workflow looks up the release
+while it runs, so the line names it even when your caller says `@main`:
+`v1.2.3` when the commit is that release, `v1.2.3 + 4 commits` when it is
+newer (a branch or `dev`), and only the commit before the first release.
+The same is stored, hidden, in the description. So a suggestion can later be
+traced to what made it, also after the prompts changed.
+
+The same line ends the triage's comment and the implementer's pull request.
+The analysis bot's line also names the dsAnalysis it used (version and
+commit), and each script it drafts keeps a header line such as
+`#### Made with datashield-workflows v1.2.3 (a1b2c3d), dsAnalysis 1.0.0
+(f00ba12), claude-opus-5.`, which stays in the file after the merge.
 
 When a suggestion PR is closed, the
 [suggestion choices](suggestion-choices.qmd#outcome) workflow adds a

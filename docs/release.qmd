@@ -51,7 +51,9 @@ start new workflow runs, but `repository_dispatch` is an explicit exception.
 
 ::: {.callout-tip}
 ## Trying it out without releasing
-Set `dry-run: true` in the publish caller. The whole chain runs — including
-the merge — but the release step only reports the next version and the
-release notes in its log. Remove the line before your first real release.
+Without `dry-run: false` the publish caller does a dry run (the default).
+The whole chain runs, including the merge, but the release step only
+reports the next version and the release notes in its log, with a warning
+that nothing was released. Set `dry-run: false` for your first real
+release.
 :::

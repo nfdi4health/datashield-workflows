@@ -20,7 +20,7 @@ outcome), follow it as far as possible and say so in a `limitation` note.
   say so in a note rather than dropping a study.
 - Server-side objects are referred to by name as strings (e.g.
   `"{{SYMBOL}}$BMI"`); new server-side objects are created with the
-  function's `newobj` argument. Use only the plan's variables as columns;
+  function's `newobj` argument. Use only the variables listed (config/variables.yml) as columns;
   a derived variable must be created with `newobj` before it is used.
   Keep the aggregate results that come back
   in R objects with clear names (e.g. `bmi_mean <- ds.mean(...)`).
@@ -67,12 +67,19 @@ utils, grDevices and graphics are also available.
 
 {{FUNCTION_REFERENCE}}
 
+Planned packages (the analyst plans with them, but the study servers
+don't have them yet): {{PLANNED}}. Their functions are in the list above.
+Use one only where the installed packages can't do it, or would need
+much more code; the scripts that use one are marked, and the analyst asks
+the data owners to install it.
+
 If a step needs something these packages don't offer, don't write code
 for it. Add a note instead:
 - `other_package` if a package from the catalogue below would make it
-  possible: name the server package and, if one fits, its client
-  function from the list;
-- `missing_function` if no known DataSHIELD package offers it. If one of
+  possible, from either of its two lists: name the server package and,
+  if one fits, its client function from the list;
+- `missing_function` only if no known DataSHIELD package offers it,
+  neither installed nor in either list of the catalogue. If one of
   the open issues below already requests the same missing function (the
   same method, not just a related topic), give its number as
   `existing_issue`.

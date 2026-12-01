@@ -1,6 +1,7 @@
 # The variables file written by dsAnalysis's initVariables()
-# (config/variables.yml): merged with the plan's own variables, per-study
-# availability in the mock data, missing-value codes, and the notes.
+# (config/variables.yml): the only source of variables (a plan's own
+# variables: is ignored), per-study availability in the mock data,
+# missing-value codes, and the notes.
 
 texts <- yaml::read_yaml(file.path(repo_root, "config", "analysis-texts.yml"))
 settings <- read_config_yaml("config/analysis-suggest.yml")
@@ -38,30 +39,32 @@ write_plan_and_variables <- function(dir, plan_variables) {
   ), file.path(dir, "variables.yml"))
 }
 
-test_that("read_analysis_plan() takes the variables file with the plan's entries on top", {
+test_that("read_analysis_plan() takes the variables only from the file and ignores the plan's", {
   dir <- withr::local_tempdir()
   write_plan_and_variables(dir, list(list(name = "SMOKE", role = "exposure"),
                                      list(name = "AGE", type = "integer", range = list(18, 80))))
   plan <- read_analysis_plan(file.path(dir, "plan.yml"), types, texts, file.path(dir, "variables.yml"))
 
   names <- vapply(plan$variables, function(v) v$name, character(1))
-  expect_equal(names, c("BMI", "SMOKE", "AGE"))           # file order, plan-only ones last
+  expect_equal(names, c("BMI", "SMOKE"))                   # the file's; the plan's AGE is ignored
   smoke <- plan$variables[[2]]
-  expect_equal(smoke$role, "exposure")                     # from the plan
+  expect_null(smoke$role)                                  # the plan's role is ignored too
   expect_equal(smoke$kind, "categorical")                  # from the file's type
   expect_equal(plan$variables_left_out, "CONSTANT")         # one category: left out, not fatal
+  expect_equal(plan$variables_ignored, 2L)
   expect_true(plan$variables_from_file)
 
-  # without the file, the plan alone must be complete
-  expect_error(read_analysis_plan(file.path(dir, "plan.yml"), types, texts, file.path(dir, "none.yml")), "variable")
+  # without the file there are no variables, whatever the plan says
+  expect_error(read_analysis_plan(file.path(dir, "plan.yml"), types, texts, file.path(dir, "none.yml")),
+               "config/variables.yml only", fixed = TRUE)
 })
 
-test_that("a plan entry fixes a variable the file would leave out", {
+test_that("a plan without a variables section reads the file and has nothing to ignore", {
   dir <- withr::local_tempdir()
-  write_plan_and_variables(dir, list(list(name = "CONSTANT", categories = list(`1` = "yes", `2` = "no"))))
+  write_plan_and_variables(dir, NULL)
   plan <- read_analysis_plan(file.path(dir, "plan.yml"), types, texts, file.path(dir, "variables.yml"))
-  expect_length(plan$variables_left_out, 0)
-  expect_equal(names(Find(function(v) v$name == "CONSTANT", plan$variables)$categories), c("1", "2"))
+  expect_equal(plan$variables_ignored, 0L)
+  expect_length(plan$variables, 2)
 })
 
 test_that("generate_mock_data() leaves a variable out where a study lacks it, and uses missing codes", {

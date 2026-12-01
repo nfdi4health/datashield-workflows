@@ -944,3 +944,21 @@ test_that("a maintainer's comment is named as such in the history", {
   expect_match(history, 'by="a maintainer"')
   expect_match(history, "by=\"the issue's author\"")
 })
+
+test_that("a triage by the runner's App counts when it is a triage author", {
+  app <- gh_comment("my-app[bot]", "<!-- bot-triage: idea -->\n**Triage**", "Bot")
+  expect_false(is_triage_comment(app))
+  withr::local_envvar(TRIAGE_AUTHORS = "github-actions[bot], my-app[bot]")
+  expect_equal(triage_authors(), c("github-actions[bot]", "my-app[bot]"))
+  expect_true(is_triage_comment(app))
+  expect_true(is_triage_comment(bot_says("bug")))
+  expect_equal(triage_history(list(gh_comment("a", "x"), app))$category, "idea")
+})
+
+test_that("a requested triage carries the request marker on its second line", {
+  settings <- triage_settings()
+  settings$request <- TRUE
+  comment <- format_triage_comment(triage_answer(), triage_issue_data(), settings)
+  expect_match(comment, "^<!-- bot-triage: bug -->\n<!-- bot-triage-request -->\n")
+  expect_false(grepl("bot-triage-request", format_triage_comment(triage_answer(), triage_issue_data(), triage_settings()), fixed = TRUE))
+})
