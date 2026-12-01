@@ -1,0 +1,36 @@
+# config/variables.yml of an analysis project: the variables the analysis
+# scripts workflow (datashield-analysis-suggest.yml) may use. The only
+# source of variables; the plan has no variables section.
+# dsAnalysis::initVariables(datasources = conns) writes this file from your
+# servers (a re-run keeps labels and fields you added); you can also write
+# it by hand in this format. Like the plan, its content is sent to the
+# Claude API: names, labels, categories and ranges, never data.
+#
+# Per variable: name and type (continuous, integer or categorical; numeric,
+# decimal, factor and binary are understood too), then categories for a
+# categorical variable or range [low, high] for the others. Optional:
+# label, studies (the servers that have it; default all), missing_codes.
+variables:
+  - name: DIS_DIAB
+    label: History of diabetes
+    type: categorical
+    categories: {"0": no, "1": yes}
+    studies: [study1, study2, study3]
+  - name: PM_BMI_CONTINUOUS
+    label: Body mass index
+    type: continuous
+    range: [18.4, 39.2]          # initVariables(): pooled 5%/95% quantiles, never min/max
+    studies: [study1, study2, study3]
+  - name: GENDER
+    type: categorical
+    categories: {"0": male, "1": female}
+  - name: LAB_TSC
+    label: Total serum cholesterol
+    type: continuous
+    range: [4.1, 7.9]
+    missing_codes: ["99"]
+  - name: MEDI_LPD
+    label: Lipid-lowering medication
+    type: categorical
+    categories: {"0": no, "1": yes}
+    studies: [study1, study2]

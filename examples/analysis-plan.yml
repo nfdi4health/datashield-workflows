@@ -8,8 +8,9 @@
 # and your login file are never sent.
 #
 # Two parts:
-# - the CORE (symbol, studies, variables) describes your setup; it is
-#   checked before anything else runs, and the mock data is built from it;
+# - the CORE (symbol, studies) describes your setup; it is checked
+#   before anything else runs; the variables come from
+#   config/variables.yml, and the mock data is built from them;
 # - the STEPS describe the analysis, in order; each becomes one script
 #   (02_..., 03_...). Only a title is required; write the rest the way you
 #   would explain it to a colleague.
@@ -49,31 +50,11 @@ package-status: [production]
 # your choice whether the workflow may use it.
 mock-data: plan
 
-variables:                        # shaped like an Opal/Armadillo dictionary
-  - name: DIS_DIAB
-    label: History of diabetes
-    type: categorical
-    categories: {"0": no, "1": yes}
-    role: outcome
-  - name: PM_BMI_CONTINUOUS
-    label: Body mass index
-    type: continuous
-    range: [15, 60]
-    role: exposure
-  - name: GENDER
-    type: categorical
-    categories: {"0": male, "1": female}
-    role: confounder
-  - name: LAB_TSC
-    label: Total serum cholesterol
-    type: continuous
-    range: [2, 12]
-    role: confounder
-  - name: MEDI_LPD
-    label: Lipid-lowering medication
-    type: categorical
-    categories: {"0": no, "1": yes}
-    role: confounder
+# The variables (names, types, categories or ranges, studies) aren't
+# listed here: they come only from config/variables.yml, which
+# dsAnalysis::initVariables() writes from your servers, or you write by
+# hand in the same format (example: examples/variables.yml). Roles such
+# as outcome or exposure go into the steps.
 
 # ---- STEPS (free) ------------------------------------------------------
 #

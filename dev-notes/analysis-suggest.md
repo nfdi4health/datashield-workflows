@@ -1087,3 +1087,14 @@ per package (they would touch the same files and conflict):
   it.
 
 Build after the model comparison.
+
+## Variables only from config/variables.yml (2026-12-01, user)
+
+A plan with 50 to 200 variables of 4 to 5 fields each would be unreadable,
+so the plan has no variables section any more: `read_variables_file()`
+(replacing `merge_variables_file()`) reads `config/variables.yml` only,
+written by `initVariables()` or by hand (`examples/variables.yml`). A
+plan's `variables:` is ignored with a note in the pull request
+(`notes.variables_ignored`); without the file the plan check stops
+(`plan.no_variables`). Roles (outcome, exposure, adjust) go into the steps.
+Breaking, agreed by the user (the only one using the setup so far).
