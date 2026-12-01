@@ -50,7 +50,9 @@ the live caller used to validate changes before wider rollout.
     built, not yet run, not in a caller yet). The check fails a pull
     request into main while the last CRAN submission (crandb's
     publication date or the newest `cran-*` tag) is less than `min-days`
-    (60) ago; label `cran-hotfix` overrides; never on CRAN passes. The
+    (60) ago; label `cran-hotfix` overrides, also when set after a failed check (the
+    release trigger example listens to `labeled`, this label only, user
+    2026-12-01); never on CRAN passes. The
     submission (after the release, chained with `needs`) builds the
     package, uploads it with `cran-comments.md` through CRAN's form (the
     two steps of `devtools::submit_cran()`, `upload_to_cran()`), tags
