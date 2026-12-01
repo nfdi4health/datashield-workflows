@@ -231,8 +231,14 @@ can start. Re-read the terms when building.
   once more and the same `R/triage_issue.R` (same prompts, config and
   schemas) through `call_claude_code_tool()`, then posts with the App's
   token.
-- A daily limit (input, like the idea check's `daily-limit`), counted from
-  the triage comments' marker; held-back issues wait for the next run.
-  RepositoryOverview's Claude-runs page counts the runs.
+- A daily limit **per target repository** (user, 2026-12-01): triage runs
+  in 24 hours, counted from the triage comments' marker in that repository;
+  re-runs count, a listed login's `bot-triage` doesn't; `0` = none. Input
+  `daily-limit` on the runner's caller as the default, overridable per
+  target in `targets` (`{"owner/pkg": {"daily-limit": 5}}`). So a flood in
+  one repository doesn't hold back the others; the subscription's total is
+  at most the sum over the targets. Held-back issues wait for the next run
+  (a daily run in the runner, as the idea check has) and get a warning
+  annotation there. RepositoryOverview's Claude-runs page counts the runs.
 - Slower than today's triage when the queue is busy (a literature watch
   can hold it back for an hour or more).
