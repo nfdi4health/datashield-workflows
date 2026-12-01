@@ -3,7 +3,8 @@
 # merged. The bot writes one line at the end of the plan, ending with
 # `line_marker`, and only ever changes that line: a `planned-packages`
 # entry the analyst wrote themselves is left alone (then nothing is
-# written). `planned` is planned_packages()'s result. Returns TRUE if the
+# written). `planned` is name -> version (the version tested with,
+# install_study_packages()'s `versions`). Returns TRUE if the
 # file changed (it then goes into the pull request with the scripts).
 update_plan_planned_packages <- function(path, planned, line_marker) {
   lines <- readLines(path, warn = FALSE)

@@ -101,7 +101,10 @@ pr_body <- if (identical(Sys.getenv("GITHUB_EVENT_NAME"), "pull_request")) {
 }
 planned_marker <- settings$markers$planned_packages
 planned <- planned_packages(plan, readLines(plan_file, warn = FALSE), read_package_boxes(pr_body), usable$packages$package, planned_marker)
-plan_line_changed <- update_plan_planned_packages(plan_file, planned, planned_marker)
+# The plan line gets the version each planned package was tested with
+# (below, after the install); a package without a known version yet (just
+# ticked, nothing to draft) is left for the next run.
+plan_line_changed <- if (all(nzchar(planned))) update_plan_planned_packages(plan_file, planned, planned_marker) else FALSE
 
 existing <- find_bot_step_files(paths$scripts)
 classified <- classify_plan_steps(plan, existing, texts, names_in_texts, names(planned))
@@ -128,6 +131,9 @@ notes <- c(usable$notes, installed$notes)
 # use them are marked, and the report asks the data owners for them.
 planned_installed <- install_study_packages(data.frame(package = names(planned) %||% character(0), version = unname(planned)), catalogue, settings$client_suffix, texts)
 notes <- c(notes, planned_installed$notes)
+# Recorded in the plan with the version tested, so later runs keep it.
+tested_planned <- planned_installed$versions[names(planned_installed$versions) %in% names(planned)]
+plan_line_changed <- update_plan_planned_packages(plan_file, tested_planned, planned_marker) || plan_line_changed
 planned_clients <- setNames(
   vapply(planned_installed$servers, client_package_name, character(1), catalogue = catalogue, suffix = settings$client_suffix),
   planned_installed$servers)
