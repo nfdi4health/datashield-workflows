@@ -164,6 +164,9 @@ the live caller used to validate changes before wider rollout.
     `initVariables()`, 2026-11-12; settings `paths.variables`), with the
     plan's entries merged on top (`merge_variables_file()`); its fields are
     an interface with dsAnalysis.
+    A method counts as missing only if no catalogue package of any status
+    offers it (user, 2026-12-01); `package-status` only limits what is
+    suggested, others get their own report list (`suggested`).
     Design, marker formats and the dsAnalysis checklist are in
     [dev-notes/analysis-suggest.md](dev-notes/analysis-suggest.md).
   - `ds-naming-check.yml`, `ds-naming-apply.yml` — DataSHIELD argument

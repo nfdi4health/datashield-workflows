@@ -98,7 +98,8 @@ if (length(plan$variables_left_out) > 0) {
 }
 catalogue <- read_package_catalogue(plan$`package-catalogue` %||% settings$package_catalogue)
 functions <- read_function_catalogue(settings$function_catalogue)
-# Which catalogue packages may be suggested: the plan's package-status, else the settings'.
+# Which catalogue packages may be suggested: the plan's package-status, else the
+# settings'. Whether a method is missing is judged against all packages.
 statuses <- unlist(plan$`package-status` %||% settings$package_status)
 installed <- install_study_packages(usable$packages, catalogue, settings$client_suffix, texts)
 notes <- c(usable$notes, installed$notes)
@@ -227,7 +228,7 @@ steps <- verify_note_issues(verify_note_functions(settled$steps, functions, sett
 updated <- character(0)
 if (length(settled$written_files) > 0) {
   replaced <- setdiff(rewritten$path[!file.exists(rewritten$path)], settled$written_files)
-  notes <- c(notes, update_project_blocks(steps, installed, catalogue, settings, texts))
+  notes <- c(notes, update_project_blocks(steps, installed, catalogue, settings, texts, catalogue_prompt$suggested))
   updated <- c(settled$written_files, replaced, mock_paths$written, mock_paths$removed, setup_file, paths$main, paths$dependencies)
 }
 
@@ -244,6 +245,7 @@ report <- format_analysis_report(list(
   notes = unique(notes), tested_with = installed$tested_with, gap_issue_repo = settings$gap_issue_repo,
   names = names_in_texts,
   package_status = lapply(catalogue, function(p) p$status),
+  suggested = catalogue_prompt$suggested,
   gap_issues = context$gap_issues
 ), texts)
 write_outputs(report, updated)
