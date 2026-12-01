@@ -702,8 +702,7 @@ Everything planned in [dev-notes/v1-planning.md](dev-notes/v1-planning.md)
   each threshold, run by the disclosure reviewer;
   dev-notes/implementer-plan.md, "Proposal: disclosure edge-case tests").
 - **Analysis bot:** later stages (models, figures/tables; `model:` steps
-  from an R template), a disclosure reviewer, a test repository for its
-  real runs.
+  from an R template), a test repository for its real runs.
 - **Learning from what users keep:** signals → thresholds → a reviewed
   per-repository "house style" file (after the outcome records).
 - Internal only — keep these off `docs/roadmap.qmd` (user's decision):
