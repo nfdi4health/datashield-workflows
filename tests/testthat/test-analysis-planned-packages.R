@@ -57,7 +57,7 @@ test_that("assemble_step_files() and find_bot_step_files() carry the package lin
   step <- list(id = "tidy", title = "Tidy")
   notes <- list(list(kind = "other_package", package = "dsMediation", text = "x"))
   built <- assemble_step_files(step, list(list(purpose = "Do it", code = "ds.mutate(x)")), "02", "abc123",
-    list(PLAN_FILE = "p.yml", TESTED_WITH = "t"), notes, settings, texts, needs = "dsTidyverse")
+    list(PLAN_FILE = "p.yml", TESTED_WITH = "t", DRAFTED_WITH = "d"), notes, settings, texts, needs = "dsTidyverse")
   writeLines(built$files[[1]]$lines, built$files[[1]]$path)
   found <- find_bot_step_files(dir)
   expect_equal(found$needs, "dsTidyverse")
