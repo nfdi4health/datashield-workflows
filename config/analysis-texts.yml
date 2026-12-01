@@ -106,6 +106,8 @@ report:
   try_it: "**Try it yourself:** set `R_CONFIG_ACTIVE = '{{TESTING}}'` in `.Renviron`, restart R and run `{{MAIN}}`. It uses the same DSLite setup and mock data as this test run. You get the same results if you install the versions listed in `{{DEPENDENCIES}}`. Switch back to `{{PRODUCTION}}` for the real analysis."
   other_package_heading: "### Possible with another package"
   other_package_intro: "Not installed on your study servers. The packages are listed, commented out, in `{{DEPENDENCIES}}`."
+  unsuggested_package_heading: "### Only in a package your plan doesn't suggest"
+  unsuggested_package_intro: "These packages exist, but their status (e.g. development or retired) isn't in your plan's `package-status`, so they aren't added to your dependencies. Add the status to `package-status` if you would consider them."
   gaps_heading: "### Not possible with any known DataSHIELD package"
   gaps_intro: "Missing functions are collected as issues. Where one is already requested, the link leads to that issue; otherwise it opens a prefilled new issue under your account (check the text before you submit it)."
   open_issue: "Open issue"

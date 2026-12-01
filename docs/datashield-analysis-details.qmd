@@ -15,7 +15,7 @@ You don't need it to get started.
 | `steps` | yes | The analysis, in order: each step needs a `title`; an `id` (else derived from the title), `description`, `depends_on`, `studies` and any other fields (e.g. `model`, `outcome`, `exposure`, `adjust`, `outputs`) are optional; the other fields are passed to Claude as hints, not checked |
 | `mock-data` | no (default `plan`) | `plan`: mock data generated from the variables. Or the name of a folder under `utils/mock_data` with your own, one `<server>.rda` per study holding an object named after the server (as dsAnalysis's `initMockData()` writes it) |
 | `package-catalogue` | no | Where the list of known DataSHIELD packages comes from (default: [packages.datashield.org](https://packages.datashield.org)) |
-| `package-status` | no (default `[production]`) | Which other packages may be suggested, by their status: `production`, `development`, `unknown`, `retired` |
+| `package-status` | no (default `[production]`) | Which other packages may be suggested, by their status: `production`, `development`, `unknown`, `retired`. A method is only called missing if no package of any status offers it |
 | `project` | no | Title and research question, passed on as context |
 
 - **The variables live in `config/variables.yml` only,** not in the
@@ -109,15 +109,20 @@ The workflow knows the DataSHIELD packages from the
 [package catalogue](https://packages.datashield.org) (built from
 [FederatedMethods/packages](https://github.com/FederatedMethods/packages)),
 which also lists their functions.
-Claude sees the client functions of the packages your studies don't have
-yet, filtered by `package-status`:
+Claude sees the client functions of all the packages your studies don't
+have yet; `package-status` only decides which of them may be suggested:
 
 - **Possible with another package:** the report names the server package,
   its status and the client function, e.g. "`dsSurvival` (production),
   `ds.coxph.SLMA()`". Its client package is listed, commented out, in
   `dependencies.R`. Uncomment it once your study servers have the
   package, or to try it locally in DSLite.
-- **Not possible with any known package:** if an open issue already
+- **Only in a package your plan doesn't suggest:** the method exists, but
+  only in a package whose status isn't in your `package-status` (e.g.
+  `development` or `retired`). The report names it with its status in a
+  list of its own; it isn't added to `dependencies.R` and isn't counted as
+  missing. Add the status to `package-status` if you would consider it.
+- **Not possible with any known package**, whatever its status: if an open issue already
   requests that function, the report links to it, so you can see what has
   happened and add your use case. Otherwise it offers a prefilled "Open
   issue" link to
