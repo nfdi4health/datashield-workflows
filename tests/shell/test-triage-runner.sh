@@ -97,7 +97,11 @@ reset; echo '[{"number": 3}, {"number": 4}]' > "$WORK/waiting.json"; MAX=1 REQ_R
 reset; echo '[{"number": 3}]' > "$WORK/waiting.json"; issue closed '["bot-triage-waiting"]'; REQ_REPO="" REQ_ISSUE="" TARGETS_JSON='{"me/pkg": {}}' run
 nothing && called "remove bot-triage-waiting"; check "a waiting issue closed meanwhile: label removed, no triage" $?
 
-reset; FAIL=1 run; rc=$?; [ "$rc" -ne 0 ] && ! called "add bot-triage-waiting"; check "a failed triage fails the run, no retry label" $?
+reset; FAIL=1 run; rc=$?; [ "$rc" -ne 0 ] && called "add bot-triage-waiting"; check "a failed triage fails the run and waits for a retry" $?
+reset; issue open '["bot-triage-waiting"]'; FAIL=1 run; called "remove bot-triage-waiting" && ! called "add bot-triage-waiting"; check "a second failure: label removed, no more retries" $?
+reset; echo '[{"number": 3}, {"number": 4}]' > "$WORK/waiting.json"; FAIL=1 REQ_REPO="" REQ_ISSUE="" TARGETS_JSON='{"me/pkg": {}}' run
+[ "$(grep -c '^add bot-triage-waiting' "$WORK/calls.txt")" = 2 ] && [ ! -s "$WORK/triaged.txt" ] && grep -q "left for a later run (a triage before it failed)" "$WORK/log.txt"
+check "after a failure the run stops; the rest keeps waiting" $?
 
 reset; echo '[{"number": 3}]' > "$WORK/waiting.json"; TARGETS_JSON='{"me/pkg": {}}' run list; grep -qx 'count=2' "$WORK/out.txt"; check "list counts the started and the waiting issues" $?
 reset; REQ_REPO="" REQ_ISSUE="" run list; grep -qx 'count=0' "$WORK/out.txt"; check "list: nothing to do" $?

@@ -264,6 +264,9 @@ can start. Re-read the terms when building.
   `triage-author` (now a list).
 - Tests: `tests/shell/test-triage-runner.sh` (22), gate (2 new), testthat
   (2 new), node (1 new). Docs: `issue-triage-runner.qmd`, examples.
+- A failed triage (most often the subscription's usage limit) gets the
+  waiting label once and stops the run, the rest of the list gets it too;
+  a second failure removes it (no daily retries of a lasting failure).
 - Not yet run: the dispatch from a target, the App's comment, the waiting
   label in a real repository (repo-governance's `labels.json` should get
   `bot-triage-waiting`).

@@ -22,9 +22,13 @@
 # At most MAX_PER_RUN triages per run (a request always runs); the rest
 # gets the waiting label. A triage is
 # TRIAGE_COMMAND with TRIAGE_REPOSITORY, ISSUE_NUMBER, TRIAGE_REQUEST,
-# TRIAGE_DATASHIELD and TRIAGE_SERVER set. A failed triage gives a warning
-# and fails the run at the end; the issue isn't labelled for a retry (that
-# would spend the subscription every day on the same failure).
+# TRIAGE_DATASHIELD and TRIAGE_SERVER set. A failed triage (most often the
+# subscription's usage limit) gets the waiting label once, and the run stops
+# there: the issues after it get the label too instead of failing one by one
+# against the same limit. A later run (the daily schedule) tries them again.
+# An issue that fails a second time, already labelled, loses the label with
+# a warning: a lasting failure doesn't spend the subscription every day; a
+# person can ask again with TRIAGE_LABEL. The run fails either way.
 # Issue text never reaches this script: only numbers, labels and logins.
 set -euo pipefail
 
@@ -90,8 +94,17 @@ used() {  # triages by the App in the last 24 hours, requests left out
 
 done_count=0
 failed=0
+stopped=false
 while read -r repo number request requested_at; do
   [ -n "$repo" ] || continue
+  if [ "$stopped" = true ]; then
+    # After a failed triage: the rest waits for a later run.
+    gh api "repos/$repo/issues/$number" | jq -e --arg l "$(lower "$WAITING_LABEL")" 'any(.labels[]; (.name | ascii_downcase) == $l)' > /dev/null \
+      || add_label "$repo" "$number" "$WAITING_LABEL"
+    [ "$request" = true ] && remove_label "$repo" "$number" "$TRIAGE_LABEL"
+    echo "::notice::$repo#$number: left for a later run (a triage before it failed)."
+    continue
+  fi
   if [ "$request" != true ] && [ "$done_count" -ge "$MAX_PER_RUN" ]; then
     add_label "$repo" "$number" "$WAITING_LABEL"
     echo "::notice::$repo#$number: left for a later run (at most $MAX_PER_RUN triages per run)."
@@ -140,7 +153,14 @@ while read -r repo number request requested_at; do
     has_label "$WAITING_LABEL" && remove_label "$repo" "$number" "$WAITING_LABEL"
   else
     failed=$((failed + 1))
-    echo "::warning::$repo#$number: the triage failed."
+    stopped=true
+    if has_label "$WAITING_LABEL"; then
+      remove_label "$repo" "$number" "$WAITING_LABEL"
+      echo "::warning::$repo#$number: the triage failed again; not retried. Ask with $TRIAGE_LABEL once the cause is fixed."
+    else
+      add_label "$repo" "$number" "$WAITING_LABEL"
+      echo "::warning::$repo#$number: the triage failed (often the subscription's usage limit); a later run tries again."
+    fi
   fi
   echo "::endgroup::"
   [ "$request" = true ] && remove_label "$repo" "$number" "$TRIAGE_LABEL"

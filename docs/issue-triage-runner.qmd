@@ -49,6 +49,16 @@ and is triaged by a later run: the caller's daily schedule, or the next
 start once the window has room. It caps what other people's issues can
 spend of your subscription; set `0` for no limit.
 
+## When the subscription hits its limit
+
+Claude subscriptions have a usage limit per five hours. A triage that runs
+into it fails; the issue gets `bot-triage-waiting`, and so do the issues
+after it in the same run, which stops there instead of failing them one by
+one. The next run (the daily schedule, or the next start) tries them again.
+An issue that fails a second time loses the label and isn't retried
+automatically, so a lasting problem doesn't use your subscription every day:
+the run's warning names it, and `bot-triage` asks again once it is fixed.
+
 ## Setting it up
 
 You need the implementer's setup, or the same parts:
