@@ -17,9 +17,12 @@ bot_names:
 # under their own git name, e.g. Claude Code as "Claude
 # <noreply@anthropic.com>", which isn't linked to a GitHub account.
 # Matched like bot_names: the GitHub login, or the git author name for
-# commits without a linked account. Read by R only (suggest_authors.R).
+# commits without a linked account, exactly (case matters). GitHub links
+# noreply@anthropic.com to the account `claude`, so Claude Code's commits
+# usually arrive with that login. Read by R only (suggest_authors.R).
 uncredited_names:
   - Claude
+  - claude
   - claude[bot]
 
 bot_commit_subjects:
