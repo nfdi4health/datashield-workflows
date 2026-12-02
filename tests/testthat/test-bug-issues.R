@@ -21,7 +21,7 @@ test_that("create_roxygen_bug_issue() opens one issue per file and names the fin
   )
   url <- create_roxygen_bug_issue("R/ds.table.R", bugs)
   expect_equal(url, "https://github.com/o/r/issues/7")
-  expect_equal(posted$title, "Possible bug found while reviewing the documentation: R/ds.table.R")
+  expect_equal(posted$title, "Possible bug in R/ds.table.R: found while reviewing the documentation")
   expect_match(posted$body, "### useNA is never passed on (high confidence)", fixed = TRUE)
   expect_match(posted$comment, "- type ignored", fixed = TRUE)
 })

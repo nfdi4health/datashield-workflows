@@ -282,9 +282,9 @@ jobs:
           comment-summary-file: 'suggestion_summary.md'
           sweep-base: ${{ steps.scope.outputs.branch }}
           sweep-branch-prefix: 'bot-suggest/docs-all'
-          sweep-commit-message: 'docs: monthly roxygen suggestion sweep'
+          sweep-commit-message: 'docs: roxygen suggestions from the full review'
           sweep-pr-title: 'Roxygen documentation: full review'
-          sweep-pr-body: 'Automated suggestions from the roxygen doc-assist workflow. Review before merging.'
+          sweep-pr-body: 'Automated suggestions from the roxygen suggestion workflow. Review before merging.'
 
       # What this review covered, as an annotation of the run: the next
       # scheduled or manual run starts from here (review-history.sh). Files

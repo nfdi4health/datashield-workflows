@@ -1,4 +1,4 @@
-# Reports a function's generated tests that failed on a likely genuine
+# Reports a function's generated tests that failed on a possible
 # bug (classified real_bug, at an issue confidence) in a GitHub issue — more
 # durable than a PR comment: it survives a closed suggestion PR (see
 # dev-notes/test-suggest.md). One issue per function, one post per run:
@@ -6,12 +6,12 @@
 # all of the function's such tests of this run.
 # - No open issue yet: one is opened with the intro once and, per test, its
 #   name and Claude's explanation; test code and error output folded away.
-# - An open issue: only a short "still failing" comment naming the tests —
+# - An open issue: only a short "found again" comment naming the tests —
 #   the issue already explains the bug; an identical comment (the same
 #   tests) isn't posted again (post_issue_once(), comment_once()).
 # Returns the issue's URL, or NULL.
 create_bug_issue <- function(function_name, findings) {
-  title <- sprintf("Possible bug found by generated test: %s", function_name)
+  title <- sprintf("Possible bug in %s(): found by a suggested test", function_name)
   tests <- "1 test"
   if (length(findings) > 1) {
     tests <- sprintf("%d tests", length(findings))
@@ -40,7 +40,7 @@ create_bug_issue <- function(function_name, findings) {
   }
   body <- c(
     sprintf(
-      "%s written by the test suggestion workflow failed against `%s`, classified as a likely genuine bug (not a bad test or an environment issue). The tests were not committed; this issue is the only automatic action taken.",
+      "%s written by the test suggestion workflow failed against `%s`, classified as a possible bug in the code (not a bad test or an environment issue). The tests were not committed; this issue is the only automatic action taken.",
       tests, function_name
     ),
     "",
@@ -48,7 +48,7 @@ create_bug_issue <- function(function_name, findings) {
   )
 
   comment <- c(
-    sprintf("Still failing in a later review (%s):", tests),
+    sprintf("Found again in a later review (%s):", tests),
     "",
     vapply(findings, function(f) sprintf("- %s", f$description), character(1))
   )

@@ -35,7 +35,7 @@ bot_commit_subjects:
   - Test suggestions
   - Update contributors in DESCRIPTION
   - DataSHIELD analysis scripts
-  - Monthly roxygen documentation sweep
-  - Monthly test coverage sweep
+  - "docs: roxygen suggestions from the full review"
+  - "test: test suggestions from the full review"
   - "Roxygen documentation: full review"
   - "Test suggestions: full review"

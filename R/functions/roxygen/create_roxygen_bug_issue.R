@@ -6,12 +6,12 @@
 # identical comment isn't posted twice. `bugs` are this run's new entries
 # of kind "bug" (merge_roxygen_findings()). Returns the issue's URL, or NULL.
 create_roxygen_bug_issue <- function(path, bugs) {
-  title <- sprintf("Possible bug found while reviewing the documentation: %s", path)
+  title <- sprintf("Possible bug in %s: found while reviewing the documentation", path)
   details <- unlist(lapply(bugs, function(b) {
     c(sprintf("### %s (%s confidence)", b$summary, b$confidence), "", b$explanation, "")
   }))
   body <- c(
-    sprintf("While reviewing the documentation of `%s`, the roxygen suggestion workflow noticed what looks like a bug in the code. Nothing in the code was changed; please check.", path),
+    sprintf("While reviewing the documentation of `%s`, the roxygen suggestion workflow noticed a possible bug in the code. Nothing in the code was changed; please check.", path),
     "",
     details
   )

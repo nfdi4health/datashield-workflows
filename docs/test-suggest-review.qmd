@@ -87,10 +87,10 @@ Claude says why each failed, and how sure it is (high, medium, low):
 - **One comment per run** on your PR when a bot PR carries the
   report: which functions may have a bug, how sure, and the issue if one
   was opened. No test code; that's in the report.
-- **One issue per function**, titled "Possible bug found by generated
-  test: `<function>`". A new issue lists all failing tests of that run,
+- **One issue per function**, titled "Possible bug in `<function>()`:
+  found by a suggested test". A new issue lists all failing tests of that run,
   each with its code folded away. While it is open, a later run adds only
-  a short "still failing" comment with the test names.
+  a short "Found again in a later review" comment with the test names.
 - **Repeats are left out:** a test that failed in an earlier run (same
   name, or one Claude says it repeats) isn't classified, commented or
   filed again.

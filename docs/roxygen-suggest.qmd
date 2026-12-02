@@ -73,7 +73,7 @@ do; the report links it. Set the lowest confidence that opens an issue
 with the input `bug-issue-min-confidence` (`high`, `medium`, `low` or
 `none`). The rest stay in the report; without a bot PR, they are
 posted as a comment on your PR, or, without a PR, collected in one issue
-per month ("Roxygen sweep: possible bugs in the code (YYYY-MM)"). That's
+per month ("Roxygen documentation: possible bugs from the full review (YYYY-MM)"). That's
 why the caller grants `issues: write`; see [where reports go](suggestions.qmd#where-reports-go).
 
 Heading sizes and spacing can be adjusted in `config/report-style.yml`
