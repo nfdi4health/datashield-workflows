@@ -11,6 +11,7 @@ on:
 jobs:
   verify-source-branch:
     runs-on: ubuntu-latest
+    permissions: {}   # compares two branch names, no token needed
     steps:
       - name: Verify PR source branch
         # Branch names through the environment, never written into the

@@ -6,4 +6,6 @@ on:
 
 jobs:
   commitlint:
+    permissions:
+      contents: read
     uses: nfdi4health/datashield-workflows/.github/workflows/commitlint.yml@v1

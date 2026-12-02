@@ -6,6 +6,7 @@ on:
 
 jobs:
   require-head-branch:
+    permissions: {}
     uses: nfdi4health/datashield-workflows/.github/workflows/require-head-branch.yml@v1
     with:
       allowed-head: 'dev'
