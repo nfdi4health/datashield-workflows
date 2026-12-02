@@ -100,7 +100,13 @@ the live caller used to validate changes before wider rollout.
     suggestion workflows; see below.
   - `cleanup-suggestion-branch.yml` — on PR close, deletes a `bot-suggest/*`
     or `agent-suggest/*` head branch of the repository itself (not a
-    fork's) unless another open PR still uses it. `agent-suggest/<type>/…`
+    fork's) unless another open PR still uses it, as head or as base
+    (2026-12-02: deleting the base of open bot PRs left them orphaned —
+    no further workflow, no outcome record, their branch left over); the
+    close of the last bot PR into such a branch deletes it too, if it is a
+    bot/agent branch whose own PR is closed. Logic in the composite action
+    `cleanup-suggestion-branch`, tests `tests/shell/test-cleanup-branch.sh`.
+    `agent-suggest/<type>/…`
     (2026-11-09): branches of coding agents, the implementer's and those of
     Claude Code sessions here (e.g. `agent-suggest/feat/…`), which the
     roxygen, test and authors bots do review; on the implementer's
@@ -384,6 +390,7 @@ the live caller used to validate changes before wider rollout.
   `issue-label-check` (the logic of the workflow of that name),
   `issue-triage-gate` (whether an issue gets triaged),
   `release-issues` (the logic of the workflow of that name),
+  `cleanup-suggestion-branch` (the logic of the workflow of that name),
   `implementer` (the implementer's steps that aren't Claude, Node),
   `dispatch-runner` (starts the implementer's runner),
   `propose-branch` (commit a manifest on top of the checkout, force-push
@@ -420,7 +427,7 @@ the live caller used to validate changes before wider rollout.
   `gh`, needs `jq`). Run by `REPO-ci.yml` with the static checks;
   locally `Rscript tests/testthat.R`, `bash tests/shell/test-scope.sh` and
   `bash tests/shell/test-label-check.sh`, `test-triage-gate.sh` and
-  `test-release-issues.sh`, `node --test tests/node/*.test.mjs`. Locally with `LANG=C.UTF-8` (R stops reading
+  `test-release-issues.sh`, `test-cleanup-branch.sh`, `node --test tests/node/*.test.mjs`. Locally with `LANG=C.UTF-8` (R stops reading
   files at the first non-ASCII character in the POSIX locale);
   `test-scope.sh` uses its own stand-in `yq` if the installed one isn't
   mikefarah's (2026-12-02).
