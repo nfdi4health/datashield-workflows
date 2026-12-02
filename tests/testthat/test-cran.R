@@ -5,6 +5,8 @@ test_that("last_cran_submission() takes the later of CRAN's date and the cran-* 
   expect_null(last_cran_submission(NULL, character(0)))
   expect_equal(last_cran_submission("2026-08-01 10:00:00 UTC", c(`cran-1.2.0` = "2026-09-15T08:00:00+02:00")), as.Date("2026-09-15"))
   expect_equal(last_cran_submission("2026-10-01 10:00:00 UTC", character(0)), as.Date("2026-10-01"))
+  # only a tag (a package submitted, not on CRAN yet): still a Date
+  expect_s3_class(last_cran_submission(NULL, c(`cran-1.0.0` = "2026-12-02T16:51:00+01:00")), "Date")
 })
 
 test_that("cran_wait_verdict() needs min_days, unless overridden or never submitted", {
