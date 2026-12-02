@@ -129,6 +129,10 @@ before anything else is built.
   comments, provenance); a later collector reads closed bot PRs. Choices
   and diffs could also be rebuilt from the PRs later; provenance can't.
   Item L in [v1-planning.md](v1-planning.md), provenance item K.
+  Encoding: gzip-compressed JSON in base64 since 2026-12-02
+  (`pack_hidden_json()`); the first records (2026-12-02, dsAnalysis #83,
+  #84) are plain base64 JSON. A collector reads both with
+  `unpack_hidden_json()`.
 - **No opt-in input yet:** adding an optional input with a default later
   (e.g. `provide-feedback`, default `false`) breaks no caller, so it can
   wait until it does something.
