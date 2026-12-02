@@ -6,8 +6,11 @@ on:
 # Deletes the branch of a closed pull request (merged or not) made by a
 # bot or an agent: `bot-suggest/*` (the suggestion workflows) and
 # `agent-suggest/*` (coding agents, e.g. agent-suggest/fix/issue-12), unless
-# another open pull request still uses it. Only branches of this repository:
-# a fork's branch of the same name must not delete ours.
+# another open pull request still uses it, as its head or as its base (a
+# bot PR into it). Once the last bot PR into such a branch is closed, that
+# branch goes too, if its own pull request is closed. Only branches of this
+# repository: a fork's branch of the same name must not delete ours. Logic
+# in the composite action cleanup-suggestion-branch.
 jobs:
   cleanup:
     if: >-
@@ -19,16 +22,10 @@ jobs:
       contents: write
       pull-requests: read
     steps:
+      # $/ = this workflow's own repository at the running commit.
       - name: Delete the suggestion branch
-        # The branch name through the environment, never written into the
-        # script itself (a crafted name could otherwise run as shell code).
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          BRANCH: ${{ github.event.pull_request.head.ref }}
-        run: |
-          if [ "$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCH" --state open --json number --jq 'length')" != "0" ]; then
-            echo "Another open PR still references $BRANCH — leaving it."
-            exit 0
-          fi
-
-          gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/$BRANCH" || echo "Branch already gone."
+        uses: $/.github/actions/cleanup-suggestion-branch
+        with:
+          branch: ${{ github.event.pull_request.head.ref }}
+          base: ${{ github.event.pull_request.base.ref }}
+          token: ${{ secrets.GITHUB_TOKEN }}
