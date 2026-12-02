@@ -1,8 +1,8 @@
 name: Usage counter files
 
 # Not reusable: runs in this repository only. The counted workflows — the
-# Claude-assisted ones (roxygen, tests, analysis scripts) and
-# authors-suggest — end with a "Count this run" step (the count-run action)
+# Claude-assisted ones (roxygen, tests, analysis scripts, naming check,
+# issue triage with and without a runner) and authors-suggest — end with a "Count this run" step (the count-run action)
 # that downloads one file from the usage-counter release, named
 # <workflow>-<outcome>-<channel>; GitHub counts the downloads per file, so
 # each file's download count is a number of runs — from any caller, public
