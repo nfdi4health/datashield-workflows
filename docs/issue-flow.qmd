@@ -194,9 +194,9 @@ enabled. No Anthropic organization.
 
 {{< example implementer-log.yml >}}
 
-The triage and the implementer share the `concurrency` group
-`claude-subscription`, each with `queue: max`: one run uses the
-subscription at a time, and waiting runs are kept in order.
+The triage and the implementer are in the one subscription queue: the
+`concurrency` group `claude-subscription`, each with `queue: max`. One
+run uses the subscription at a time, and waiting runs are kept in order.
 
 :::
 

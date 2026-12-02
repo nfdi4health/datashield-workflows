@@ -64,11 +64,15 @@ comment: a new triage updates the spec, then approve again.
 
 **One after another:** a run works on one issue. At its end it starts the
 next run if another approved issue is waiting; an empty list ends the
-chain. The runner's `concurrency` group lets one run work at a time. If
-other workflows use the same subscription and share that group, give
-each of them `queue: max` (see the example): GitHub otherwise keeps a
-single waiting run per group and cancels it for the next start, without a
-notice.
+chain.
+
+**One subscription queue:** every workflow of the runner that uses the
+subscription (the implementer, the [triage](issue-triage-runner.qmd),
+the [sandbox probe](#sandbox-probe)) is in the same `concurrency` group,
+`claude-subscription`, each with `queue: max`, as in the examples. So one
+run uses the subscription at a time, and waiting runs are kept in the
+order they arrived. Without `queue: max` GitHub keeps a single waiting
+run per group and cancels it for the next start, without a notice.
 
 **Subscription limits:** at a 5-hour limit the issue keeps its approval and
 its place; a timer in the target repository (`implementer-timer.yml`)
