@@ -103,7 +103,7 @@ reordering arguments, adding deprecated aliases for old names, harmonising
 ## Before you start
 
 - **GitHub App:** installed on the client and the server repository, which
-  must have the same owner, see [GitHub App](getting-started.qmd#github-app).
+  must have the same owner, see [GitHub App](github-tokens.qmd#github-app).
 - **Claude access:** a federation rule for `ds-naming-check.yml`, see
   [Claude setup](claude-setup.qmd). With `max-claude-calls: 0` no Claude
   access is needed, and unclear arguments stay `unresolved`.

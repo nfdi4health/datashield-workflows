@@ -11,7 +11,7 @@ author is credited in `DESCRIPTION`:
   each further push's commits;
 - **on a push,** if your caller adds that trigger: that push's commits.
 
-What's missing is proposed as a [suggestion PR](suggestions.qmd) into your
+What's missing is proposed as a [bot PR](suggestions.qmd) into your
 branch, titled "Update contributors in DESCRIPTION". Commits merged in from
 another branch (e.g. `dev`) and the bot's own commits don't count, see
 [what gets reviewed](suggestions.qmd#what-gets-reviewed).
@@ -24,7 +24,7 @@ another branch (e.g. `dev`) and the bot's own commits don't count, see
   `aut`. Nobody is ever downgraded or removed, and other roles (`cre`,
   `cph`, …) are left alone.
 
-Merge commits don't count. The suggestion PR's description gives the
+Merge commits don't count. The bot PR's description gives the
 reason for each change, e.g. "added as `aut` (changed `R/ds.rse.R`)".
 
 ::: {.callout-important}
@@ -52,7 +52,7 @@ entry's (GitHub's noreply addresses are ignored), or by the name — ignoring
 case, accents, punctuation and word order. E-mails are only used for this
 matching and never written to `DESCRIPTION`. If only the family name and
 the first initial match ("F. Schwarz" vs. "Florian Schwarz"), nobody is
-added; the suggestion PR (or, if nothing else changes, a comment on your
+added; the bot PR (or, if nothing else changes, a comment on your
 PR) says the person **may already be listed**, so you can decide.
 
 **New people** are added with the name split into given and family name:

@@ -23,7 +23,7 @@ jobs:
   probe:
     permissions:
       contents: read
-    uses: nfdi4health/datashield-workflows/.github/workflows/sandbox-probe.yml@main
+    uses: nfdi4health/datashield-workflows/.github/workflows/sandbox-probe.yml@v1
     secrets:
       claude-code-oauth-token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
 
@@ -32,4 +32,4 @@ jobs:
     if: github.event_name == 'schedule'
     permissions:
       actions: write
-    uses: nfdi4health/datashield-workflows/.github/workflows/workflow-keepalive.yml@main
+    uses: nfdi4health/datashield-workflows/.github/workflows/workflow-keepalive.yml@v1

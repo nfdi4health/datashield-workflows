@@ -38,7 +38,13 @@ the live caller used to validate changes before wider rollout.
     every dry run; callers set `dry-run: false` for real releases. Inputs
     `draft-release` (default `true`) and `release-comments` (default `false`,
     "Included in version X." on shipped issues/PRs) adjust the shared
-    config's GitHub step (#167, 2026-12-01). Uses a caller-root
+    config's GitHub step (#167, 2026-12-01). `release-branch` (default
+    `main`, #202, 2026-12-02): the checkout and, with the shared config,
+    semantic-release's `--branches`; an own `.releaserc.json` names its
+    branches itself. Where branches are named is listed in
+    `docs/branch-protection.qmd#branch-names` (development branch: caller
+    inputs `allowed-head`, `branch`, `review-branch`; release branch:
+    `release-branch` plus the release trigger's `branches:`). Uses a caller-root
     `.releaserc.json` if present, else this repo's `.releaserc.json`
     from the workflow's own commit. Pushes with the
     `resolve-push-token` App token → `commit-push-pat` → `GITHUB_TOKEN`.
@@ -479,10 +485,29 @@ the live caller used to validate changes before wider rollout.
   with its own `workflow:` name); the collector adds its files. Design:
   [dev-notes/usage-counting.md](dev-notes/usage-counting.md).
 - `docs/` — Quarto site, published to GitHub Pages by `REPO-publish-docs.yml`
-  (non-reusable, like `REPO-collect-usage.yml`). One page per workflow, grouped in the
-  sidebar via `docs/_quarto.yml` (sections: Getting started, Pull request
-  checks, Release, Bot suggestions, Analysis projects, Issue flow, Workflow upkeep;
-  Roadmap last, whose "Recent changes" section serves as release notes).
+  (non-reusable, like `REPO-collect-usage.yml`). **Overhauled 2026-12-02**
+  (user: DataSHIELD-centric, two audiences). Sidebar in `docs/_quarto.yml`:
+  *Start here* (`getting-started.qmd`: the common parts, explained once —
+  `how-it-works.qmd` caller files/versions/settings files/what runs where,
+  `github-tokens.qmd` App vs PAT vs `GITHUB_TOKEN` with the App's
+  permissions, `claude-setup.qmd` WIF and subscription,
+  `branch-protection.qmd` branch model and rulesets), *Package developers*
+  (`developers.qmd`: the path and complete setups; `overview.qmd`, Pull
+  request bots, Release, Issue flow with `issue-flow.qmd` as the overview:
+  both ways side by side, every file, secret and App permission, the case
+  without a runner repository), *Analysts* (`analysts.qmd`,
+  `datashield-analysis-suggest.qmd`, `analysis-plan.qmd` plan and
+  variables, `datashield-analysis-details.qmd` checks and settings),
+  *Building blocks* (`building-blocks.qmd`: the generic workflows),
+  Roadmap (release notes under `#recent-changes`, "Not yet proven" in line
+  with STILL OPEN), *Drafts* (ds-naming) last. One page per workflow; a
+  moved page gets `aliases`. Common things are explained only in *Start
+  here*: workflow pages link there.
+  **Wording (user, 2026-12-02):** the pull request a bot opens is a
+  "bot PR" everywhere in the docs (not "suggestion PR" or "sub-PR";
+  introduced once in `suggestions.qmd`; workflow, file and branch names
+  stay), and the catalogue is the "DataSHIELD package catalogue
+  (FederatedMethods/packages)", linked to packages.datashield.org.
   A long
   page gets sub-pages as a nested sidebar section whose `href` is the main
   page: Test suggestions (`test-suggest-review.qmd`,
@@ -493,7 +518,9 @@ the live caller used to validate changes before wider rollout.
   background goes to sub-pages. Inputs/secrets/permissions tables are
   generated from the workflow YAML by `docs/_shortcodes/workflow.lua`
   (`wf-inputs`, `wf-secrets`, `wf-permissions`); `example` includes a file
-  from `examples/` — generic caller files, `@main`. The tables follow
+  from `examples/` — generic caller files, `@v1` (variants: `*-minimal.yml`,
+  `*-subscription.yml`, `datashield-analysis-suggest-wif.yml`,
+  `examples/issue-flow/`; shown as tabs). The tables follow
   workflow changes automatically; page prose, examples and
   `docs/roadmap.qmd` are updated in a batched docs pass when the user asks
   — until then, note what's needed under "Docs pending" in STILL OPEN.
@@ -648,29 +675,15 @@ Everything planned in [dev-notes/v1-planning.md](dev-notes/v1-planning.md)
 §1–§6 is built; what is left:
 - **Switch on this repository's releases:** the repository variable
   `RELEASE_ENABLED` to `true` (`REPO-release.yml` is skipped until then; no
-  `vX` tag exists yet). Then examples and docs pin `@v1` instead of
-  `@main`, and callers move to `@v1`.
+  `vX` tag exists yet). Examples and docs already pin `@v1` (2026-12-02),
+  which only resolves once the tag exists; then callers move to `@v1`.
 - **Delete the `usage-data` branch** (the old collector's; counting is in
   `nfdi4health/datashield-kpi-reporting`).
-- **Docs pending:**
-  - the issue flow pages (user, 2026-12-01: important, "really good"):
-    complete, working examples for both ways, API (WIF) and subscription
-    (runner), side by side: every caller file, secret, App permission and
-    where each lives; also the case without a separate runner (the target
-    repository as its own runner: works, but the subscription token then
-    sits in a repository others can push to);
-  - `test-suggest.qmd`: the report's "Hard to test", tests run against
-    the installed package;
-  - `roxygen-suggest.qmd` and `suggestion-choices.qmd`: man pages come
-    along with the suggestions;
-  - "Under the hood" roxygen page: `create_roxygen_bug_issue()`;
-  - `implementer.qmd`: the sandbox probe (what it checks, the runner's
-    weekly caller);
-  - the analysis pages: the wait before a box run (`box-wait-minutes`),
-    the collapsed report sections.
-  - `release-issues.qmd`: `swap` closes the issues itself (the merge with
-    `GITHUB_TOKEN` doesn't); `roadmap.qmd`'s "Not yet proven": the first
-    real release is done (dsAnalysis 1.0.0, 2026-12-02).
+- **Docs:** overhauled 2026-12-02, nothing pending. After the v1 test
+  round, check the issue flow page against what ran (the case without a
+  runner repository is documented but was never run), and dsAnalysis'
+  caller template and README, which still say `@main` and the old
+  federation rule claim.
 
 ### Built, not yet confirmed in real CI
 

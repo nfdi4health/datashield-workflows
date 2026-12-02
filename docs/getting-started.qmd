@@ -1,103 +1,64 @@
 ---
-title: "Getting started"
-description: "Branch model, caller files, secrets and the GitHub App."
+title: "Start here"
+description: "What you need before the first workflow runs: the ideas, the accounts and the secrets, in the order to set them up."
 ---
 
-## Branch model
+These workflows are made for two kinds of repository. Pick yours; both
+build on the same few things, explained once in this section.
 
-The workflows assume a two-branch model:
+| You maintain | Go to |
+|---|---|
+| a DataSHIELD **client or server package** (or another R package) | [For package developers](developers.qmd) |
+| a DataSHIELD **analysis project** made with dsAnalysis' `initProject()` | [For analysts](analysts.qmd) |
 
-- **`dev`** — integration branch. Feature branches are merged here via pull
-  requests, which run the [checks](r-cmd-check.qmd) and the
-  [bot suggestions](suggestions.qmd).
-- **`main`** — release branch. Only `dev` is merged into `main`; that merge
-  is automated and triggers the [release](release.qmd).
+## The common parts
 
-Most example callers use `branches: [dev]` or `branches: [main]` in their
-triggers. If your branches are named differently, adjust those triggers and
-the `allowed-head` / `review-branch` inputs. The bot suggestions can also run
-on pushes to your working branches, without a pull request, see
-[how suggestions work](suggestions.qmd#what-gets-reviewed).
+Read these once, in this order. Each is short.
 
-Your package needs no other preparation. For example, the
-[test suggestions](test-suggest.qmd) set up `testthat` themselves if the
-package doesn't use it yet.
+1. **[How reusable workflows work](how-it-works.qmd):** what a caller
+   file is, inputs and secrets, `@v1`, settings files, what runs where.
+2. **[GitHub tokens](github-tokens.qmd):** why the bots need a GitHub
+   App for their pull requests, and how to create it.
+3. **[Claude access](claude-setup.qmd):** the two ways the
+   Claude-assisted workflows reach Claude, through your Anthropic
+   organization or your Claude subscription.
+4. **[Branch model and protection](branch-protection.qmd):** `dev` and
+   `main`, and the rules the package workflows are built around.
 
-## Caller files
+Not every repository needs all of it:
 
-Every workflow page has an example caller to copy into
-`.github/workflows/` of your repository. A few rules apply to all of them:
+| You want | GitHub App | Claude access | Branch model |
+|---|---|---|---|
+| Checks only (R CMD check, commitlint) | no | no | any |
+| Releases | yes, if `main` is protected | no | `dev` → `main` |
+| Author suggestions | recommended | no | any |
+| Roxygen and test suggestions | recommended | yes | any |
+| Analysis scripts (analysis projects) | optional | yes | any |
+| Issue triage | no | yes | any |
+| Implementer | yes | subscription | any |
 
-- **Reference `@main`.** Changes here reach your repository on its next run —
-  there is nothing to update on your side.
-- **Grant permissions on the calling job.** A reusable workflow can't have
-  more permissions than its caller grants. Each page lists what its workflow
-  needs under *Permissions*; the examples already include it.
-- **Pass secrets explicitly.** Each workflow declares the secrets it reads.
-  Map them one by one, as the examples do, rather than
-  `secrets: inherit` — two workflows may need different values under the
-  same name (see [Claude setup](claude-setup.qmd)).
-- **GitHub.com only.** The workflows run on GitHub-hosted runners and use
-  their own helper actions through GitHub's self-repository reference
-  (`$/`), which GitHub Enterprise Server doesn't support yet.
+## Secrets at a glance {#secrets}
 
-For the bot suggestions, add the
-[choosing suggestions](suggestion-choices.qmd) caller too, so the
-checkboxes in their pull requests work.
+Secrets are stored under Settings → Secrets and variables → Actions, in
+the repository or, to share them, in the organization. The names below
+are the ones all examples use. You can choose others, as long as your
+caller maps them to the names the workflow expects.
 
-## Secrets
-
-The names on the left are what the examples use; you can choose your own,
-as long as the caller maps them to the workflow's secret names.
-
-| Repository secret | Used by | Purpose |
+| Secret | From | Used by |
 |---|---|---|
-| `APP_CLIENT_ID`, `APP_PRIVATE_KEY` | release, bot suggestions | GitHub App for bot pushes and PRs — see below |
-| `CODECOV_TOKEN` | R CMD check | Coverage upload (optional; without it a refused upload only warns) |
-| `ANTHROPIC_ORG_ID` | roxygen / test suggestions, analysis scripts | Anthropic organization ID — can be an organization-level secret |
-| `ANTHROPIC_SVAC_ID` | roxygen / test suggestions, analysis scripts | Service account of this repository |
-| `ANTHROPIC_FDRL_ROXYGEN`, `ANTHROPIC_FDRL_TESTS`, `ANTHROPIC_FDRL_ANALYSIS`, `ANTHROPIC_FDRL_TRIAGE` | roxygen / test suggestions, analysis scripts, issue triage | Federation rule per workflow |
+| `APP_CLIENT_ID`, `APP_PRIVATE_KEY` | Your [GitHub App](github-tokens.qmd#github-app) | Bot suggestions, analysis scripts, release, issue flow |
+| `ANTHROPIC_ORG_ID` | [Claude Console](claude-setup.qmd#wif): your organization | Every workflow that calls Claude through your organization |
+| `ANTHROPIC_SVAC_ID` | Claude Console: this repository's service account | The same |
+| `ANTHROPIC_FDRL_ROXYGEN`, `ANTHROPIC_FDRL_TESTS`, `ANTHROPIC_FDRL_ANALYSIS`, `ANTHROPIC_FDRL_TRIAGE` | Claude Console: one federation rule per workflow | Roxygen suggestions, test suggestions, analysis scripts, issue triage |
+| `CLAUDE_CODE_OAUTH_TOKEN` | `claude setup-token`, instead of the Anthropic IDs | The same workflows on [your subscription](claude-setup.qmd#subscription); the implementer |
+| `CODECOV_TOKEN` | codecov.io, optional | R CMD check's coverage upload |
 
-The three Anthropic IDs are set up in the Claude Console, see
-[Claude setup](claude-setup.qmd).
+None of these is ever written into a file of your repository. A caller
+only refers to them by name: `${{ secrets.APP_CLIENT_ID }}`.
 
 ## GitHub App {#github-app}
 
-Several workflows push commits or open pull requests. Doing that with the
-default `GITHUB_TOKEN` has two drawbacks:
-
-- **Pull requests opened with `GITHUB_TOKEN` don't trigger workflows**, so
-  required checks never run on a bot's suggestion PR and it can't be merged.
-- **Rulesets can't exempt it**: the release has to push a version commit
-  and tag to a protected `main`, which needs a *bypass actor*.
-
-A GitHub App solves both. The workflows use it automatically when
-`app-client-id` and `app-private-key` are passed, and fall back to a
-`commit-push-pat` secret or `GITHUB_TOKEN` otherwise.
-
-1. Create a GitHub App (in your organization's or your personal settings)
-   with repository permissions **Contents** and **Pull requests** set to
-   *Read and write* (**Metadata** *Read-only* is added automatically). No
-   webhook is needed.
-2. Generate a private key for it.
-3. Install the App on the repositories that use these workflows.
-4. Store the App's **Client ID** (on its settings page, starting with
-   `Iv23li`, not the numeric App ID) and the private key as the secrets
-   `APP_CLIENT_ID` and `APP_PRIVATE_KEY` — as organization secrets if
-   several repositories share the App.
-5. Add the App as a bypass actor in your `main` ruleset, see
-   [Branch protection](branch-protection.qmd).
-
-### Alternative: personal access token
-
-Instead of the App, you can pass a personal access token as the
-`commit-push-pat` secret (fine-grained: **Contents** and **Pull requests**
-*Read and write* on the repository). Pull requests opened with it do
-trigger workflows. The token order is App → PAT → `GITHUB_TOKEN`.
-
-The App is still recommended: a PAT acts as its owner, so bot commits and
-pull requests appear under their name, it stops working when they leave or
-the token expires, and it can do everything its owner can.
+Moved to its own page: [GitHub tokens](github-tokens.qmd#github-app).
 
 ## Usage counting {#usage-counting}
 
@@ -112,7 +73,7 @@ from a release of this repository; GitHub counts the downloads of each
 file, and those counts are the numbers of runs. The other workflows
 aren't counted. There is one file per workflow and
 
-- **outcome:** the run proposed changes (files in a suggestion pull
+- **outcome:** the run proposed changes (files in a bot pull
   request; for the triage: it posted its comment), had nothing to
   propose, or failed;
 - **version:** a released version of these workflows (`@v1`, …), or

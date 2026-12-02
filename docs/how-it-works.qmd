@@ -1,0 +1,178 @@
+---
+title: "How reusable workflows work"
+description: "Caller files, inputs and secrets, versions, settings files and what runs where: the ideas every page of this site builds on."
+---
+
+If you have never used a reusable workflow, read this page once. Everything
+else on the site assumes it.
+
+## The idea
+
+A normal GitHub Actions workflow lives in your repository, in
+`.github/workflows/`, and contains all its steps. A **reusable workflow**
+lives in another repository (this one) and is *called* from yours. Your
+repository only holds a short **caller file** that says when to run, which
+workflow to call and what to hand over.
+
+```{mermaid}
+flowchart LR
+  subgraph yours ["Your repository"]
+    caller["Caller file<br/>.github/workflows/roxygen-suggest.yml<br/>(when, inputs, secrets, permissions)"]
+  end
+  subgraph here ["nfdi4health/datashield-workflows"]
+    wf["Reusable workflow<br/>roxygen-suggest.yml@v1<br/>(the steps, R code, prompts, settings)"]
+  end
+  caller -- "uses:" --> wf
+  wf -. "runs in your repository,<br/>with your secrets and permissions" .-> yours
+```
+
+So the logic is written once, and a fix here reaches every repository
+that calls it.
+
+## A caller file, line by line
+
+```yaml
+name: Roxygen Doc Suggestions
+
+on:                               # <1>
+  pull_request:
+    branches: [dev]
+    paths: ['R/**']
+
+jobs:
+  suggest-docs:
+    permissions:                  # <2>
+      id-token: write
+      contents: write
+      pull-requests: write
+      issues: write
+      actions: read
+      checks: read
+    uses: nfdi4health/datashield-workflows/.github/workflows/roxygen-suggest.yml@v1   # <3>
+    with:                         # <4>
+      datashield-type: client
+    secrets:                      # <5>
+      anthropic-organization-id: ${{ secrets.ANTHROPIC_ORG_ID }}
+      anthropic-service-account-id: ${{ secrets.ANTHROPIC_SVAC_ID }}
+      anthropic-federation-rule-id: ${{ secrets.ANTHROPIC_FDRL_ROXYGEN }}
+      app-client-id: ${{ secrets.APP_CLIENT_ID }}
+      app-private-key: ${{ secrets.APP_PRIVATE_KEY }}
+```
+
+1. **`on:` is yours.** The caller decides when the workflow runs: on pull
+   requests, pushes, a schedule, by hand. The examples show triggers that
+   work; change branches and paths to fit your repository.
+2. **`permissions:`** A reusable workflow can never have more permissions
+   than the calling job grants. Each page lists what its workflow needs
+   under *Permissions*; if one is missing, GitHub refuses to start the run.
+3. **`uses:`** names the workflow file and, after the `@`, the
+   [version](#versions).
+4. **`with:`** passes **inputs**: plain settings such as
+   `datashield-type`. Every input has a default, except the few marked
+   *required* in a page's *Inputs* table.
+5. **`secrets:`** passes **secrets**. A reusable workflow can't read your
+   repository's secrets on its own; the caller maps each one. On the left
+   is the name the workflow expects, on the right the name of your
+   repository (or organization) secret. Map them one by one instead of
+   `secrets: inherit`: two workflows expect different values under the
+   same name, e.g. each its own federation rule
+   ([Claude access](claude-setup.qmd)).
+
+The *Inputs*, *Secrets* and *Permissions* tables on each page are generated
+from the workflow files, so they always match the version on `main`.
+
+## Adding a workflow to your repository
+
+1. Pick the workflow's page and copy its example into
+   `.github/workflows/` of your repository. The file name is yours to
+   choose.
+2. Create the secrets the example maps (Settings → Secrets and variables
+   → Actions), see [secrets at a glance](getting-started.qmd#secrets).
+3. Commit the file to the branch the trigger needs. Pull request and push
+   triggers work from any branch that has the file. Triggers on issues,
+   schedules, `repository_dispatch` and manual runs only work from the
+   **default branch**.
+4. Open a pull request (or whatever the trigger is) and look at the run
+   in the **Actions** tab.
+
+## Versions {#versions}
+
+The part after `@` is a tag, branch or commit of this repository:
+
+| Reference | You get | Use it for |
+|---|---|---|
+| `@v1` | The latest release of version 1: fixes and new features, no breaking changes | Normal use. All examples use it |
+| `@v1.2.3` | Exactly that release | When nothing may change without you |
+| a commit SHA | Exactly that commit | Strict supply-chain rules |
+| `@main` | Every change as soon as it is merged, breaking ones included | Trying something before its release |
+
+A breaking change (a renamed input, a changed default, a different file
+format) only comes with a new major version, `@v2`, and is listed in the
+[release notes](roadmap.qmd#recent-changes). Moving from `@v1` to `@v2`
+is a change you make in your caller files, when you are ready.
+
+There is nothing to install or update: at each run GitHub fetches the
+workflow at the version you named.
+
+## What runs where
+
+- **The runner is yours.** The jobs run on GitHub-hosted runners that
+  belong to *your* repository's run: its Actions minutes (free for public
+  repositories), its secrets, its permissions. Nothing runs in
+  nfdi4health/datashield-workflows.
+- **Your repository is checked out** on that runner, and this repository
+  next to it (in `.shared-workflows/`, at the same version as the
+  workflow): the R scripts, prompts and settings the workflow uses.
+- **Results stay in your repository:** a branch, a pull request, a
+  comment, an issue, a release.
+- **Claude** is called from that runner, with access you provide: your
+  Anthropic organization or your Claude subscription, see
+  [Claude access](claude-setup.qmd). What is sent is the file under
+  review (or the issue, or the analysis plan), never credentials.
+- **One exception:** the [issue flow](issue-flow.qmd) on a Claude
+  subscription runs in a second, private repository of yours (a *runner
+  repository*), so the subscription token doesn't sit in a repository
+  others can push to.
+- **GitHub.com only.** The workflows use GitHub-hosted runners and their
+  own helper actions from this repository, which GitHub Enterprise Server
+  doesn't support in this form.
+
+## Settings files {#settings-files}
+
+Inputs cover the common choices. Everything else (what the bots propose,
+the wording of reports, the roxygen style, the Claude model per task)
+lives in **settings files** in `config/` of this repository, and the
+prompts in `prompts/`.
+
+To change a setting for your repository only, add a file at the **same
+path** in your repository with **only the entries you change**:
+
+```yaml
+# config/suggestion-policy.yml in your repository
+roxygen:
+  reasons:
+    clarity:
+      accept: true     # also propose clearer wording
+```
+
+Your file is merged over the shared one key by key, so later additions to
+the shared file still reach you. A list is replaced as a whole. A prompt
+(`prompts/*.md`) is the exception: your copy replaces the shared one, so
+start from a copy.
+
+Which files exist is listed where they matter:
+[bot suggestions](suggestions.qmd#adjusting-the-guidance),
+[analysis scripts](datashield-analysis-details.qmd#settings),
+[issue triage](issue-triage.qmd).
+
+## Bots open pull requests, they don't commit to your branches
+
+Whatever a workflow here proposes (documentation, tests, authors,
+analysis scripts, an implemented issue) arrives as a **pull request** you
+review, never as a commit on your branch. The only direct commits are the
+release's version commit on `main` and the
+[workflow graphs](workflow-graphs.qmd) file. Bots never merge and never
+close issues.
+
+For those pull requests to trigger your checks, the workflows need a
+token of their own: see [GitHub tokens](github-tokens.qmd).

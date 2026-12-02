@@ -1,11 +1,13 @@
 # datashield-workflows
 
-Reusable GitHub Actions workflows for R packages and DataSHIELD analysis
-projects: checks, releases, bot suggestions for documentation, tests and
-contributor credits, and tested starter scripts for DataSHIELD analyses.
+Reusable GitHub Actions workflows for DataSHIELD packages and DataSHIELD
+analysis projects: checks, releases, bot suggestions for documentation,
+tests and contributor credits, an issue flow from triage to a pull request,
+and tested starter scripts for DataSHIELD analyses.
 
 **Documentation: <https://nfdi4health.github.io/datashield-workflows/>** —
-what each workflow does, copyable caller files, and the setup they need.
+a path for package developers and one for analysts, what each workflow
+does, copyable caller files (`@v1`), and the setup they need.
 
 ## Layout
 

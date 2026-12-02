@@ -1,0 +1,32 @@
+# The smallest test caller: pull requests into dev only, Claude through
+# an Anthropic organization (WIF). No schedule, no manual runs.
+name: Test Suggestions
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    branches: [dev]
+    paths: ['R/**']
+
+jobs:
+  suggest-tests:
+    permissions:
+      id-token: write       # the keyless Claude token
+      contents: write       # the bot-suggest/ branch
+      pull-requests: write  # the bot pull request
+      issues: write         # issues for possible bugs
+      actions: read
+      checks: read
+    uses: nfdi4health/datashield-workflows/.github/workflows/test-suggest.yml@v1
+    with:
+      datashield-type: client   # or server, utility; leave out for other R packages
+    secrets:
+      anthropic-organization-id: ${{ secrets.ANTHROPIC_ORG_ID }}
+      anthropic-service-account-id: ${{ secrets.ANTHROPIC_SVAC_ID }}
+      anthropic-federation-rule-id: ${{ secrets.ANTHROPIC_FDRL_TESTS }}
+      # Recommended: the GitHub App, so your checks run on the bot's pull
+      # requests. Without these two lines the bot uses GITHUB_TOKEN: allow
+      # "GitHub Actions to create and approve pull requests" in the
+      # repository settings, and no workflow runs on its pull requests.
+      app-client-id: ${{ secrets.APP_CLIENT_ID }}
+      app-private-key: ${{ secrets.APP_PRIVATE_KEY }}

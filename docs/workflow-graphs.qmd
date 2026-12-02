@@ -56,7 +56,7 @@ lives outside that folder, so updating it doesn't start another run.
 ::: {.callout-note}
 ## Protected branch
 If the branch requires pull requests, the direct commit needs to bypass
-that rule: add the [GitHub App](getting-started.qmd#github-app) as a bypass
+that rule: add the [GitHub App](github-tokens.qmd#github-app) as a bypass
 actor for that branch, as for `main` in the
 [release](branch-protection.qmd).
 :::

@@ -8,7 +8,7 @@ aliases:
 `test-suggest.yml` has Claude review each function together with its
 existing tests. It writes new `testthat` tests where they add value, fixes
 or removes existing tests that no longer fit, **runs every new or changed
-test**, and proposes only what passes as a [suggestion PR](suggestions.qmd).
+test**, and proposes only what passes as a [bot PR](suggestions.qmd).
 
 ## What it does
 
@@ -20,17 +20,24 @@ test**, and proposes only what passes as a [suggestion PR](suggestions.qmd).
   with a stated reason, see [what gets proposed](suggestions.qmd#what-gets-proposed).
 - **Existing tests are reviewed too**: outdated ones are updated, obsolete
   ones deleted, and ones that point to a bug in the code reported.
-- **Every test is run** with your package loaded from source before it is
-  proposed — in a separate R process without the Claude and GitHub
-  tokens, since the tests are generated code. A generated test that fails
-  is not proposed, but classified and reported.
+- **Every test is run** before it is proposed, **against your installed
+  package**, as R CMD check does: the workflow installs the package into
+  a library of its own first. (Loaded from source, some failures stay
+  hidden; if the install itself fails, the tests run from source, with a
+  message.) The tests run in a separate R process without the Claude
+  and GitHub tokens, since they are generated code. A generated test that
+  fails is not proposed, but classified and reported.
+- **No tests that R CMD check would fail.** A test that replaces a
+  function of base R (e.g. mocks `interactive()` or `Sys.time()`) can
+  pass here and still fail under R CMD check, so such tests are dropped
+  and the code path is listed under [Hard to test](#hard-to-test).
 - **No setup needed.** A package without `testthat` gets it set up in the
-  same suggestion PR: `tests/testthat.R`, `testthat` in `Suggests`, and
+  same bot PR: `tests/testthat.R`, `testthat` in `Suggests`, and
   `Config/testthat/edition: 3` (only when the test runner is created; an
   existing suite keeps its edition).
 - **Packages the new tests use are declared.** If a proposed test calls
   a package your `DESCRIPTION` doesn't list (e.g. `withr::local_tempdir()`),
-  it is added to `Suggests` in the same suggestion PR, so R CMD check
+  it is added to `Suggests` in the same bot PR, so R CMD check
   doesn't warn. Claude is asked to prefer base R, testthat and packages
   you already declare.
 
@@ -77,10 +84,10 @@ are built, e.g. connecting at the top and disconnecting at the end.
 
 ## The report
 
-The link comment on your PR and the suggestion PR's description start with
+The link comment on your PR and the bot PR's description start with
 a one-line summary, e.g. "7 new tests · 1 existing test updated · added
 to Suggests: `withr` · 1 possible bug". The description is
-[one report](suggestions.qmd#one-suggestion-pr-per-branch), rebuilt on
+[one report](suggestions.qmd#one-bot-pr-per-branch), rebuilt on
 every run, with collapsible sections per test file:
 
 - **New tests** and **changes to existing tests**, each with its reason
@@ -91,15 +98,32 @@ every run, with collapsible sections per test file:
 - **Existing tests to look at**: reported tests and failing tests left
   unchanged;
 - **Generated tests that failed**, where they aren't commented on a PR;
+- **Hard to test**, see below;
 - for DataSHIELD packages with `dslite-setup: never`, **functions not
   tested** because the tests have no way to connect.
+
+### Hard to test {#hard-to-test}
+
+Some code paths depend on something a test can't set without replacing a
+base R function: whether the session is interactive, the current time,
+an environment variable read deep inside, an answer typed at a prompt.
+The bot writes no test for such a path. Instead the report lists it
+under **Hard to test**, at most three per function, each with the
+argument that would make it testable, e.g.
+
+> `initProject()`: asks before overwriting only in an interactive
+> session — an argument such as `interactive = interactive()` would make
+> this testable
+
+Nothing is changed for these: they are hints for a small refactoring. If
+you add the argument, the next review can test the path.
 
 A test that failed in an earlier run isn't classified, commented or filed
 again; a reported test that passes now is marked as resolved.
 
 Heading sizes and spacing can be adjusted in `config/report-style.yml`
 ([per repository](suggestions.qmd#adjusting-the-guidance)). Without a
-suggestion PR, the report is posted as a comment on your PR, or, without
+bot PR, the report is posted as a comment on your PR, or, without
 a PR, as an issue ([where reports go](suggestions.qmd#where-reports-go)).
 
 ## Scheduled runs and full reviews
@@ -113,10 +137,41 @@ Claude call per function, with the stronger model the test review uses.
 
 ## Example
 
+::: {.panel-tabset}
+
+## Full
+
+Pull requests, a monthly review of `dev`, a manual run with the choice
+of a full review, and the keepalive for the schedule. Claude through an
+Anthropic organization.
+
 {{< example test-suggest.yml >}}
 
-Claude is called without a stored API key; the three `anthropic-*` secrets
-come from the [Claude setup](claude-setup.qmd).
+## Minimal
+
+Pull requests only.
+
+{{< example test-suggest-minimal.yml .github/workflows/test-suggest.yml >}}
+
+## Subscription
+
+On your Claude subscription instead of an Anthropic organization, for a
+repository you run on your own.
+
+{{< example test-suggest-subscription.yml .github/workflows/test-suggest.yml >}}
+
+:::
+
+- **Claude:** either the three `anthropic-*` secrets or
+  `claude-code-oauth-token`, see [Claude access](claude-setup.qmd).
+- **Optional:** the `push` trigger, the schedule with its `keepalive`
+  job, `workflow_dispatch`, and every input. For a DataSHIELD
+  package set `datashield-type`, see [DataSHIELD packages](test-suggest-datashield.qmd).
+- **Recommended:** the two `app-*` secrets ([GitHub App](github-tokens.qmd)),
+  so your checks run on the bot's pull requests.
+- **Goes with it:** [choosing suggestions](suggestion-choices.qmd) for
+  the checkboxes, and
+  [cleanup suggestion branch](cleanup-suggestion-branch.qmd).
 
 ## Inputs
 

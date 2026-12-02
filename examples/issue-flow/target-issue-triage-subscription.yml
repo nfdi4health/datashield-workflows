@@ -1,0 +1,29 @@
+# In the package repository (default branch). Triage on your Claude
+# subscription: this caller only decides and waits, then hands the issue to
+# the runner repository, where issue-triage-runner.yml calls Claude.
+name: Issue Triage
+
+on:
+  issues:
+    types: [opened, edited, labeled]
+  issue_comment:
+    types: [created]
+
+jobs:
+  triage:
+    if: >-
+      ${{ !github.event.issue.pull_request &&
+      (github.event.action != 'labeled' || github.event.label.name == 'bot-triage') }}
+    permissions:
+      issues: write
+      id-token: write   # the workflow declares it; unused when every issue goes to the runner
+    uses: nfdi4health/datashield-workflows/.github/workflows/issue-triage.yml@v1
+    with:
+      allowed-logins: your-login
+      runner-repository: your-login/your-agent-runner
+      runner-mode: all             # or request: only the bot-triage label goes to the runner
+      # triage-bots: your-app[bot]
+    secrets:
+      # The App starts the runner; it posts the triage from there.
+      app-client-id: ${{ secrets.APP_CLIENT_ID }}
+      app-private-key: ${{ secrets.APP_PRIVATE_KEY }}

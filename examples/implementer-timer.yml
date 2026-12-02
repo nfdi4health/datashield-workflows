@@ -9,7 +9,7 @@ on:
 jobs:
   wait:
     permissions: {}
-    uses: nfdi4health/datashield-workflows/.github/workflows/implementer-timer.yml@main
+    uses: nfdi4health/datashield-workflows/.github/workflows/implementer-timer.yml@v1
     with:
       runner-repository: your-login/your-agent-runner
     secrets:

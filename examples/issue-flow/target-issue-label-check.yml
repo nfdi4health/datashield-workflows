@@ -1,0 +1,21 @@
+# In the package repository (default branch). Guards the approval label
+# and, when an approval stays, starts the implementer in the runner.
+name: Issue Label Check
+
+on:
+  issues:
+    types: [labeled, edited]
+
+jobs:
+  check-label:
+    permissions:
+      issues: write
+    uses: nfdi4health/datashield-workflows/.github/workflows/issue-label-check.yml@v1
+    with:
+      label: bot-proceed
+      other-labels: bot-triage     # only allowed-logins may ask for a triage
+      allowed-logins: your-login   # exact GitHub logins, separated by commas or spaces
+      runner-repository: your-login/your-agent-runner
+    secrets:
+      app-client-id: ${{ secrets.APP_CLIENT_ID }}
+      app-private-key: ${{ secrets.APP_PRIVATE_KEY }}

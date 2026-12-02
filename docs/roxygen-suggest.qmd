@@ -8,7 +8,7 @@ whose file changed since the last review (see
 [what gets reviewed](suggestions.qmd#what-gets-reviewed)), or of every
 function in a [full review](suggestions.qmd#full-review), for
 completeness and accuracy against its code. It proposes an improved block
-as a [suggestion PR](suggestions.qmd).
+as a [bot PR](suggestions.qmd).
 
 ## What it changes
 
@@ -33,12 +33,21 @@ as a [suggestion PR](suggestions.qmd).
 
 If a block is already adequate, nothing is proposed.
 
+**The man pages come along.** If your package keeps roxygen-made man
+pages (a `man/` folder and `RoxygenNote` in `DESCRIPTION`), the
+bot PR also contains the regenerated `.Rd` files of the functions
+it changed, so `man/` matches the new blocks after the merge and R CMD
+check finds no mismatch. Only those pages are touched: every other page
+and `RoxygenNote` stay as they are, even if the workflow's roxygen2 is a
+newer version than yours. When you tick or untick a
+[checkbox](suggestion-choices.qmd), the page follows.
+
 ## The report
 
-The link comment on your PR and the suggestion PR's description start with
+The link comment on your PR and the bot PR's description start with
 a one-line summary, e.g. "8 changes applied · 3 not applied · 1 possible
 bug". The description is
-[one report](suggestions.qmd#one-suggestion-pr-per-branch), rebuilt on
+[one report](suggestions.qmd#one-bot-pr-per-branch), rebuilt on
 every run, with collapsible sections:
 
 - **Applied changes**, grouped per file, each with its reason, a short
@@ -48,7 +57,7 @@ every run, with collapsible sections:
 - **Possible bugs in the code** that Claude noticed while checking the
   documentation against the code. Nothing in the code is changed.
 
-Each finding names the commit it came from. With a suggestion PR open, a
+Each finding names the commit it came from. With a bot PR open, a
 later run reviews the documentation **the PR proposes** (unless you
 edited it since), so the same fixes aren't suggested again; Claude also
 judges the earlier findings, and those that no longer hold are crossed
@@ -62,7 +71,7 @@ looked for). A possible bug at high confidence also gets **its own
 issue**, one per file, with or without a pull request, as the test bot's
 do; the report links it. Set the lowest confidence that opens an issue
 with the input `bug-issue-min-confidence` (`high`, `medium`, `low` or
-`none`). The rest stay in the report; without a suggestion PR, they are
+`none`). The rest stay in the report; without a bot PR, they are
 posted as a comment on your PR, or, without a PR, collected in one issue
 per month ("Roxygen sweep: possible bugs in the code (YYYY-MM)"). That's
 why the caller grants `issues: write`; see [where reports go](suggestions.qmd#where-reports-go).
@@ -94,10 +103,41 @@ With `datashield-type` set, Claude gets role-specific guidance
 
 ## Example
 
+::: {.panel-tabset}
+
+## Full
+
+Pull requests, a monthly review of `dev`, a manual run with the choice
+of a full review, and the keepalive for the schedule. Claude through an
+Anthropic organization.
+
 {{< example roxygen-suggest.yml >}}
 
-Claude is called without a stored API key; the three `anthropic-*` secrets
-come from the [Claude setup](claude-setup.qmd).
+## Minimal
+
+Pull requests only.
+
+{{< example roxygen-suggest-minimal.yml .github/workflows/roxygen-suggest.yml >}}
+
+## Subscription
+
+On your Claude subscription instead of an Anthropic organization, for a
+repository you run on your own.
+
+{{< example roxygen-suggest-subscription.yml .github/workflows/roxygen-suggest.yml >}}
+
+:::
+
+- **Claude:** either the three `anthropic-*` secrets or
+  `claude-code-oauth-token`, see [Claude access](claude-setup.qmd).
+- **Optional:** the `push` trigger, the schedule with its `keepalive`
+  job, `workflow_dispatch`, and every input. For a DataSHIELD
+  package set `datashield-type`.
+- **Recommended:** the two `app-*` secrets ([GitHub App](github-tokens.qmd)),
+  so your checks run on the bot's pull requests.
+- **Goes with it:** [choosing suggestions](suggestion-choices.qmd) for
+  the checkboxes, and
+  [cleanup suggestion branch](cleanup-suggestion-branch.qmd).
 
 ## Inputs
 

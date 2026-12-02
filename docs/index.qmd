@@ -1,68 +1,81 @@
 ---
 title: "datashield-workflows"
-subtitle: "Reusable GitHub Actions workflows for R packages and DataSHIELD analysis projects"
+subtitle: "Reusable GitHub Actions workflows for DataSHIELD packages and DataSHIELD analysis projects"
 ---
 
-This repository holds **reusable workflows** (`on: workflow_call`) for R
-package repositories: checks, releases, and bot suggestions for
-documentation, tests and contributor credits. For DataSHIELD **analysis
-projects**, a workflow drafts tested starter scripts from an analysis
-plan. Each repository only needs thin *caller* files that point here, so
-CI logic is written once instead of being copied into every repository.
-
-A caller is a normal workflow file in your repository whose job `uses:` a
-workflow from here:
+Ready-made GitHub workflows for people who work with
+[DataSHIELD](https://datashield.org): maintainers of client and server
+packages, and analysts with an analysis project. You add a short *caller
+file* to your repository; the logic lives here and is shared by everyone
+who uses it.
 
 ```yaml
 jobs:
-  check:
-    uses: nfdi4health/datashield-workflows/.github/workflows/r-cmd-check.yml@main
+  suggest-docs:
+    uses: nfdi4health/datashield-workflows/.github/workflows/roxygen-suggest.yml@v1
 ```
 
-::: {.callout-note}
-## Work in progress
-The examples reference `@main`, which gets every change first. Version 1
-is being prepared as the first release to pin to (`@v1`); see
-[what changes for callers](roadmap.qmd#recent-changes). Feedback on what
-you need is very welcome, see [Roadmap and open questions](roadmap.qmd).
+## Where do you start?
+
+::: {.grid}
+
+::: {.g-col-12 .g-col-md-6}
+### I maintain a DataSHIELD package
+
+Client, server or helper package (or any R package).
+
+- Checks on every pull request
+- Bots that propose **documentation**, **tests** (run against DSLite)
+  and **author credits** as pull requests
+- Releases from `dev` to `main`, up to CRAN
+- Issue triage, and an agent that turns an approved issue into a pull
+  request
+
+**[For package developers →](developers.qmd)**
 :::
 
-## Workflows
+::: {.g-col-12 .g-col-md-6}
+### I run a DataSHIELD analysis
 
-| Group | Workflow | What it does |
-|---|---|---|
-| Pull request checks | [R CMD check](r-cmd-check.qmd) | `R CMD check` on an OS × R version matrix, optional Codecov upload |
-| | [Commitlint](commitlint.qmd) | Checks that commit messages follow Conventional Commits |
-| | [Require head branch](require-head-branch.qmd) | Only lets PRs into a branch (e.g. `main`) come from one branch (e.g. `dev`) |
-| Release | [Release chain](release.qmd) | How the release workflows below fit together |
-| | [Package release](package-release.qmd) | Versions, tags and drafts a GitHub release with semantic-release |
-| | [Merge pull request](merge-pull-request.qmd) | Merges a PR from a workflow |
-| | [Create issue](create-issue.qmd) | Opens an issue when a check fails |
-| | [Trigger release publish](trigger-release-publish.qmd) | Starts the release as a separate run |
-| Bot suggestions | [How suggestions work](suggestions.qmd) | Shared mechanics: suggestion PRs, scheduled runs and full reviews, settings |
-| | [Choosing suggestions](suggestion-choices.qmd) | Keep or decline single suggestions of a bot PR by checkbox |
-| | [Author suggestions](authors-suggest.qmd) | Credits the contributors of a pull request in `DESCRIPTION` |
-| | [Roxygen suggestions](roxygen-suggest.qmd) | Claude reviews and rewrites roxygen2 documentation |
-| | [Test suggestions](test-suggest.qmd) | Claude reviews and writes testthat tests; only passing ones are proposed |
-| | [Claude setup](claude-setup.qmd) | Keyless Claude API access for the two workflows above and the analysis scripts |
-| | [Cleanup suggestion branch](cleanup-suggestion-branch.qmd) | Deletes bot branches once their PR is closed |
-| | [Under the hood](suggestions-internals.qmd) | How the roxygen and test suggestions work, step by step |
-| Analysis projects | [DataSHIELD analysis scripts](datashield-analysis-suggest.qmd) | Drafts starter scripts from your analysis plan, tested on mock data in DSLite |
-| DataSHIELD naming (draft) | [Naming check and apply](ds-naming.qmd) | Checks packages against shared [naming rules](ds-naming-rules.qmd) and renames what people approve |
-| Issue flow | [Issue label check](issue-label-check.qmd) | Removes the approval label if the wrong person set it or the issue changed afterwards |
-| | [Issue triage](issue-triage.qmd) | A first look at new issues: one category, a short reason and a label |
-| Workflow upkeep | [Workflow keepalive](workflow-keepalive.qmd) | Keeps scheduled workflows from being disabled after 60 days of inactivity |
-| | [Workflow graphs](workflow-graphs.qmd) | Writes an overview of your workflows — table and diagrams — into `.github/workflow-graphs/README.md` |
+A project made with dsAnalysis' `initProject()`.
 
-## Where to start
+- Write an analysis plan: studies, packages, steps
+- A bot drafts a **starter script per step**, with real DataSHIELD calls
+- Every script is **tested on mock data** in DSLite before you see it
+- Your data and credentials are never involved
 
-1. [Getting started](getting-started.qmd) — branch model, secrets and the
-   GitHub App most workflows rely on.
-2. [How it fits together](overview.qmd) — diagrams of what runs when.
-3. [Branch protection](branch-protection.qmd) — the rules the workflows
-   are designed around.
-4. Copy the example caller of each workflow you want into
-   `.github/workflows/` of your repository.
+**[For analysts →](analysts.qmd)**
+:::
 
-Open questions and planned work are listed under
-[Roadmap and open questions](roadmap.qmd).
+:::
+
+Both paths share a few basics, explained once under
+[Start here](getting-started.qmd): how reusable workflows work, the
+GitHub App, and Claude access.
+
+## All workflows
+
+| For | Workflow | What it does | Claude |
+|---|---|---|---|
+| Package developers | [Roxygen suggestions](roxygen-suggest.qmd) | Reviews and rewrites roxygen2 documentation | ✓ |
+| | [Test suggestions](test-suggest.qmd) | Writes and reviews `testthat` tests; only passing ones are proposed | ✓ |
+| | [Author suggestions](authors-suggest.qmd) | Credits a pull request's contributors in `DESCRIPTION` | |
+| | [Choosing suggestions](suggestion-choices.qmd) | Keep or decline single suggestions by checkbox | |
+| | [Release chain](release.qmd), [package release](package-release.qmd) | From a `dev` → `main` pull request to a version, tag, `NEWS.md` and GitHub release | |
+| | [Release issues](release-issues.qmd) | Issues close with the release that ships their fix | |
+| | [CRAN](cran.qmd) | Waiting time between submissions, and the submission | |
+| | [Issue triage](issue-triage.qmd) | A first look at new issues: category, summary, spec | ✓ |
+| | [Issue label check](issue-label-check.qmd) | Guards the label that approves an issue for a bot | |
+| | [Implementer](implementer.qmd) | Turns an approved issue into a pull request | ✓ |
+| Analysts | [Analysis scripts](datashield-analysis-suggest.qmd) | Drafts tested starter scripts from your analysis plan | ✓ |
+| Anyone | [Building blocks](building-blocks.qmd) | R CMD check, commitlint, require head branch, merge pull request, create issue, trigger release publish, cleanup, keepalive, workflow graphs | |
+
+Everything a bot proposes arrives as a pull request you review. Bots
+never merge and never close issues.
+
+## Versions
+
+The examples reference `@v1`: the latest release of version 1, without
+breaking changes. See [versions](how-it-works.qmd#versions) and the
+[release notes](roadmap.qmd#recent-changes). What is still open, and
+where feedback helps: [roadmap](roadmap.qmd).

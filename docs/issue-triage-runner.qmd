@@ -29,7 +29,7 @@ subscription, and leave the rest on the API.
 3. The runner checks the issue again (open, not approved, not triaged in the
    meantime; a request: set by a login in `allowed-logins`), applies the
    daily limit, triages through Claude Code and posts the comment as your App.
-   The runs wait in the same queue as the implementer, so a triage can wait
+   The runs wait in the one subscription queue, with the implementer's, so a triage can wait
    behind a long run.
 
 `runner-mode` says which issues go:
@@ -60,6 +60,9 @@ automatically, so a lasting problem doesn't use your subscription every day:
 the run's warning names it, and `bot-triage` asks again once it is fixed.
 
 ## Setting it up
+
+The complete setup with all files is "Way B" on the
+[issue flow](issue-flow.qmd#setup) page.
 
 You need the implementer's setup, or the same parts:
 

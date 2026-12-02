@@ -23,7 +23,7 @@ Add this job to **each workflow that has a `schedule`** trigger:
     if: github.event_name == 'schedule'
     permissions:
       actions: write
-    uses: nfdi4health/datashield-workflows/.github/workflows/workflow-keepalive.yml@main
+    uses: nfdi4health/datashield-workflows/.github/workflows/workflow-keepalive.yml@v1
 ```
 
 The example callers of the [roxygen](roxygen-suggest.qmd) and

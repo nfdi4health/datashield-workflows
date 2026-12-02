@@ -33,7 +33,7 @@ It is normally started by the [release chain](release.qmd), not directly.
 
 If your repository has a `.releaserc.json` in its root, it is used as is.
 Otherwise the shared configuration of this repository is used, from the
-same version of the workflows you call (`@main`, a tag, …).
+same version of the workflows you call (`@v1`, an exact tag, …).
 
 The shared configuration reads commits with the `conventionalcommits`
 preset, so a `!` after the type (`feat!:`) makes a major release as well
@@ -64,6 +64,17 @@ the run shows a warning that nothing was released. Useful for testing the
 chain on a real repository. Set `dry-run: false` in the caller for real
 releases.
 
+## Release branch {#release-branch}
+
+`release-branch` (default `main`) is the branch releases are made from:
+the workflow checks it out and, with the shared configuration, tells
+semantic-release to release from it. Set it if your release branch has
+another name, e.g. `release-branch: master`, and name the same branch
+under `branches:` in your [release trigger](release.qmd#release-trigger).
+A `.releaserc.json` of your own names its branches itself; the input then
+only sets what is checked out. All the places a branch is named are
+listed under [branch model](branch-protection.qmd#branch-names).
+
 ## Draft or direct, comments
 
 Two inputs change the shared configuration's GitHub step (a
@@ -90,7 +101,7 @@ notice):
 
 ::: {.callout-important}
 On a protected `main`, the version commit and tag need the
-[GitHub App](getting-started.qmd#github-app) as a bypass actor — see
+[GitHub App](github-tokens.qmd#github-app) as a bypass actor — see
 [Branch protection](branch-protection.qmd).
 :::
 

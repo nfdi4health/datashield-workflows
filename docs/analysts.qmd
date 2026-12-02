@@ -1,0 +1,140 @@
+---
+title: "For analysts"
+description: "The path for DataSHIELD analysis projects made with dsAnalysis: from initProject() to tested starter scripts in a pull request."
+---
+
+You analyse data on DataSHIELD servers, in an **analysis project** made
+with [dsAnalysis](https://github.com/nfdi4health/dsAnalysis)'
+`initProject()`. One workflow here is for you: it drafts starter scripts
+from an analysis plan you write, tests them on mock data, and proposes
+them as a pull request.
+
+You don't need to know GitHub Actions. `initProject()` already puts the
+caller file into your project; what is left is one secret and one
+setting.
+
+::: {.callout-important}
+## What the bot sees, and what it doesn't
+The workflow never connects to your servers and never needs their
+credentials. It reads your **plan** and your **variable list** (names,
+labels, categories, ranges), sends those to Claude, and tests the scripts
+on mock data in DSLite, an in-process DataSHIELD server. Your data, your
+`.Renviron` and your login script are never sent.
+:::
+
+## From a new project to the first scripts
+
+```{mermaid}
+flowchart LR
+  init["initProject()"] --> vars["initVariables()<br/>initPlanPackages()"]
+  vars --> plan["Write the steps<br/>of your plan"]
+  plan --> push(["Push to GitHub"])
+  push --> bot["The bot drafts and<br/>tests a script per step"]
+  bot --> pr["Pull request:<br/>read, adapt, merge"]
+```
+
+1. **Create the project** in R:
+
+   ```r
+   # install.packages("remotes")
+   remotes::install_github("nfdi4health/dsAnalysis")
+   dsAnalysis::initProject(path = "~/projects", name = "my-analysis")
+   ```
+
+   It contains the login script, a DSLite test setup, the plan
+   `config/analysis-plan.yml` and two caller files in
+   `.github/workflows/`: `datashield-analysis-suggest.yml` (the bot) and
+   `cleanup-suggestion-branch.yml` (removes the bot's branch once its
+   pull request is merged or closed).
+2. **Fill in `.Renviron`** with your servers' URLs and credentials and
+   log in (`R/01_DS_Login.R`). `.Renviron` is never committed.
+3. **Let dsAnalysis describe your servers:**
+
+   ```r
+   dsAnalysis::initVariables(datasources = conns)      # writes config/variables.yml
+   dsAnalysis::initPlanPackages(datasources = conns)   # writes studies and packages into the plan
+   ```
+
+   Only names, types, categories, quantile ranges and package versions
+   are asked for, never data. Without server access yet, write both by
+   hand: [the plan and the variables](analysis-plan.qmd).
+4. **Write the steps of your analysis** into the plan, the way you would
+   explain them to a colleague: data management, descriptives, models.
+5. **Put the project on GitHub** (a private repository is fine) and set
+   it up once, see [below](#setup).
+6. **Push.** Each push that changes the plan or the variables starts the
+   workflow. After some minutes a pull request appears with a script per
+   step and a report.
+7. **Read the pull request.** It says which steps passed their test run,
+   which lines couldn't be tested in DSLite, and which steps would need
+   a DataSHIELD package your servers don't have: tick the package's box
+   to get those steps drafted anyway, tested in DSLite and marked "Needs
+   on the servers". The new run starts two minutes after your last tick.
+8. **Merge, then run for real.** Try the scripts in testing mode
+   (`R_CONFIG_ACTIVE = 'testing'` in `.Renviron`, restart R), adapt
+   them, then switch back (`'production'`, restart R) and run them on the
+   servers. `Sys.getenv("R_CONFIG_ACTIVE")` shows which one is active.
+
+The scripts are a starting point. They run, but that doesn't make the
+analysis right: it stays yours.
+
+## Setting it up once {#setup}
+
+Two things in the project's GitHub repository.
+
+**1. Claude access.** One of:
+
+::: {.panel-tabset}
+
+## Your Claude subscription
+
+The simplest way for a project that is yours alone.
+
+1. Install [Claude Code](https://code.claude.com) and run
+   `claude setup-token` in a terminal.
+2. Save the token as the repository secret `CLAUDE_CODE_OAUTH_TOKEN`
+   (Settings → Secrets and variables → Actions).
+
+The caller file from `initProject()` already uses it. Every push to the
+plan uses your subscription, so keep this to repositories only you push
+to.
+
+## An Anthropic organization
+
+For a project several people push to, or if your institution pays.
+
+1. Someone with access to the organization creates a service account and
+   a federation rule for your repository and
+   `datashield-analysis-suggest.yml`, see
+   [Claude access](claude-setup.qmd#setting-up-a-repository).
+2. Save the three IDs as the secrets `ANTHROPIC_ORG_ID`,
+   `ANTHROPIC_SVAC_ID` and `ANTHROPIC_FDRL_ANALYSIS`.
+3. In the caller file, use the three `anthropic-*` lines instead of the
+   token line, as in the *Organization* example of the
+   [analysis scripts](datashield-analysis-suggest.qmd#example) page.
+
+:::
+
+**2. Let the bot open pull requests.** One of:
+
+- the repository setting **"Allow GitHub Actions to create and approve
+  pull requests"** (Settings → Actions → General). Enough for most
+  analysis projects;
+- or a [GitHub App](github-tokens.qmd), if your project has checks of its
+  own that should run on the bot's pull requests.
+
+That's all. Nothing else from the developers' part of this site applies
+to an analysis project: no branch model, no release.
+
+## Pages for analysts
+
+- [Analysis scripts](datashield-analysis-suggest.qmd): what the workflow
+  does and what you get
+- [The plan and the variables](analysis-plan.qmd): every field, the
+  studies' packages, planned packages
+- [Checks and settings](datashield-analysis-details.qmd): how the scripts
+  are checked and tested, what the bot touches in your project, the
+  settings files
+
+Helpful background: [how reusable workflows work](how-it-works.qmd) and
+[Claude access](claude-setup.qmd).

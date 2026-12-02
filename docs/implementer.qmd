@@ -3,7 +3,7 @@ title: "Implementer"
 description: "Turns an approved issue into a pull request: Claude Code writes the change, checks and reviewers look at it, you decide."
 ---
 
-The implementer is the last step of the issue flow:
+The implementer is the last step of the [issue flow](issue-flow.qmd):
 [triage](issue-triage.qmd) writes a spec of a bug or an idea, you approve
 it with the label `bot-proceed`, the [label check](issue-label-check.qmd)
 makes sure only you can, and the implementer turns the spec into a pull
@@ -64,11 +64,15 @@ comment: a new triage updates the spec, then approve again.
 
 **One after another:** a run works on one issue. At its end it starts the
 next run if another approved issue is waiting; an empty list ends the
-chain. The runner's `concurrency` group lets one run work at a time. If
-other workflows use the same subscription and share that group, give
-each of them `queue: max` (see the example): GitHub otherwise keeps a
-single waiting run per group and cancels it for the next start, without a
-notice.
+chain.
+
+**One subscription queue:** every workflow of the runner that uses the
+subscription (the implementer, the [triage](issue-triage-runner.qmd),
+the [sandbox probe](#sandbox-probe)) is in the same `concurrency` group,
+`claude-subscription`, each with `queue: max`, as in the examples. So one
+run uses the subscription at a time, and waiting runs are kept in the
+order they arrived. Without `queue: max` GitHub keeps a single waiting
+run per group and cancels it for the next start, without a notice.
 
 **Subscription limits:** at a 5-hour limit the issue keeps its approval and
 its place; a timer in the target repository (`implementer-timer.yml`)
@@ -80,6 +84,10 @@ The implementer's commits bring their own tests and documentation, so the
 push to its branch afterwards are reviewed like any others.
 
 ## Setting it up
+
+The [issue flow](issue-flow.qmd#setup) page has the complete setup, with
+every file, secret and App permission, also for a package repository
+that is its own runner. In short:
 
 1. **A private runner repository** (e.g. `your-login/agent-runner`) with
    the caller below and the log caller, and the secrets
@@ -109,6 +117,25 @@ The runner's log (events per issue, a daily status table on a branch of
 the runner):
 
 {{< example implementer-log.yml >}}
+
+## Sandbox probe {#sandbox-probe}
+
+The writer's agent runs in Claude Code's sandbox: its commands reach only
+the listed hosts, and it sees no token. `sandbox-probe.yml` checks that
+this still holds, the way a normal run can't: an agent with the
+implementer's action and settings runs one fixed script inside the
+sandbox, and a second step judges what it found.
+
+- an unlisted host is blocked, an allowed one is reachable;
+- no token variable, token-shaped value, stored git credential or
+  credential helper is visible in the agent's shell;
+- R runs.
+
+Add the caller to the runner repository. It runs weekly and by hand, as
+one short call on the subscription. A failed run means: look at the
+sandbox before the next approval, e.g. after an update of the action.
+
+{{< example sandbox-probe.yml >}}
 
 ## Inputs
 

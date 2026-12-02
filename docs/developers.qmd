@@ -1,0 +1,189 @@
+---
+title: "For package developers"
+description: "The path for maintainers of DataSHIELD client and server packages: which workflows to add in which order, and complete sets of caller files."
+---
+
+You maintain a DataSHIELD **client** or **server** package (or an
+analyst-side helper package), on GitHub. This page is your path through
+the site: what the workflows do for such a package, the order to add
+them in, and which caller files make a complete setup.
+
+New to reusable workflows? Read
+[how reusable workflows work](how-it-works.qmd) first.
+
+## What they do for a DataSHIELD package
+
+| When | What happens | DataSHIELD specifics |
+|---|---|---|
+| A pull request into `dev` | R CMD check, commit message check | – |
+| | **Roxygen suggestions:** Claude checks each changed function's documentation against its code and proposes a better block | Guidance per package type (client, server, utility), e.g. what a client function returns locally and what is computed on the servers; a ready-made login to the Opal demo server for client examples |
+| | **Test suggestions:** Claude writes `testthat` tests, runs them, and proposes only those that pass | Client functions are tested the way your tests already connect, or else against DSLite with the server package installed; test files may follow the `test-<category>-<function>.R` scheme of the DataSHIELD base packages |
+| | **Author suggestions:** contributors of the pull request are credited in `DESCRIPTION` | – |
+| A pull request `dev` → `main` | Check, automatic merge, release: version, tag, `NEWS.md`, GitHub release; optionally the CRAN submission | – |
+| A new issue | **Triage:** a category, a summary and, for a bug or idea, a short spec | An idea's spec gets a disclosure section; for a client package it says whether the change belongs to the client or the server package |
+| An issue you approve | **Implementer:** Claude Code turns the spec into a pull request | The server package is checked out next to the client; a disclosure reviewer reads every change |
+
+Everything a bot proposes is a pull request you review. Bots never merge
+and never close issues.
+
+Set the input `datashield-type` (`client`, `server` or `utility`) in the
+roxygen and test callers; the default `none` treats the package as a
+plain R package. The workflows work for any R package, the DataSHIELD
+parts are what they add on top.
+
+## The path
+
+Add the workflows in this order. Each step works on its own, so you can
+stop after any of them.
+
+### 1. Checks
+
+Needs nothing but the caller files.
+
+- [R CMD check](r-cmd-check.qmd) on pull requests
+- [Commitlint](commitlint.qmd), if you plan to use the release: its
+  versions come from the commit messages
+
+### 2. Bot suggestions on pull requests
+
+Needs the [GitHub App](github-tokens.qmd) (recommended) and, for roxygen
+and tests, [Claude access](claude-setup.qmd).
+
+- [Author suggestions](authors-suggest.qmd): no Claude, a good first bot
+- [Roxygen suggestions](roxygen-suggest.qmd)
+- [Test suggestions](test-suggest.qmd), with
+  [DSLite for DataSHIELD packages](test-suggest-datashield.qmd)
+- [Choosing suggestions](suggestion-choices.qmd): makes the checkboxes in
+  the bots' pull requests work. Add it with the first of the two above.
+- [Cleanup suggestion branch](cleanup-suggestion-branch.qmd): deletes the
+  bots' branches afterwards
+
+How they share one mechanism is on
+[how suggestions work](suggestions.qmd). Start a
+[full review](suggestions.qmd#full-review) by hand once, to get
+suggestions for the whole package and not only for what changes from now
+on.
+
+### 3. Releases
+
+Needs the [branch model](branch-protection.qmd) (`dev` and `main`) and
+the GitHub App as bypass actor on a protected `main`.
+
+- [The release chain](release.qmd): two caller files, built from
+  [R CMD check](r-cmd-check.qmd), [merge pull request](merge-pull-request.qmd),
+  [create issue](create-issue.qmd), [trigger release publish](trigger-release-publish.qmd)
+  and [package release](package-release.qmd)
+- [Require head branch](require-head-branch.qmd): only `dev` into `main`
+- Optional: [release issues](release-issues.qmd) (issues close with the
+  release that ships their fix) and [CRAN](cran.qmd) (waiting time and
+  submission)
+
+The release is a **dry run** until you set `dry-run: false`.
+
+### 4. The issue flow
+
+Needs Claude access; the implementer needs a Claude subscription and a
+second, private repository.
+
+- [The issue flow](issue-flow.qmd): the overview, with complete setups
+- [Issue triage](issue-triage.qmd), [label check](issue-label-check.qmd),
+  [implementer](implementer.qmd)
+
+### Upkeep
+
+- [Workflow keepalive](workflow-keepalive.qmd): a job in each scheduled
+  caller, so GitHub doesn't switch the schedule off after 60 quiet days
+- [Workflow graphs](workflow-graphs.qmd): a generated overview of your
+  workflows, for the next person
+
+What runs at which moment, as diagrams: [what runs when](overview.qmd).
+
+## Complete setups {#setups}
+
+The files of `.github/workflows/` for three sizes of setup. Each links to
+the page with the file to copy.
+
+::: {.panel-tabset}
+
+## Minimal
+
+Checks and the bots on pull requests. No schedule, no release.
+
+| File | From | Needs |
+|---|---|---|
+| `r-cmd-check.yml` | [R CMD check](r-cmd-check.qmd) | – |
+| `authors-suggest.yml` | [Author suggestions](authors-suggest.qmd) | GitHub App (recommended) |
+| `roxygen-suggest.yml` | [Roxygen suggestions](roxygen-suggest.qmd#example), tab *Minimal* | App, Claude access |
+| `test-suggest.yml` | [Test suggestions](test-suggest.qmd#example), tab *Minimal* | App, Claude access |
+| `suggestion-choices.yml` | [Choosing suggestions](suggestion-choices.qmd) | App |
+| `cleanup-suggestion-branch.yml` | [Cleanup](cleanup-suggestion-branch.qmd) | – |
+
+Secrets: `APP_CLIENT_ID`, `APP_PRIVATE_KEY`, and either
+`ANTHROPIC_ORG_ID`, `ANTHROPIC_SVAC_ID`, `ANTHROPIC_FDRL_ROXYGEN`,
+`ANTHROPIC_FDRL_TESTS` or, on your subscription,
+`CLAUDE_CODE_OAUTH_TOKEN`.
+
+## Recommended
+
+The minimal set, plus releases and scheduled reviews.
+
+| File | From | Needs |
+|---|---|---|
+| the six files of *Minimal* | with the *Full* tabs of roxygen and tests: schedule, manual full review, keepalive | as there |
+| `commitlint.yml` | [Commitlint](commitlint.qmd) | – |
+| `require-head-branch.yml` | [Require head branch](require-head-branch.qmd) | – |
+| `release-trigger.yml` | [Release chain](release.qmd#release-trigger) | – |
+| `release-publish.yml` | [Release chain](release.qmd#publish-release) | App, as bypass actor on `main` |
+| `release-issues.yml` | [Release issues](release-issues.qmd) | optional |
+
+Plus the [rulesets](branch-protection.qmd) for `dev` and `main`.
+
+## Full
+
+The recommended set, plus the issue flow and upkeep.
+
+| File | Where | From |
+|---|---|---|
+| the files of *Recommended* | package repository | as there |
+| `issue-triage.yml`, `issue-label-check.yml`, `implementer-timer.yml` | package repository | [Issue flow](issue-flow.qmd) |
+| `implement-issue.yml`, `implementer-log.yml`, optionally `issue-triage.yml` | private runner repository | [Issue flow](issue-flow.qmd) |
+| `workflow-graphs.yml` | package repository | [Workflow graphs](workflow-graphs.qmd) |
+
+Additional secrets: `ANTHROPIC_FDRL_TRIAGE` (triage on the API), and in
+the runner repository `CLAUDE_CODE_OAUTH_TOKEN`, `APP_CLIENT_ID`,
+`APP_PRIVATE_KEY`.
+
+:::
+
+## What goes together
+
+- **Roxygen or test suggestions → suggestion choices.** Without it the
+  checkboxes in their pull requests do nothing.
+- **Any bot → the GitHub App**, if `dev` requires status checks:
+  otherwise the checks never run on the bot's pull request.
+- **Any bot → cleanup suggestion branch**, or the bot branches pile up.
+- **A schedule → keepalive.**
+- **Release → commitlint and require head branch.** The version is
+  worked out from the commit types, and only `dev` should reach `main`.
+- **Release issues → the release chain.** Its `link` and `swap` steps are
+  jobs of the release trigger.
+- **Triage → label check**, as soon as you use the `bot-triage` or
+  `bot-proceed` labels: it makes sure only you can set them.
+- **Implementer → triage and label check.** It works from the triage's
+  spec and your approval.
+
+## Client and server packages
+
+Most DataSHIELD functions come in pairs: `ds.mean()` in the client
+package, `meanDS()` in the server package. Set up each repository on its
+own, with `datashield-type: client` or `server`. Where the pair matters:
+
+- **Tests of a client package** need the server package, installed in
+  DSLite: see [DataSHIELD packages](test-suggest-datashield.qmd).
+- **Triage of a client package** takes the input `server` (the server
+  package's `owner/name`) and then says which of the two a change
+  affects.
+- **The implementer** takes the server package per target (`server`), and
+  checks it out read-only for the writer and the disclosure reviewer.
+
+One GitHub App and one Anthropic organization serve both repositories.

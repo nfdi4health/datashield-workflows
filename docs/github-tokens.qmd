@@ -1,0 +1,109 @@
+---
+title: "GitHub tokens: App, PAT or GITHUB_TOKEN"
+description: "What each token can do, why bot pull requests need a GitHub App to trigger checks, and which permissions the App needs for which workflow."
+---
+
+Several workflows push commits, open pull requests or start other
+workflows. Which token they do it with decides what happens next. This
+page explains the three options once; the workflow pages only say which
+secrets to pass.
+
+## The three tokens
+
+| | `GITHUB_TOKEN` | GitHub App | Personal access token (PAT) |
+|---|---|---|---|
+| Where it comes from | GitHub creates it for every run | An App you create and install; the workflow makes a short-lived token from its client ID and private key | A person creates it in their settings |
+| Setup | none | once per account or organization | once per person, and again when it expires |
+| Acts as | `github-actions[bot]` | `<your-app>[bot]` | the person |
+| **Its pushes and pull requests start workflows** | **no** | yes | yes |
+| Can be a bypass actor in a ruleset | no | yes | only through its owner's role |
+| Reaches other repositories | no | those it is installed on | those its owner allows |
+| Lifetime | the run | one hour per token; the key stays valid | until it expires or its owner leaves |
+
+**The first row in bold is the reason for the App.** GitHub doesn't start
+workflows for events caused by `GITHUB_TOKEN`, so that a workflow can't
+trigger itself forever. For bot pull requests this means:
+
+- your required checks (R CMD check, commitlint) **never run** on a
+  bot pull request opened with `GITHUB_TOKEN`, so a ruleset that
+  requires them blocks the merge;
+- issues the bots open start no [triage](issue-triage.qmd);
+- the release can't push its version commit to a protected `main`,
+  because `GITHUB_TOKEN` can't be exempted from a ruleset.
+
+The workflows pick the best token they are given, in this order:
+**App → PAT (`commit-push-pat`) → `GITHUB_TOKEN`**.
+
+## What works without an App
+
+| Workflow | With `GITHUB_TOKEN` only |
+|---|---|
+| R CMD check, commitlint, require head branch, CRAN wait check | Works fully; they only read |
+| Merge pull request, create issue, trigger release publish, release issues | Works fully |
+| Workflow keepalive | Works fully |
+| Author, roxygen and test suggestions, analysis scripts | Pull requests are opened if you allow "GitHub Actions to create and approve pull requests" (Settings → Actions → General), but **no checks run on them** |
+| Suggestion choices | Works; no checks run on the updated branch |
+| Package release | Only if `main` is unprotected |
+| Issue triage on the API, issue label check | Works fully |
+| Implementer, triage in a runner repository | **Needs the App** (it works across two repositories) |
+
+For a first try on a repository without branch protection, `GITHUB_TOKEN`
+is enough. For regular use, set up the App.
+
+## Setting up the GitHub App {#github-app}
+
+One App serves all your repositories and all workflows here.
+
+1. **Create it:** in your organization's (or your personal) settings under
+   Developer settings → GitHub Apps → New GitHub App. A name, any homepage
+   URL, **no webhook**. Set the repository permissions from the table
+   below.
+2. **Generate a private key** on the App's page; a `.pem` file is
+   downloaded.
+3. **Install the App** on the repositories that use these workflows
+   (Install App → only select repositories).
+4. **Store two secrets**, as organization secrets if several repositories
+   share the App:
+   - `APP_CLIENT_ID`: the App's **Client ID** (on its settings page,
+     starting with `Iv`), not the numeric App ID;
+   - `APP_PRIVATE_KEY`: the whole content of the `.pem` file.
+5. **Add the App as a bypass actor** of your `main` ruleset if you use
+   the release, see [branch model and protection](branch-protection.qmd).
+
+The callers pass the two secrets as `app-client-id` and
+`app-private-key`. The workflows ask for a token with only the
+permissions the step needs, limited to the repository it works on.
+
+### Permissions the App needs {#app-permissions}
+
+Grant what the workflows you use need. **Metadata: Read-only** is added
+by GitHub automatically.
+
+| Repository permission | Level | Needed for |
+|---|---|---|
+| Contents | Read and write | Bot branches and pull requests (suggestions, analysis scripts), the release's version commit and tag, the implementer's branch |
+| Pull requests | Read and write | Opening and updating the bots' pull requests |
+| Issues | Read and write | Issues for possible bugs that should be [triaged](issue-triage.qmd); the implementer's and the runner triage's comments and labels; `release-comments: true` of the [package release](package-release.qmd) |
+| Actions | Read and write | Only on a **runner repository**: starting the [implementer](implementer.qmd) or the [triage there](issue-triage-runner.qmd) |
+
+A reasonable App for a package with bot suggestions and releases:
+Contents and Pull requests. Add Issues and Actions when you add the
+[issue flow](issue-flow.qmd).
+
+## Alternative: a personal access token {#pat}
+
+Instead of the App, the suggestion and release workflows accept a PAT as
+the secret `commit-push-pat` (fine-grained: **Contents** and **Pull
+requests**, *Read and write*, on the repository). Pull requests opened
+with it do start workflows.
+
+The App is still the better choice:
+
+- a PAT acts as its owner, so the bot's commits and pull requests appear
+  under that person's name, and they can't review "their own" pull
+  request where a review is required;
+- it stops working when it expires or its owner leaves;
+- on a protected `main` it only gets through if its owner has a role on
+  the ruleset's bypass list.
+
+The [implementer](implementer.qmd) always needs the App.
