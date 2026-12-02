@@ -652,11 +652,11 @@ Everything planned in [dev-notes/v1-planning.md](dev-notes/v1-planning.md)
 
 ### Built, not yet confirmed in real CI
 
-- Roxygen bot: regenerating `man/`; possible bugs as issues per file.
-  Test bot: dropped base-R mocks, "Hard to test", the run against the
-  installed package; deletion notes; "cache read" > 0 from the second
-  test function of a run.
-- A scheduled full review (`all` mode ran only when started by hand).
+- Test bot: dropped base-R mocks (Claude wrote none in the real test of
+  2026-12-02; the rest of the roxygen and test bots was confirmed then:
+  `man/`, bug issues per file and per function, "Hard to test", the run
+  against the installed package, deletion notes, cache reads, the
+  checkboxes and the outcome record, a full review on the subscription).
 - The release chain for real (`dry-run: false`): the version write
   (`desc_set_version()`, skipped in dry runs) and that GitHub closes the
   issues `release-issues.yml` links when the release PR is merged with
