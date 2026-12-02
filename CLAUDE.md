@@ -179,6 +179,10 @@ the live caller used to validate changes before wider rollout.
     project's own copy of either config is merged over the defaults key
     by key (`read_config_yaml()`), like every config file since v1 (before,
     the others replaced the whole file). Adjustments go there rather than into R.
+    Model and effort only from the inputs `model` / `effort` over the
+    `datashield-analysis` profile (`agent.model` / `agent.effort` removed
+    2026-12-02, user); no `max-tokens` input (the agent takes none; the
+    engine `calls` uses the profile's `max_tokens`).
     The variables come only from `config/variables.yml` (dsAnalysis's
     `initVariables()`, 2026-11-12, or written by hand; settings
     `paths.variables`, `read_variables_file()`); since 2026-12-01 (user,
@@ -565,8 +569,9 @@ Details per workflow: [dev-notes/roxygen-suggest.md](dev-notes/roxygen-suggest.m
   no `config` package, no `R_CONFIG_ACTIVE`). **Inputs per Claude call** (2026-11-09, user): model,
   max-tokens and effort, named after what the call does where a workflow
   has several (`review-*` / `classification-*` in tests, `triage-*` in
-  triage; plain `model` / `max-tokens` / `effort` in roxygen, analysis,
-  naming check). Passed as `CLAUDE_MODEL_<PROFILE>`,
+  triage; plain `model` / `max-tokens` / `effort` in roxygen and the
+  naming check; the analysis bot only `model` / `effort`, since 2026-12-02:
+  its agent takes no token limit, and the engine `calls` uses the profile's). Passed as `CLAUDE_MODEL_<PROFILE>`,
   `CLAUDE_MAX_TOKENS_<PROFILE>`, `CLAUDE_EFFORT_<PROFILE>` (profile in
   capitals, `_` for `-`); `claude_settings()` lets them replace the
   profile's, also where no caller checkout exists (triage), and stops on

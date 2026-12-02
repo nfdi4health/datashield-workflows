@@ -1035,14 +1035,16 @@ removes such things and cites the gate findings.
   helper's R session none (`CLAUDE_CODE_SUBPROCESS_ENV_SCRUB`,
   `credential_variables()` now also blanks the Claude Code variables).
 - Settings `agent.max_turns` (40), `agent.timeout_minutes` (20),
-  `agent.model` / `agent.effort` (empty: the profile's). Job timeout 180
+  model and effort from the `datashield-analysis` profile, replaced by the
+  workflow inputs (`agent.model` / `agent.effort` removed 2026-12-02, user:
+  one place; a project's old keys only get a note in the log). Job timeout 180
   minutes.
 - Flags checked against the installed CLI (it parses them; with the
   sandbox it refuses to start without bubblewrap, as intended). **Not yet
   run for real:** a real agent answer, the sandbox on a runner,
   `denyWrite` / `allowWrite` together, the WIF token with Claude Code, the
-  subscription's model choice (`claude-opus-5` from the profile; set
-  `agent.model` if the plan doesn't include it).
+  subscription's model choice (from the profile; set the workflow input
+  `model` if the plan doesn't include it).
 - Mock data: as decided, the agent sees it only through R in its try runs
   (no Read of `.rda` is useful; a Read deny would also block the helper,
   because Read denies are merged into the sandbox).
