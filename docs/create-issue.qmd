@@ -19,8 +19,8 @@ It is used as a job inside the release trigger:
     if: needs.check.result == 'failure'
     uses: nfdi4health/datashield-workflows/.github/workflows/create-issue.yml@v1
     with:
-      pr_author: ${{ github.event.pull_request.user.login }}
-      run_url: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      pr-author: ${{ github.event.pull_request.user.login }}
+      run-url: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 ```
 
 ## Inputs

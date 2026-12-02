@@ -270,7 +270,7 @@ the live caller used to validate changes before wider rollout.
     requests left out), and runs `R/triage_issue.R` through Claude Code
     (`TRIAGE_REPOSITORY`); the App posts. Triage authors are a list since
     then (gate `triage-authors`, `is_triage_comment()`, the implementer's
-    `triage-author`). Tests `tests/shell/test-triage-runner.sh`; docs
+    `triage-authors`). Tests `tests/shell/test-triage-runner.sh`; docs
     `issue-triage-runner.qmd`. **Ran for real 2026-12-02** in
     dsSupportClient (`request`, then `all`, the daily limit with
     `bot-triage-waiting`), with the rest of the issue flow:
@@ -300,7 +300,7 @@ the live caller used to validate changes before wider rollout.
     `labels.json`.
   - `issue-label-check.yml` — first step of the issue flow
     ([dev-notes/issue-agents.md](dev-notes/issue-agents.md)), no Claude:
-    on `issues: labeled` removes the approval label (input `label`,
+    on `issues: labeled` removes the approval label (input `approval-label`,
     default `bot-proceed`) set by anyone not in `allowed-logins` (exact
     logins, required since 2026-11-09, no default; access level plays no
     part); on
@@ -334,7 +334,7 @@ the live caller used to validate changes before wider rollout.
     from commit messages; labels `bot-completed` / `bot-failed` /
     `bot-needs-input`; `bot-triaged` is exchanged for `bot-completed` only
     then, when the run is done and the pull request open (input
-    `label-triaged`, user 2026-11-17: a failed run, a question or a limit
+    `triaged-label`, user 2026-11-17: a failed run, a question or a limit
     keeps it); at a subscription limit `bot-in-progress` goes,
     `bot-proceed` stays, and a `repository_dispatch` `implementer-timer`
     to the target starts `implementer-timer.yml` there, which waits until

@@ -2,11 +2,11 @@ name: Create issue on test failure
 on:
   workflow_call:
     inputs:
-      pr_author:
+      pr-author:
         description: 'GitHub login to assign the issue to'
         required: true
         type: string
-      run_url:
+      run-url:
         description: 'URL of the failed run, linked in the issue'
         required: true
         type: string
@@ -15,7 +15,7 @@ on:
         required: false
         type: string
         default: .github/pr-issue-template.md
-      extra_assignees:
+      extra-assignees:
         description: 'Comma-separated additional assignees'
         required: false
         type: string
@@ -37,8 +37,8 @@ jobs:
         # Inputs through the environment, never written into the script
         # itself (a crafted value could otherwise run as shell code).
         env:
-          PR_AUTHOR: ${{ inputs.pr_author }}
-          EXTRA_ASSIGNEES: ${{ inputs.extra_assignees }}
+          PR_AUTHOR: ${{ inputs.pr-author }}
+          EXTRA_ASSIGNEES: ${{ inputs.extra-assignees }}
         run: |
           combined="$PR_AUTHOR,$EXTRA_ASSIGNEES"
           deduped=$(echo "$combined" | tr ',' '\n' | sed '/^\s*$/d' | sed 's/^ *//;s/ *$//' | sort -u | paste -sd ',' -)
@@ -47,8 +47,8 @@ jobs:
       - uses: JasonEtco/create-an-issue@1b14a70e4d8dc185e5cc76d3bec9eab20257b2c5 # v2.9.2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PR_AUTHOR: ${{ inputs.pr_author }}
-          RUN_URL: ${{ inputs.run_url }}
+          PR_AUTHOR: ${{ inputs.pr-author }}
+          RUN_URL: ${{ inputs.run-url }}
         with:
           filename: .shared-workflows/${{ inputs.template }}
           assignees: ${{ steps.all_assignees.outputs.list }}

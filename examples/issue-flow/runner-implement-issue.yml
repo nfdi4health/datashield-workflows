@@ -33,7 +33,7 @@ jobs:
       allowed-logins: your-login
       # Who writes the triage comments: github-actions[bot] (triage on the
       # API), your App (triage in the runner), or both.
-      triage-author: 'github-actions[bot] your-app[bot]'
+      triage-authors: 'github-actions[bot] your-app[bot]'
       repository: ${{ inputs.repository }}
       issue: ${{ inputs.issue }}
     secrets:

@@ -26,7 +26,7 @@ jobs:
     if: github.head_ref == 'dev' && (github.event.action != 'labeled' || github.event.label.name == 'cran-hotfix')
     uses: nfdi4health/datashield-workflows/.github/workflows/r-cmd-check.yml@v1
     secrets:
-      CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+      codecov-token: ${{ secrets.CODECOV_TOKEN }}
 
   # For a package on CRAN (optional): no release before the waiting time
   # since the last CRAN submission is over. For an urgent fix, add the
@@ -54,7 +54,7 @@ jobs:
     if: needs.check.result == 'success' && needs.link-issues.result == 'success'
     uses: nfdi4health/datashield-workflows/.github/workflows/merge-pull-request.yml@v1
     with:
-      pr_number: ${{ github.event.pull_request.number }}
+      pr-number: ${{ github.event.pull_request.number }}
       # only the commit the checks ran on (not commits pushed since)
       head-sha: ${{ github.event.pull_request.head.sha }}
 
@@ -63,8 +63,8 @@ jobs:
     if: needs.check.result == 'failure'
     uses: nfdi4health/datashield-workflows/.github/workflows/create-issue.yml@v1
     with:
-      pr_author: ${{ github.event.pull_request.user.login }}
-      run_url: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      pr-author: ${{ github.event.pull_request.user.login }}
+      run-url: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
   trigger-release:
     needs: on-success
