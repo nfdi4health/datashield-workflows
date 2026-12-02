@@ -152,11 +152,11 @@ What to know:
 - **Usage** counts towards your subscription's limits (per five hours and
   per week). A run that hits a limit fails or waits.
 - **Who can use it:**
-  - *Roxygen and test suggestions:* only runs started by the logins in
-    the input `subscription-logins` (default: the repository owner).
-    Other people's runs are skipped with a notice.
-  - *Analysis scripts:* every run uses it, so keep it to projects only
-    you push to.
+  - *Roxygen, test and analysis suggestions:* only runs started by the
+    logins in the input `subscription-logins` (default: the repository
+    owner). Other people's runs are skipped with a notice. In an
+    organization's repository the owner is the organization, which no
+    person matches: list your login there, or nothing runs.
   - *Triage and implementer:* run in a private
     [runner repository](issue-flow.qmd), where only you can start
     anything.

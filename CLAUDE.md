@@ -171,7 +171,10 @@ the live caller used to validate changes before wider rollout.
     against the installed client functions. All scripts run in
     dsAnalysis's testing mode (DSLite + mock data from the plan), with one
     repair round. What passes is proposed via a `bot-suggest/analysis/*`
-    PR; scripts the analyst edited are never overwritten. Entry script
+    PR; scripts the analyst edited are never overwritten. On the subscription only runs
+    started by `subscription-logins` (default: the repository owner; in an
+    organization's repository nobody until logins are listed) draft
+    anything, as in the roxygen and test bots (user, 2026-12-02). Entry script
     `R/suggest_datashield_analysis.R`, functions in
     `R/functions/analysis/`, settings `config/analysis-suggest.yml`
     (paths, markers, limits, variable types, …), wording

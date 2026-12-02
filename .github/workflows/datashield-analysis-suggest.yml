@@ -43,9 +43,14 @@ on:
         required: false
         type: string
         default: ''
+      subscription-logins:
+        description: 'With claude-code-oauth-token: who may start a run that uses the subscription (exact logins, separated by commas or spaces). Empty: the repository owner; in an organization''s repository that is the organization''s name, which no person matches, so list the logins there. Runs started by anyone else are skipped, so nobody else''s push uses your subscription.'
+        required: false
+        type: string
+        default: ''
     secrets:
       claude-code-oauth-token:
-        description: 'Token of your Claude subscription (claude setup-token). Use this or the three Anthropic IDs below; with it, Claude Code drafts the scripts as an agent, on your subscription. Only for projects you run yourself.'
+        description: 'Token of your Claude subscription (claude setup-token). Use this or the three Anthropic IDs below; with it, Claude Code drafts the scripts as an agent, on your subscription. Only runs started by `subscription-logins` use it.'
         required: false
       anthropic-organization-id:
         description: 'Anthropic organization ID (WIF; instead of claude-code-oauth-token).'
@@ -137,6 +142,7 @@ jobs:
     timeout-minutes: 180
     env:
       USE_WIF: ${{ secrets.anthropic-organization-id != '' }}
+      USE_SUBSCRIPTION: ${{ secrets.claude-code-oauth-token != '' && secrets.anthropic-organization-id == '' }}
     permissions:
       id-token: write
       contents: write
@@ -191,6 +197,25 @@ jobs:
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
           npm install -g --no-fund --no-audit @anthropic-ai/claude-code@2.1.312
 
+      # A subscription is one person's: only runs they (or the listed
+      # logins) start use it, as in the roxygen and test bots
+      # (dev-notes/claude-subscription-auth.md).
+      - name: Subscription — who started this run
+        id: subscription
+        if: inputs.self-test-fixture == '' && env.USE_SUBSCRIPTION == 'true'
+        env:
+          LOGINS: ${{ inputs.subscription-logins || github.repository_owner }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          for login in $(tr ',' ' ' <<< "$LOGINS"); do
+            if [ "$login" = "$ACTOR" ]; then
+              echo "ok=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          done
+          echo "::notice::No scripts drafted: $ACTOR may not start runs on the subscription (subscription-logins)."
+          echo "ok=false" >> "$GITHUB_OUTPUT"
+
       - name: Get Anthropic access token
         id: anthropic_auth
         if: env.USE_WIF == 'true' && inputs.self-test-fixture == ''
@@ -201,9 +226,10 @@ jobs:
           federation-rule-id: ${{ secrets.anthropic-federation-rule-id }}
 
       - name: Draft and test the analysis scripts
+        if: steps.subscription.outputs.ok != 'false'
         env:
           ANTHROPIC_API_KEY: ${{ inputs.self-test-fixture != '' && 'self-test' || steps.anthropic_auth.outputs.access-token }}
-          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.claude-code-oauth-token }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ steps.subscription.outputs.ok == 'true' && secrets.claude-code-oauth-token || '' }}
           CLAUDE_RECORDED_ANSWERS: ${{ inputs.self-test-fixture != '' && format('.shared-workflows/tests/fixtures/claude-answers/{0}.json', inputs.self-test-fixture) || '' }}
           CLAUDE_MODEL_DATASHIELD_ANALYSIS: ${{ inputs.model }}
           CLAUDE_MAX_TOKENS_DATASHIELD_ANALYSIS: ${{ inputs.max-tokens }}
@@ -238,14 +264,14 @@ jobs:
 
       - name: Resolve push token
         id: push_token
-        if: inputs.self-test-fixture == ''
+        if: inputs.self-test-fixture == '' && steps.subscription.outputs.ok != 'false'
         uses: $/.github/actions/resolve-push-token
         with:
           client-id: ${{ secrets.app-client-id }}
           app-private-key: ${{ secrets.app-private-key }}
 
       - name: Propose the scripts
-        if: inputs.self-test-fixture == ''
+        if: inputs.self-test-fixture == '' && steps.subscription.outputs.ok != 'false'
         uses: $/.github/actions/commit-updated-files
         with:
           scan-mode: changed

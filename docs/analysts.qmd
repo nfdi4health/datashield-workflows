@@ -95,9 +95,11 @@ The simplest way for a project that is yours alone.
 2. Save the token as the repository secret `CLAUDE_CODE_OAUTH_TOKEN`
    (Settings → Secrets and variables → Actions).
 
-The caller file from `initProject()` already uses it. Every push to the
-plan uses your subscription, so keep this to repositories only you push
-to.
+The caller file from `initProject()` already uses it. Only runs you
+start use your subscription (input `subscription-logins`, default: the
+repository owner); other people's pushes draft nothing. If the repository
+belongs to an organization, add your login there:
+`subscription-logins: your-login` under `with:`.
 
 ## An Anthropic organization
 
