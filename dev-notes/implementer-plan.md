@@ -672,9 +672,10 @@ reviewer's findings rest on reading alone.
 4. **Stale spec:** after a bug or idea, comments don't refresh the spec, and
    nothing warns. When `bot-proceed` is set and people commented after the
    bot's last spec, remove the label with a note to set `bot-triage` first.
-5. **Label check elsewhere:** `dsAnalysis` and `datashield-workflows` have
-   `bot-proceed` but no label check caller. Each target repository needs it
-   before the implementer runs there.
+5. ~~**Label check elsewhere**~~ Done 2026-12-02: `dsAnalysis` has its
+   caller (with `runner-repository`), `datashield-workflows` has
+   `REPO-issue-label-check.yml` (without: no triage here). Each target
+   repository needs one before the implementer runs there.
 6. **Parked:** a refactor agent (covered by the maintainability check for
    now), a disclosure reverse-engineering agent (the community works on
    something similar), a self-hosted runner, push notifications (GitHub's own
