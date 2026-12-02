@@ -687,6 +687,12 @@ Everything planned in [dev-notes/v1-planning.md](dev-notes/v1-planning.md)
   Permission denied`). Find the setting before moving them back. Everything
   else stays on `ubuntu-latest`; if installs get slow, check P3M first.
 - **Shared caching for `r-cmd-check.yml`** — flagged, not started.
+- **Roxygen and test bots through the runner repository** (user,
+  2026-12-02: after v1, not breaking: optional inputs only). Sketch in
+  [dev-notes/claude-subscription-auth.md](dev-notes/claude-subscription-auth.md),
+  "Roxygen and test bots through the runner". Until then dsSupportClient
+  and dsAnalysis stay on the API (dsAnalysis' test bot also has a manual
+  `subscription` option with the token in the repository).
 
 ### Ideas, not decided
 
