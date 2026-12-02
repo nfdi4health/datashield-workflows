@@ -145,12 +145,12 @@ test_that("a function's real-bug tests go into its issue together; an open issue
   expect_equal(url, "https://github.com/o/r/issues/42")
   expect_length(posted, 1)
   p <- posted[[1]]
-  expect_equal(p$title, "Possible bug found by generated test: ds.tableBatch")
+  expect_equal(p$title, "Possible bug in ds.tableBatch(): found by a suggested test")
   expect_match(p$body, "^2 tests written by the test suggestion workflow failed against `ds.tableBatch`")
   expect_equal(lengths(regmatches(p$body, gregexpr("written by the test suggestion workflow", p$body))), 1)
   expect_match(p$body, "### counts for Study1", fixed = TRUE)
   expect_match(p$body, "<details><summary>Generated test and failure output</summary>", fixed = TRUE)
-  expect_equal(p$comment, "Still failing in a later review (2 tests):\n\n- counts for Study1\n- levels of Study3")
+  expect_equal(p$comment, "Found again in a later review (2 tests):\n\n- counts for Study1\n- levels of Study3")
 })
 
 test_that("a generated test that failed through its own fault is listed in the report, never commented", {

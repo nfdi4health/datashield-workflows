@@ -30,7 +30,7 @@ publish_test_report <- function(body, has_pr, routing) {
   }
   switch(destination,
     description = writeLines(body, "suggestion_report.md"),
-    issue = post_issue_once("Test coverage sweep: findings", body, "test report"),
+    issue = post_issue_once("Test suggestions: report of the full review", body, "test report"),
     comment = post_github_json(sprintf("/repos/%s/issues/%s/comments", repo, pr_number), list(body = body), "test report"),
     log = message("Test report (routing: log):\n", body)
   )
