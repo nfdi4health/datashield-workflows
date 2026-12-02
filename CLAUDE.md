@@ -469,7 +469,9 @@ the live caller used to validate changes before wider rollout.
   External actions are pinned to commit SHAs with the version as a
   comment; Dependabot updates them — pin new ones the same way.
 - **Usage counting:** the Claude-assisted workflows (roxygen, tests,
-  analysis scripts, naming check, issue triage and its runner) and
+  analysis scripts, naming check, issue triage and its runner, the
+  implementer per issue: `proposed` = pull request opened, `nothing` =
+  question or limit, since 2026-12-02) and
   `authors-suggest.yml` end with a "Count this run"
   step — the composite action `count-run` — that downloads one file from
   the `usage-counter` pre-release, `<workflow>-<outcome>-<channel>`

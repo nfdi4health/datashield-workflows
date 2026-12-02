@@ -1,7 +1,8 @@
 name: Count this run
 description: >
   Counts a run of a Claude-assisted workflow (roxygen, tests, analysis
-  scripts, naming check, issue triage) or authors-suggest once,
+  scripts, naming check, issue triage, the implementer) or
+  authors-suggest once,
   anonymously: downloads one file from the usage-counter release of
   datashield-workflows, named <workflow>-<outcome>-<channel>. GitHub counts the
   downloads per file. Nothing about the calling repository is sent.
