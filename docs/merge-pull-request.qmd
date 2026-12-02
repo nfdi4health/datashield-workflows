@@ -17,7 +17,7 @@ It is used as a job inside the release trigger:
     if: needs.check.result == 'success'
     uses: nfdi4health/datashield-workflows/.github/workflows/merge-pull-request.yml@v1
     with:
-      pr_number: ${{ github.event.pull_request.number }}
+      pr-number: ${{ github.event.pull_request.number }}
 ```
 
 The full caller is on the [release chain](release.qmd) page.

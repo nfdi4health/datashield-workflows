@@ -167,7 +167,7 @@ repository for the runner, with Actions enabled.
 
 {{< example issue-flow/runner-implement-issue.yml .github/workflows/implement-issue.yml >}}
 
-With triage on the API only, `triage-author` can stay at its default
+With triage on the API only, `triage-authors` can stay at its default
 (`github-actions[bot]`); naming both does no harm.
 
 {{< example implementer-log.yml >}}

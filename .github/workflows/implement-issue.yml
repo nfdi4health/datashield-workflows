@@ -85,7 +85,7 @@ on:
         required: false
         type: number
         default: 150
-      triage-author:
+      triage-authors:
         description: 'The logins that write triage comments, separated by commas or spaces: github-actions[bot] (issue-triage.yml on the API) and, with triage in the runner (issue-triage-runner.yml), the App''s `<slug>[bot]`.'
         required: false
         type: string
@@ -120,32 +120,32 @@ on:
         required: false
         type: string
         default: 'implementer-timer'
-      label-proceed:
+      approval-label:
         required: false
         type: string
         default: 'bot-proceed'
-      label-in-progress:
+      in-progress-label:
         required: false
         type: string
         default: 'bot-in-progress'
-      label-completed:
+      completed-label:
         required: false
         type: string
         default: 'bot-completed'
-      label-failed:
+      failed-label:
         required: false
         type: string
         default: 'bot-failed'
-      label-needs-input:
+      needs-input-label:
         required: false
         type: string
         default: 'bot-needs-input'
-      label-suspicious:
+      suspicious-label:
         required: false
         type: string
         default: 'bot-suspicious'
-      label-triaged:
-        description: 'The triage''s label, exchanged for label-completed once the run is done and the pull request open; a failed run, a question or a limit keeps it.'
+      triaged-label:
+        description: 'The triage''s label, exchanged for completed-label once the run is done and the pull request open; a failed run, a question or a limit keeps it.'
         required: false
         type: string
         default: 'bot-triaged'
@@ -163,18 +163,18 @@ on:
 env:
   TARGETS: ${{ inputs.targets }}
   ALLOWED_LOGINS: ${{ inputs.allowed-logins }}
-  TRIAGE_AUTHOR: ${{ inputs.triage-author }}
+  TRIAGE_AUTHOR: ${{ inputs.triage-authors }}
   SPEC_CATEGORIES: ${{ inputs.spec-categories }}
   TYPE_LABELS: ${{ inputs.type-labels }}
   ISSUE_TYPES: ${{ inputs.issue-types }}
   OPEN_PULL_REQUEST: ${{ inputs.open-pull-request }}
-  LABEL_PROCEED: ${{ inputs.label-proceed }}
-  LABEL_IN_PROGRESS: ${{ inputs.label-in-progress }}
-  LABEL_COMPLETED: ${{ inputs.label-completed }}
-  LABEL_FAILED: ${{ inputs.label-failed }}
-  LABEL_NEEDS_INPUT: ${{ inputs.label-needs-input }}
-  LABEL_SUSPICIOUS: ${{ inputs.label-suspicious }}
-  LABEL_TRIAGED: ${{ inputs.label-triaged }}
+  LABEL_PROCEED: ${{ inputs.approval-label }}
+  LABEL_IN_PROGRESS: ${{ inputs.in-progress-label }}
+  LABEL_COMPLETED: ${{ inputs.completed-label }}
+  LABEL_FAILED: ${{ inputs.failed-label }}
+  LABEL_NEEDS_INPUT: ${{ inputs.needs-input-label }}
+  LABEL_SUSPICIOUS: ${{ inputs.suspicious-label }}
+  LABEL_TRIAGED: ${{ inputs.triaged-label }}
 
 jobs:
   pick:

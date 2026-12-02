@@ -261,7 +261,7 @@ can start. Re-read the terms when building.
   `<!-- bot-triage-request -->`, left out of the limit), Claude Code 2.1.312.
 - Triage authors are a list everywhere: the gate (`TRIAGE_AUTHORS`),
   `is_triage_comment()` / `triage_authors()` in R, the implementer's
-  `triage-author` (now a list).
+  `triage-authors` (now a list).
 - Tests: `tests/shell/test-triage-runner.sh` (22), gate (2 new), testthat
   (2 new), node (1 new). Docs: `issue-triage-runner.qmd`, examples.
 - A failed triage (most often the subscription's usage limit) gets the

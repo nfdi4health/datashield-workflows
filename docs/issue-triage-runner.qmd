@@ -79,7 +79,7 @@ The runner's caller:
 In the target, the triage caller gets `runner-repository`, `runner-mode`
 and the App secrets ([example](issue-triage.qmd#example)). With
 `runner-mode: all` it needs no Anthropic secrets. If you also use the
-implementer, give its `triage-author` both authors
+implementer, give its `triage-authors` both authors
 (`github-actions[bot] your-app[bot]`), so it finds specs from either.
 
 ## Secrets

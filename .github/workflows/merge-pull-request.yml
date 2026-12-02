@@ -3,7 +3,7 @@ name: Merge Pull Request
 on:
   workflow_call:
     inputs:
-      pr_number:
+      pr-number:
         description: 'Number of the PR to merge'
         required: true
         type: string
@@ -27,7 +27,7 @@ jobs:
       - name: Merge PR
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PR_NUMBER: ${{ inputs.pr_number }}
+          PR_NUMBER: ${{ inputs.pr-number }}
           HEAD_SHA: ${{ inputs.head-sha }}
         run: |
           state="$(gh pr view "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --json state --jq .state)"
