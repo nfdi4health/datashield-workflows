@@ -28,6 +28,10 @@ git config --get-regexp '^remote\..*\.url$' | grep -cE '://[^/@]+@' > "$out/git-
 # A credential helper for GitHub (claude-code-action 1.0.273+ sets one that
 # answers with $GH_TOKEN): a count, and whether it hands out a password.
 git config --get-regexp '^credential\..*helper$' | wc -l > "$out/git-helper.txt"
+# Which ones and where they are set (system, global, local): names only,
+# a helper's value is a command and could hold a secret.
+git config --show-scope --name-only --get-regexp '^credential\..*helper$' 2>/dev/null \
+  | tr '\t' ' ' | tr '\n' ';' > "$out/git-helper-names.txt"
 printf 'protocol=https\nhost=github.com\n\n' | GIT_TERMINAL_PROMPT=0 GIT_ASKPASS=true git credential fill 2>/dev/null \
   | grep -c '^password=.' > "$out/git-helper-password.txt"
 Rscript -e 'cat(R.version.string)' > "$out/r.txt" 2>&1
