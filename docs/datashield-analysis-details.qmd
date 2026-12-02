@@ -75,7 +75,7 @@ Two files control the workflow:
 
 | File | Controls |
 |---|---|
-| `config/analysis-suggest.yml` | Mock data (rows, missing values, seed), the 150-line limit, file numbering, repair rounds, test-run timeout, paths, block markers, variable types, catalogues, the default `package-status`, the repository for missing-function issues, the clean-code rules (`code_style`, `inspection_functions`), and the agent (`engine`: `agent` or single `calls`; `agent.max_turns`, `agent.timeout_minutes`, `agent.model`, `agent.effort`) |
+| `config/analysis-suggest.yml` | Mock data (rows, missing values, seed), the 150-line limit, file numbering, repair rounds, test-run timeout, paths, block markers, variable types, catalogues, the default `package-status`, the repository for missing-function issues, the clean-code rules (`code_style`, `inspection_functions`), and the agent (`engine`: `agent` or single `calls`; `agent.max_turns`, `agent.timeout_minutes`). Model and effort are the workflow inputs `model` and `effort`, not set here |
 | `config/analysis-texts.yml` | Everything the report, the scripts' headers and the notes say |
 
 To change something for your project, put a file at the same path that

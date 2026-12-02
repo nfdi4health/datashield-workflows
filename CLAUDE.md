@@ -179,6 +179,9 @@ the live caller used to validate changes before wider rollout.
     project's own copy of either config is merged over the defaults key
     by key (`read_config_yaml()`), like every config file since v1 (before,
     the others replaced the whole file). Adjustments go there rather than into R.
+    Model and effort only from the inputs `model` / `effort` over the
+    `datashield-analysis` profile (`agent.model` / `agent.effort` removed
+    2026-12-02, user); `max-tokens` only applies to the engine `calls`.
     The variables come only from `config/variables.yml` (dsAnalysis's
     `initVariables()`, 2026-11-12, or written by hand; settings
     `paths.variables`, `read_variables_file()`); since 2026-12-01 (user,

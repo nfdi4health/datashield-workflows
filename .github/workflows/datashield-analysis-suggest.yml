@@ -24,7 +24,7 @@ on:
         type: string
         default: ''
       max-tokens:
-        description: 'Most tokens per answer for drafting the analysis scripts, thinking included; a model that thinks needs room for it. 0: the config''s.'
+        description: 'Most tokens per answer for drafting the analysis scripts, thinking included; a model that thinks needs room for it. Only with the engine `calls` (Anthropic organization, set in config/analysis-suggest.yml): the agent, the default and always on a subscription, takes no token limit. 0: the config''s.'
         required: false
         type: number
         default: 0
