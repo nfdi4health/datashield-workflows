@@ -319,8 +319,11 @@ the live caller used to validate changes before wider rollout.
     daily. Logic in the composite action `implementer` (Node,
     `implementer.mjs <command>`), prompts `prompts/implementer-*.md`,
     tests `tests/node/implementer.test.mjs` (`node --test`).
-    **Sandbox probe** (2026-11-16/17, a one-off test, removed afterwards,
-    user): an agent with the implementer's action and settings ran a probe
+    **Sandbox probe** (`sandbox-probe.yml`; first a one-off test of
+    2026-11-16/17, removed afterwards; back for good 2026-12-02, user:
+    weekly and by hand from the runner, `examples/sandbox-probe.yml`; ten
+    checks, `judge-probe.sh`, tests `tests/shell/test-sandbox-probe.sh`;
+    its claude-code-action version must be the implementer's): an agent with the implementer's action and settings ran a probe
     script; the network rules, git and R passed, but claude-code-action's
     token was visible (`GITHUB_TOKEN`, `GH_TOKEN`, and in the remote URL),
     which `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB` doesn't remove. Fixed in
@@ -329,8 +332,9 @@ the live caller used to validate changes before wider rollout.
     confirmed by the last run (runner run 44094807375, all eight checks
     pass). claude-code-action 1.0.273+ (Dependabot #133) adds, with
     `allowed_bots`, a credential helper that answers with `$GH_TOKEN`
-    (blank there); the hook removes it too (2026-11-18). Rerun the probe
-    after the bump.
+    (blank there); the hook removes it too (2026-11-18); the probe checks
+    for a helper and for a password from `git credential fill` since
+    2026-12-02 (not yet run with them).
   - ~~`route-idea.yml`, `literature-watch.yml`, `idea-check.yml`,
     `literature-candidates.yml` and their `*-start.yml`~~ **Moved
     2026-11-19** (user: the hub is the one place ideas are kept, not a
@@ -640,6 +644,8 @@ Everything planned in [dev-notes/v1-planning.md](dev-notes/v1-planning.md)
   - `roxygen-suggest.qmd` and `suggestion-choices.qmd`: man pages come
     along with the suggestions;
   - "Under the hood" roxygen page: `create_roxygen_bug_issue()`;
+  - `implementer.qmd`: the sandbox probe (what it checks, the runner's
+    weekly caller);
   - the analysis pages: the wait before a box run (`box-wait-minutes`),
     the collapsed report sections.
 
@@ -658,9 +664,10 @@ Everything planned in [dev-notes/v1-planning.md](dev-notes/v1-planning.md)
   `cran-wait-check.yml`.
 - Analysis bot: the planned-packages boxes (`boxes` job).
 - Triage through the runner (`issue-triage-runner.yml`).
-- Implementer: the sandbox probe again after the claude-code-action bump
-  (1.0.273+, credential helper), and the format of Claude Code's limit
-  message (`parseLimit()`, only when a run hits the limit).
+- Implementer: the sandbox probe (`sandbox-probe.yml`, weekly from the
+  runner) with claude-code-action 1.0.273+ and its two credential helper
+  checks, and the format of Claude Code's limit message (`parseLimit()`,
+  only when a run hits the limit; not waited for, user 2026-12-02).
 - `workflow-graphs.yml`'s one-line note on pull requests.
 - The DataSHIELD naming workflows (see below).
 
