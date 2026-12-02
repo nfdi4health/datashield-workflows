@@ -267,14 +267,17 @@ the live caller used to validate changes before wider rollout.
     ships too; not "not planned") in the `dev` → `main` PR's description,
     replaced on each run; none is no failure. Input `branch` (default
     `dev`) for `mark`. `swap` (after the merge job): those issues get
-    `released-label` (`released`) instead. link and swap must sit in the
+    `released-label` (`released`) instead, and closes those still open
+    as completed with one comment: GitHub doesn't close them itself when
+    the merge is made with `GITHUB_TOKEN` (dsAnalysis' release test,
+    2026-12-02: #95 stayed open after #96's merge, its `Closes #95` in the
+    description). link and swap must sit in the
     release chain: `merge-pull-request.yml` merges with `GITHUB_TOKEN`,
     which starts no other workflow. Logic in the composite action
     `release-issues`; no checkout; `issues: write`, `pull-requests:
     write`. Tests `tests/shell/test-release-issues.sh`. Labels are created
     by GitHub on first use; colours belong in repo-governance's
-    `labels.json`. **Not yet tested live:** that GitHub closes the issues
-    when the release PR is merged with `GITHUB_TOKEN`.
+    `labels.json`.
   - `issue-label-check.yml` — first step of the issue flow
     ([dev-notes/issue-agents.md](dev-notes/issue-agents.md)), no Claude:
     on `issues: labeled` removes the approval label (input `label`,
@@ -661,6 +664,9 @@ Everything planned in [dev-notes/v1-planning.md](dev-notes/v1-planning.md)
     weekly caller);
   - the analysis pages: the wait before a box run (`box-wait-minutes`),
     the collapsed report sections.
+  - `release-issues.qmd`: `swap` closes the issues itself (the merge with
+    `GITHUB_TOKEN` doesn't); `roadmap.qmd`'s "Not yet proven": the first
+    real release is done (dsAnalysis 1.0.0, 2026-12-02).
 
 ### Built, not yet confirmed in real CI
 
@@ -669,12 +675,16 @@ Everything planned in [dev-notes/v1-planning.md](dev-notes/v1-planning.md)
   `man/`, bug issues per file and per function, "Hard to test", the run
   against the installed package, deletion notes, cache reads, the
   checkboxes and the outcome record, a full review on the subscription).
-- The release chain for real (`dry-run: false`): the version write
-  (`desc_set_version()`, skipped in dry runs) and that GitHub closes the
-  issues `release-issues.yml` links when the release PR is merged with
-  `GITHUB_TOKEN`.
-- `cran-submit.yml` (in no caller yet) and the `cran-hotfix` rerun of
-  `cran-wait-check.yml`.
+- `release-issues.yml`'s `swap` closing the released issues itself
+  (2026-12-02, after GitHub left them open). Confirmed that day in
+  dsAnalysis' first real release (1.0.0): the version and NEWS.md commit,
+  the tag, the release published directly (`draft-release: false`),
+  `cran-submit.yml` as a dry run, the wait check failing on a recent
+  `cran-*` tag and passing after `cran-hotfix`, `merge-pull-request.yml`
+  with `head-sha`. Found on the way: the wait check never read the tags
+  (#193), the merge step merged a closed PR (#196), and repo-governance's
+  `protect-main-packages` / `protect-main-cran` lacked the App as bypass
+  actor, so the release push was rejected (repo-governance #21).
 - Analysis bot: the planned-packages boxes (`boxes` job).
 - Triage through the runner (`issue-triage-runner.yml`).
 - Implementer: the sandbox probe (`sandbox-probe.yml`, weekly from the
