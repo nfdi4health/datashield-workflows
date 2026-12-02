@@ -80,6 +80,8 @@ jobs:
         with:
           client-id: ${{ secrets.app-client-id }}
           app-private-key: ${{ secrets.app-private-key }}
+          # The comments need issue rights (the shared config only).
+          issues-write: ${{ inputs.release-comments }}
 
       - name: Release
         env:
