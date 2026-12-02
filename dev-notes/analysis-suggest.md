@@ -1148,3 +1148,18 @@ functions call `dsBase::classDS()`, which looks the object up in the wrong
 frame); the catalogue's function list can be ahead of a package's release
 (`ds.finegray()`); `dependencies.R` lists a planned package under "Client
 packages for your studies' server packages".
+
+**Request text removed (user, 2026-12-02):** after the WIF run (testbed
+PR #3) the user found the "Request for your data owners" block not
+necessary. The planned package's box line (version tested with, the steps
+that use it) and the scripts' "Needs on the servers" header stay; the
+texts `report.request_heading` / `request_text` are gone.
+
+**Client version of a planned package (seen 2026-12-02, left as it is):**
+the box run installs the planned package's client without a version (CRAN:
+dsTidyverseClient 1.1.0); once the plan line names the server's version
+(`planned-packages: {dsTidyverse: "1.2.1"}`), the next run looks for a
+client 1.2.1, finds none on CRAN or as a tag, and takes the GitHub default
+branch (1.1.2), with a note in the report. Scripts of unchanged steps keep
+the earlier version in their header. User: leave it, how client and server
+versions pair is a general question for the DataSHIELD developers.

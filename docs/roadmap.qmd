@@ -149,7 +149,8 @@ the fixes and additions of version 1; breaking changes only come with
   packages into the plan.
 - **Packages your servers don't have yet:** a checkbox per suggested
   package in the pull request; ticking it drafts the steps with that
-  package, tested in DSLite, and writes a request for your data owners.
+  package, tested in DSLite, and marks the scripts that need it on the
+  servers.
   Kept in the plan as `planned-packages`. The new run waits two minutes
   after the last tick (`box-wait-minutes`).
 - **A shorter report:** its long parts are folded, switching back to the

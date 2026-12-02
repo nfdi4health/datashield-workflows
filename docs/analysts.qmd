@@ -68,8 +68,8 @@ flowchart LR
 7. **Read the pull request.** It says which steps passed their test run,
    which lines couldn't be tested in DSLite, and which steps would need
    a DataSHIELD package your servers don't have: tick the package's box
-   to get those steps drafted anyway, with a request for your data owners
-   to forward. The new run starts two minutes after your last tick.
+   to get those steps drafted anyway, tested in DSLite and marked "Needs
+   on the servers". The new run starts two minutes after your last tick.
 8. **Merge, then run for real.** Try the scripts in testing mode
    (`R_CONFIG_ACTIVE = 'testing'` in `.Renviron`, restart R), adapt
    them, then switch back (`'production'`, restart R) and run them on the

@@ -128,7 +128,7 @@ statuses <- unlist(plan$`package-status` %||% settings$package_status)
 installed <- install_study_packages(usable$packages, catalogue, settings$client_suffix, texts)
 notes <- c(usable$notes, installed$notes)
 # The planned packages are installed for the test run too; the scripts that
-# use them are marked, and the report asks the data owners for them.
+# use them are marked.
 planned_installed <- install_study_packages(data.frame(package = names(planned) %||% character(0), version = unname(planned)), catalogue, settings$client_suffix, texts)
 notes <- c(notes, planned_installed$notes)
 # Recorded in the plan with the version tested, so later runs keep it.
@@ -281,7 +281,7 @@ if (plan_line_changed) {
   updated <- c(updated, plan_file)
 }
 # Which scripts need which planned package (their header lines), for the
-# report's boxes and the request to the data owners.
+# report's boxes.
 final_files <- find_bot_step_files(paths$scripts)
 
 # Objects the scripts create but never use (all bot scripts, since a later
@@ -300,7 +300,7 @@ report <- format_analysis_report(list(
   suggested = catalogue_prompt$suggested,
   planned = planned, planned_versions = planned_installed$tested_with,
   needs = final_files[nzchar(final_files$needs), c("step", "needs")],
-  plan_servers = plan_servers, max_package_boxes = settings$max_package_boxes %||% 3,
+  max_package_boxes = settings$max_package_boxes %||% 3,
   box_wait_minutes = Sys.getenv("BOX_WAIT_MINUTES", "0"),
   cleanup_branch = if (has_branch_cleanup()) paste0("bot-suggest/analysis/", gsub("/", "-", branch)) else "",
   gap_issues = context$gap_issues

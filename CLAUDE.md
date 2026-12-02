@@ -175,7 +175,7 @@ the live caller used to validate changes before wider rollout.
     compares the boxes) installs it in DSLite, redrafts the steps whose
     header says "Possible with" it (`step_packages_changed()`), marks
     scripts using it "Needs on the servers" (`uses_package_functions()`),
-    writes the request for the data owners, and keeps it in the plan's
+    and keeps it in the plan's
     `planned-packages` (one bot line, `update_plan_planned_packages()`).
     The studies' packages are declared once (top-level `packages`, plus
     `study-specific-packages` for studies that differ;
