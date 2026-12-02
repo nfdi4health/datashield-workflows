@@ -1117,3 +1117,34 @@ it): the workflow always checks out `nfdi4health/dsAnalysis`, at
 `dsanalysis-ref` (default `main`). Using the project's `renv.lock` version
 instead was considered and dropped: researchers may never run
 `renv::snapshot()`.
+
+### First real runs and what changed (2026-12-02)
+
+Runs in `nfdi4health/datashield-analysis-testbed` (subscription): the plan
+with 7 steps (run 46865920749, 40 min, 8 agent calls), then the dsTidyverse
+box ticked (run 46882601859, 29 min: the step redrafted with `ds.rename()`,
+"Needs on the servers", the request text, the plan's `planned-packages`
+line). From the user's review of the pull request:
+
+- **Wait before a box run:** a tick started a run at once. Now the job
+  `wait` sleeps `box-wait-minutes` (2) with a concurrency group per pull
+  request, so each further box change restarts the wait; `suggest-analysis`
+  only runs when the wait finished. The report's intro says so
+  (`report.packages_wait`, left out at 0).
+- **Collapsed report parts** (`<details>`): per suggested package what it
+  would do in each step (the box line itself only names the steps, and
+  keeps box and marker on one line for `read_package_boxes()` and the
+  `boxes` job), the explanation of a package outside `package-status`, and
+  the limitations per step with their number.
+- **Back to production** is its own paragraph (`report.back_to_production`):
+  set `R_CONFIG_ACTIVE` back, restart R.
+- **Self-test on pull requests:** since the `boxes` job, the analysis
+  self-test was skipped on `pull_request` events (no box changed), and with
+  it "Check the results". The job now also runs when `self-test-fixture` is
+  set.
+
+Seen, not changed: dsSurvival 2.1.3 can't run in DSLite (its server
+functions call `dsBase::classDS()`, which looks the object up in the wrong
+frame); the catalogue's function list can be ahead of a package's release
+(`ds.finegray()`); `dependencies.R` lists a planned package under "Client
+packages for your studies' server packages".

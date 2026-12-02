@@ -7,6 +7,11 @@
 # package, those used by the most steps first, at most
 # `r$max_package_boxes` with a box; the rest are listed without one.
 # Unticking a planned box drafts its steps without the package again.
+# A suggested package's line names its steps; what it would do in each is
+# collapsed below the line (<details>). The box and its marker stay on one
+# line: read_package_boxes() and the workflow's `boxes` job read that line.
+# `r$box_wait_minutes` (the workflow's box-wait-minutes) adds the sentence
+# on the wait before a box run to the intro.
 # `t` is texts$report. Returns the lines (character(0) if nothing to say).
 format_package_boxes <- function(other, r, t) {
   planned <- r$planned %||% character(0)
@@ -15,7 +20,12 @@ format_package_boxes <- function(other, r, t) {
   }
   marker <- function(p) sprintf("<!-- bot-suggest-package: %s -->", p)
   status <- function(p) r$package_status[[p]] %||% "unknown"
-  out <- c("", t$packages_heading, "", fill_template(t$packages_intro, r$names), "")
+  intro <- fill_template(t$packages_intro, r$names)
+  wait <- suppressWarnings(as.numeric(r$box_wait_minutes %||% 0))
+  if (!is.na(wait) && wait > 0) {
+    intro <- paste(intro, fill_template(t$packages_wait, list(MINUTES = format(wait))))
+  }
+  out <- c("", t$packages_heading, "", intro, "")
 
   # Planned: the version tested with, from "client v (server: name v)".
   tested <- strsplit(r$planned_versions %||% "", ", ", fixed = TRUE)[[1]]
@@ -49,12 +59,20 @@ format_package_boxes <- function(other, r, t) {
     for (i in seq_along(packages)) {
       p <- packages[i]
       mine <- Filter(function(n) identical(n$package, p), other)
-      details <- paste(vapply(mine, function(n) {
+      # The line names the steps; what the package would do in each is
+      # collapsed below it (indented, so it belongs to the list item).
+      titles <- unique(vapply(mine, function(n) n$step_title, character(1)))
+      details <- vapply(mine, function(n) {
         fn <- if (nzchar(n[["function"]] %||% "")) sprintf(" (`%s()`)", n[["function"]]) else ""
-        sprintf("*%s*%s: %s", n$step_title, fn, n$text)
-      }, character(1)), collapse = "; ")
+        sprintf("  - *%s*%s: %s", n$step_title, fn, n$text)
+      }, character(1))
       box <- if (i <= (r$max_package_boxes %||% 3)) "- [ ] " else "- "
-      out <- c(out, sprintf("%s**%s** (%s): %s %s", box, p, status(p), details, if (startsWith(box, "- [")) marker(p) else ""))
+      line <- sprintf("%s**%s** (%s): %s", box, p, status(p),
+        fill_template(t$package_for_steps, list(STEPS = paste(sprintf("*%s*", titles), collapse = ", "))))
+      if (startsWith(box, "- [")) {
+        line <- paste(line, marker(p))
+      }
+      out <- c(out, line, "", sprintf("  <details><summary>%s</summary>", t$package_details), "", details, "", "  </details>", "")
     }
   }
 
