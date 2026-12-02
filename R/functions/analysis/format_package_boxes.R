@@ -1,9 +1,9 @@
 # The report's section on packages the studies don't have yet, with one
 # checkbox per package (read back by read_package_boxes()): ticked for the
 # planned ones (`r$planned`, planned_packages(): the steps were drafted
-# with them, the scripts that use them are listed, and a request for the
-# data owners follows), empty for the suggested ones of this run's
-# other_package notes (`other`, each with its step_title), grouped by
+# with them, and the scripts that use them are listed), empty for the
+# suggested ones of this run's other_package notes (`other`, each with its
+# step_title), grouped by
 # package, those used by the most steps first, at most
 # `r$max_package_boxes` with a box; the rest are listed without one.
 # Unticking a planned box drafts its steps without the package again.
@@ -74,18 +74,6 @@ format_package_boxes <- function(other, r, t) {
       }
       out <- c(out, line, "", sprintf("  <details><summary>%s</summary>", t$package_details), "", details, "", "  </details>", "")
     }
-  }
-
-  # The request for the data owners, ready to forward.
-  used_planned <- Filter(function(p) length(steps_using(p)) > 0, names(planned))
-  if (length(used_planned) > 0) {
-    list_packages <- paste(vapply(used_planned, function(p) {
-      v <- server_version(p)
-      if (nzchar(v)) sprintf("%s (version %s)", p, v) else p
-    }, character(1)), collapse = ", ")
-    out <- c(out, "", t$request_heading, "", "```text",
-      fill_template(t$request_text, list(PACKAGES = list_packages, STUDIES = paste(r$plan_servers %||% character(0), collapse = ", "))),
-      "```")
   }
   out
 }

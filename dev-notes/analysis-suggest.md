@@ -1148,3 +1148,9 @@ functions call `dsBase::classDS()`, which looks the object up in the wrong
 frame); the catalogue's function list can be ahead of a package's release
 (`ds.finegray()`); `dependencies.R` lists a planned package under "Client
 packages for your studies' server packages".
+
+**Request text removed (user, 2026-12-02):** after the WIF run (testbed
+PR #3) the user found the "Request for your data owners" block not
+necessary. The planned package's box line (version tested with, the steps
+that use it) and the scripts' "Needs on the servers" header stay; the
+texts `report.request_heading` / `request_text` are gone.
