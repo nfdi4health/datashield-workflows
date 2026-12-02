@@ -59,7 +59,7 @@ on:
         type: string
         default: ''
       subscription-logins:
-        description: 'With claude-code-oauth-token: who may start a run that uses the subscription (exact logins, separated by commas or spaces). Empty: the repository owner. Runs started by anyone else are skipped, so nobody else''s activity uses your subscription.'
+        description: 'With claude-code-oauth-token: who may start a run that uses the subscription (exact logins, separated by commas or spaces). Empty: in a personal repository its owner, in an organization''s repository its direct admins (whoever created it; not the organization''s owners or teams unless added to the repository by name). Runs started by anyone else are skipped, so nobody else''s activity uses your subscription.'
         required: false
         type: string
         default: ''
@@ -190,19 +190,16 @@ jobs:
       - name: Subscription — who started this run
         id: subscription
         if: steps.files.outputs.count > 0 && inputs.self-test-fixture == '' && env.USE_SUBSCRIPTION == 'true'
-        env:
-          LOGINS: ${{ inputs.subscription-logins || github.repository_owner }}
-          ACTOR: ${{ github.actor }}
-        run: |
-          for login in $(tr ',' ' ' <<< "$LOGINS"); do
-            if [ "$login" = "$ACTOR" ]; then
-              echo "ok=true" >> "$GITHUB_OUTPUT"
-              npm install -g --no-fund --no-audit @anthropic-ai/claude-code@2.1.312
-              exit 0
-            fi
-          done
-          echo "::notice::Not reviewed: $ACTOR may not start runs on the subscription (subscription-logins)."
-          echo "ok=false" >> "$GITHUB_OUTPUT"
+        uses: $/.github/actions/subscription-gate
+        with:
+          logins: ${{ inputs.subscription-logins }}
+          token: ${{ github.token }}
+          app-client-id: ${{ secrets.app-client-id }}
+          app-private-key: ${{ secrets.app-private-key }}
+
+      - name: Claude Code
+        if: steps.subscription.outputs.ok == 'true'
+        run: npm install -g --no-fund --no-audit @anthropic-ai/claude-code@2.1.312
 
       - name: Get Anthropic access token
         id: anthropic_auth

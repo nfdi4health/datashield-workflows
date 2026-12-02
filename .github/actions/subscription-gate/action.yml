@@ -1,0 +1,63 @@
+name: Subscription gate
+description: >
+  Whether the person who started this run may use the caller's Claude
+  subscription. With `logins`: only those. Without: in a personal
+  repository its owner; in an organization's repository its direct admin
+  collaborators (whoever created it is one; organization owners and teams
+  are not, unless added to the repository by name). A failed lookup means
+  "not allowed". Shared by the roxygen, test and analysis bots
+  (dev-notes/claude-subscription-auth.md).
+
+inputs:
+  logins:
+    description: 'Exact logins, separated by commas or spaces (the caller''s subscription-logins). Empty: the rule above.'
+    required: false
+    default: ''
+  token:
+    description: 'Token to read the repository and its collaborators (the job''s GITHUB_TOKEN).'
+    required: true
+  app-client-id:
+    description: 'GitHub App Client ID: its token is tried when the first token may not read the collaborators (optional).'
+    required: false
+    default: ''
+  app-private-key:
+    description: 'Private key of that GitHub App.'
+    required: false
+    default: ''
+
+outputs:
+  ok:
+    description: '"true" or "false".'
+    value: ${{ steps.second.outputs.ok || steps.first.outputs.ok }}
+
+runs:
+  using: composite
+  steps:
+    - name: Who started this run
+      id: first
+      shell: bash
+      env:
+        LOGINS: ${{ inputs.logins }}
+        ACTOR: ${{ github.actor }}
+        GH_TOKEN: ${{ inputs.token }}
+        LAST_TRY: ${{ inputs.app-client-id == '' && 'true' || 'false' }}
+      run: bash "$GITHUB_ACTION_PATH/subscription-gate.sh"
+
+    - name: App token for the collaborators
+      id: app
+      if: steps.first.outputs.ok == 'retry'
+      continue-on-error: true
+      uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+      with:
+        client-id: ${{ inputs.app-client-id }}
+        private-key: ${{ inputs.app-private-key }}
+
+    - name: Who started this run (App token)
+      id: second
+      if: steps.first.outputs.ok == 'retry'
+      shell: bash
+      env:
+        ACTOR: ${{ github.actor }}
+        GH_TOKEN: ${{ steps.app.outputs.token }}
+        LAST_TRY: 'true'
+      run: bash "$GITHUB_ACTION_PATH/subscription-gate.sh"

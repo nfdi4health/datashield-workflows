@@ -96,10 +96,11 @@ The simplest way for a project that is yours alone.
    (Settings → Secrets and variables → Actions).
 
 The caller file from `initProject()` already uses it. Only runs you
-start use your subscription (input `subscription-logins`, default: the
-repository owner); other people's pushes draft nothing. If the repository
-belongs to an organization, add your login there:
-`subscription-logins: your-login` under `with:`.
+start use your subscription; other people's pushes draft nothing. In your
+own account that is you as the owner; in an organization's repository you
+as its creator (a direct admin of it), not the organization's owners. To
+name the people yourself: `subscription-logins: your-login` under `with:`
+([details](claude-setup.qmd#subscription)).
 
 ## An Anthropic organization
 

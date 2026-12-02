@@ -153,10 +153,14 @@ What to know:
   per week). A run that hits a limit fails or waits.
 - **Who can use it:**
   - *Roxygen, test and analysis suggestions:* only runs started by the
-    logins in the input `subscription-logins` (default: the repository
-    owner). Other people's runs are skipped with a notice. In an
-    organization's repository the owner is the organization, which no
-    person matches: list your login there, or nothing runs.
+    logins in the input `subscription-logins`. Without it: in a personal
+    repository its owner; in an organization's repository its direct
+    admins, which includes whoever created it. The organization's owners
+    and teams don't count unless added to the repository by name. Anyone
+    later added as a direct admin counts too, and you stop counting if
+    your direct access is removed. If GitHub doesn't tell the workflow who
+    the admins are, nobody counts: then list your login. Other people's
+    runs are skipped with a notice.
   - *Triage and implementer:* run in a private
     [runner repository](issue-flow.qmd), where only you can start
     anything.
