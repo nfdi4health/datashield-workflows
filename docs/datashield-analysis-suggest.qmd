@@ -193,7 +193,7 @@ several people push to.
 
 What is optional: the `app-*` secrets (without them, allow GitHub Actions
 to create pull requests in the repository settings), the
-`workflow_dispatch` trigger, and the two `with:` lines, which only repeat
+`workflow_dispatch` trigger, and the three `with:` lines, which only repeat
 the defaults. Keep the `pull_request: edited` trigger: it makes the
 package boxes work. `initProject()` also adds a caller of
 [cleanup suggestion branch](cleanup-suggestion-branch.qmd), which
