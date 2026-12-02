@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Tests for the scope and change-detection scripts of
 # .github/actions/resolve-suggestion-scope/, in throwaway git repositories,
-# with a stand-in for `gh` (and for `jq` and `yq` where they aren't installed).
+# with a stand-in for `gh` (and for `jq` where it isn't installed, `yq` where it isn't mikefarah's).
 #   bash tests/shell/test-scope.sh
 # Prints one line per test and exits non-zero if any failed.
 set -uo pipefail
@@ -13,7 +13,9 @@ trap 'rm -rf "$WORK"' EXIT
 BIN="$WORK/bin"
 mkdir -p "$BIN"
 command -v jq > /dev/null || printf '#!/usr/bin/env bash\n' > "$BIN/jq"   # event fields: none
-command -v yq > /dev/null || printf '#!/usr/bin/env bash\n' > "$BIN/yq"   # bot-authors lists: none
+# yq: mikefarah's (as on GitHub's runners); another one, such as the Python
+# yq of some distributions, takes other arguments, so it gets the stand-in too.
+yq --version 2> /dev/null | grep -q mikefarah || printf '#!/usr/bin/env bash\n' > "$BIN/yq"   # bot-authors lists: none
 chmod +x "$BIN"/* 2> /dev/null || true
 echo '{}' > "$WORK/event.json"
 echo '{}' > "$WORK/bot.yml"
