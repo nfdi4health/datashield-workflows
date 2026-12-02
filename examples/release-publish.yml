@@ -13,6 +13,7 @@ jobs:
     uses: nfdi4health/datashield-workflows/.github/workflows/package-release.yml@v1
     with:
       dry-run: false   # real releases; true (the default): report the next version only
+      # release-branch: main     # the branch releases are made from (default: main)
       # draft-release: false     # publish the GitHub release directly (default: a draft)
       # release-comments: true   # "Included in version X." on the issues and PRs it ships
     secrets:

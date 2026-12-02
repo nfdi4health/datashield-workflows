@@ -26,6 +26,22 @@ and the inputs `allowed-head` and `review-branch`. A repository with only
 `main` can use everything except the release chain as it stands. Analysis
 projects need no branch model.
 
+### Where the branch names are set {#branch-names}
+
+Nothing in the workflows is tied to the names `dev` and `main`; they are
+defaults and example values. If yours differ, these are the places:
+
+| Branch | Where it is named | Default |
+|---|---|---|
+| Development branch | `branches:` in the pull request triggers of your callers (checks, bots) | `dev` in the examples |
+| | `allowed-head` of [require head branch](require-head-branch.qmd), and the `github.head_ref == 'dev'` condition in the [release trigger](release.qmd#release-trigger) | `dev` in the examples |
+| | `branch` of [release issues](release-issues.qmd) (step `mark`) | `dev` |
+| | `review-branch` of the [roxygen and test suggestions](suggestions.qmd#scheduled-runs), for scheduled runs | `dev` |
+| | `branch` per target of the [implementer](implementer.qmd) | the repository's default branch |
+| Release branch | `branches:` in the trigger of your [release trigger](release.qmd#release-trigger) caller | `main` in the examples |
+| | `release-branch` of the [package release](package-release.qmd#release-branch) | `main` |
+| | `ref` of the [CRAN submission](cran.qmd), if you use it | `main` in the examples |
+
 ## Protection
 
 The workflows work without branch protection, but the branch model only

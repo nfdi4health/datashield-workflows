@@ -48,6 +48,10 @@ Listens for the `release-publish` event and runs
 
 {{< example release-publish.yml >}}
 
+The release is made from `main`. For another release branch, set
+`release-branch` here and the same branch under `branches:` in the release
+trigger, see [where the branch names are set](branch-protection.qmd#branch-names).
+
 ## Why two files?
 
 semantic-release refuses to release from a run triggered by a pull

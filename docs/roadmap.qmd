@@ -118,6 +118,8 @@ the fixes and additions of version 1; breaking changes only come with
   `draft-release` (default `true`; `false` publishes the GitHub release
   directly) and `release-comments` (default `false`; `true` comments
   "Included in version X." on the issues and pull requests it ships).
+- **`release-branch`** (default `main`) for packages whose release
+  branch has another name.
 - **`NEWS.md`** gets the release notes, committed with `DESCRIPTION`.
 - Commits are read with the `conventionalcommits` preset, so `feat!:`
   makes a major release too.
@@ -217,11 +219,9 @@ Reports of what happens for you are welcome.
   The rest of the roxygen and test suggestions ran in a real repository:
   the man pages, issues for possible bugs, "Hard to test", the run
   against the installed package, the checkboxes, a full review.
-- **The first real release** (`dry-run: false`): the version written to
-  `DESCRIPTION`, and issues closing when the release pull request is
-  merged ([release issues](release-issues.qmd)).
-- **[CRAN](cran.qmd):** the submission, and the `cran-hotfix` label
-  letting a failed waiting-time check through.
+- **[CRAN](cran.qmd):** a real submission. The release chain itself
+  ran for real, with the waiting time, the `cran-hotfix` label and the
+  submission as a dry run.
 - **Analysis scripts:** the package checkboxes.
 - **Triage in a runner repository,** and the implementer's handling of a
   subscription limit.

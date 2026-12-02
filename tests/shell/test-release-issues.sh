@@ -153,6 +153,12 @@ run swap; status=$?
 check "swap: next-release becomes released" $?
 ! grep -q 'issues/3/' "$WORK/calls"; check "swap: only the issues of the block" $?
 
+reset; labelled_issues 12 15; issue 12; issue 15 closed; run link; : > "$WORK/calls"
+run swap; status=$?
+[ "$status" = 0 ] && grep -qF 'api -X PATCH repos/me/pkg/issues/12 -f state=closed -f state_reason=completed' "$WORK/calls" \
+  && commented 12 && ! grep -qF 'api -X PATCH repos/me/pkg/issues/15' "$WORK/calls" && ! commented 15
+check "swap: closes the issues still open (GITHUB_TOKEN merges close none), not those already closed" $?
+
 reset; printf 'Closes #3 by hand.' > "$WORK/body"
 run swap; status=$?
 [ "$status" = 0 ] && [ "$(writes)" = 0 ]; check "swap: no block, nothing, and no failure" $?

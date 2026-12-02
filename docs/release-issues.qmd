@@ -16,8 +16,11 @@ its way:
    is merged: its description gets a block with `Closes #n` for every
    issue labelled `next-release` (open, or closed by hand as completed). The
    block is replaced on each run; no such issue is fine.
-3. **swap** — after the merge, which closes them: those issues get
-   `released` instead of `next-release`.
+3. **swap** — after the merge: those issues get `released` instead of
+   `next-release`, and the ones still open are closed as completed, with
+   one comment. The workflow closes them itself, because GitHub doesn't
+   act on `Closes #n` when the merge is made with `GITHUB_TOKEN`, as in
+   the release chain.
 
 `link` and `swap` have to be jobs of your release chain itself: the merge
 there uses `GITHUB_TOKEN`, which starts no other workflow. GitHub creates
