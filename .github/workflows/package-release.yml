@@ -18,6 +18,11 @@ on:
         required: false
         type: boolean
         default: false
+      release-branch:
+        description: 'The branch releases are made from: checked out, and with the shared configuration the one semantic-release releases (a caller''s own .releaserc.json names its branches itself). Default main.'
+        required: false
+        type: string
+        default: 'main'
     secrets:
       app-client-id:
         description: 'GitHub App Client ID (Iv23li...); its token lets bot PRs trigger checks (optional).'
@@ -42,7 +47,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: main
+          ref: ${{ inputs.release-branch }}
           fetch-depth: 0
 
       # The fallback .releaserc.json (a caller's own wins), from the same
@@ -89,6 +94,7 @@ jobs:
           DRY_RUN: ${{ inputs.dry-run }}
           DRAFT_RELEASE: ${{ inputs.draft-release }}
           RELEASE_COMMENTS: ${{ inputs.release-comments }}
+          RELEASE_BRANCH: ${{ inputs.release-branch }}
         run: |
           ARGS=()
           if [ "$DRY_RUN" = "true" ]; then ARGS+=(--dry-run); fi
@@ -104,7 +110,7 @@ jobs:
                  (.draftRelease = $draft
                   | if $comments then .successComment = "Included in version ${nextRelease.version}." else . end)' \
               .shared-config/.releaserc.json > .shared-config/releaserc-run.json
-            ARGS+=(--extends ./.shared-config/releaserc-run.json)
+            ARGS+=(--extends ./.shared-config/releaserc-run.json --branches "$RELEASE_BRANCH")
           fi
           npx semantic-release "${ARGS[@]}"
           if [ "$DRY_RUN" = "true" ]; then
