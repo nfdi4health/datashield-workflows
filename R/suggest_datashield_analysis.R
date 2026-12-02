@@ -274,7 +274,7 @@ steps <- verify_note_issues(verify_note_functions(settled$steps, functions, sett
 updated <- character(0)
 if (length(settled$written_files) > 0) {
   replaced <- setdiff(rewritten$path[!file.exists(rewritten$path)], settled$written_files)
-  notes <- c(notes, update_project_blocks(steps, installed, catalogue, settings, texts, catalogue_prompt$suggested))
+  notes <- c(notes, update_project_blocks(steps, installed, catalogue, settings, texts, catalogue_prompt$suggested, planned_clients))
   updated <- c(settled$written_files, replaced, mock_paths$written, mock_paths$removed, setup_file, paths$main, paths$dependencies)
 }
 if (plan_line_changed) {

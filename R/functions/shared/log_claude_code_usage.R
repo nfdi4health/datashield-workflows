@@ -13,5 +13,11 @@ log_claude_code_usage <- function(result, label) {
     tools <- vapply(denials, function(d) as.character(d$tool_name %||% "?"), character(1))
     message(sprintf("Claude Code (%s): %d tool call(s) refused by the permission rules: %s", label, length(denials),
       paste(sprintf("%s (%d)", names(table(tools)), as.integer(table(tools))), collapse = ", ")))
+    # The refused commands themselves (Bash), shortened, to see which rule
+    # was too narrow.
+    commands <- unlist(lapply(denials, function(d) d$tool_input$command))
+    for (cmd in utils::head(unique(commands), 5)) {
+      message(sprintf("  refused: %s", substr(gsub("\\s+", " ", cmd), 1, 200)))
+    }
   }
 }
