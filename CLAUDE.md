@@ -413,8 +413,9 @@ the live caller used to validate changes before wider rollout.
   locally `Rscript tests/testthat.R`, `bash tests/shell/test-scope.sh` and
   `bash tests/shell/test-label-check.sh`, `test-triage-gate.sh` and
   `test-release-issues.sh`, `node --test tests/node/*.test.mjs`. Locally with `LANG=C.UTF-8` (R stops reading
-  files at the first non-ASCII character in the POSIX locale), and with a
-  stand-in `yq` if the installed one isn't mikefarah's.
+  files at the first non-ASCII character in the POSIX locale);
+  `test-scope.sh` uses its own stand-in `yq` if the installed one isn't
+  mikefarah's (2026-12-02).
   `REPO-self-test.yml` (not reusable) runs `roxygen-suggest.yml` and
   `test-suggest.yml` and `authors-suggest.yml` themselves with the input `self-test-fixture:
   r-package` (fixture instead of the caller checkout via
