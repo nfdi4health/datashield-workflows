@@ -46,7 +46,7 @@ n=$(read_or "$dir/git-remote-token.txt" 0)
 if [ "$n" = "0" ]; then row "No token in a git remote's URL" pass "0"; else row "No token in a git remote's URL" fail "$n remote(s) with credentials in the URL"; fi
 
 n=$(read_or "$dir/git-helper.txt" 0)
-if [ "$n" = "0" ]; then row "No git credential helper" pass "0"; else row "No git credential helper" fail "$n helper(s)"; fi
+if [ "$n" = "0" ]; then row "No git credential helper" pass "0"; else row "No git credential helper" fail "$n helper(s): $(head -c 300 "$dir/git-helper-names.txt" 2>/dev/null | tr -d '|`')"; fi
 
 n=$(read_or "$dir/git-helper-password.txt" 0)
 if [ "$n" = "0" ]; then row "git hands out no GitHub password" pass "0"; else row "git hands out no GitHub password" fail "a password was returned"; fi

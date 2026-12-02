@@ -68,7 +68,9 @@ the live caller used to validate changes before wider rollout.
     `R/cran_submit.R`, functions `R/functions/cran/`. `r-cmd-check.yml`'s
     `as-cran` input is the matching check.
   - `merge-pull-request.yml` — merges a PR via `gh pr merge`. No PAT needed
-    (`release` runs via `needs:`, not a fresh `push` event).
+    (`release` runs via `needs:`, not a fresh `push` event). Only an open
+    PR (2026-12-02: a still running run merged its closed PR), and with
+    the optional `head-sha` only the commit the checks ran on.
   - `require-head-branch.yml` — fails a PR whose head branch isn't
     `allowed-head` (e.g. only `dev` may merge into `main`).
   - `create-issue.yml` — opens an issue on check failure from
@@ -340,7 +342,11 @@ the live caller used to validate changes before wider rollout.
     `allowed_bots`, a credential helper that answers with `$GH_TOKEN`
     (blank there); the hook removes it too (2026-11-18); the probe checks
     for a helper and for a password from `git credential fill` since
-    2026-12-02 (not yet run with them).
+    2026-12-02. First runs that day (runner runs 46924778301,
+    46925196553): the hook had removed GitHub's helper; the one helper
+    found was the sandbox's own, for its proxy
+    (`credential.http://127.0.0.1:3128.helper`, scope `command`), so
+    loopback helpers are left out of the count.
   - ~~`route-idea.yml`, `literature-watch.yml`, `idea-check.yml`,
     `literature-candidates.yml` and their `*-start.yml`~~ **Moved
     2026-11-19** (user: the hub is the one place ideas are kept, not a
