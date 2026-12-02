@@ -28,9 +28,18 @@ The `if: github.head_ref == 'dev'` guard skips everything for PRs from other
 branches; [Require head branch](require-head-branch.qmd) additionally blocks
 them from being merged.
 
-The `link-issues` and `label-released` jobs close the issues this release
-fixes, see [release issues](release-issues.qmd); leave them out if you
-don't use it.
+**What is optional** in this file:
+
+- the `link-issues` and `label-released` jobs, which close the issues
+  this release fixes, see [release issues](release-issues.qmd). Without
+  them, remove `link-issues` from `on-success`'s `needs` and `if`;
+- the commented `cran-waiting-time` job, the `labeled` type, the
+  `concurrency` block and the label condition in the jobs' `if`, which
+  belong to the [CRAN waiting time](cran.qmd);
+- `CODECOV_TOKEN`.
+
+The smallest chain is `check` → `on-success` → `trigger-release`, with
+`on-failure` to tell you when the check fails.
 
 ## 2. Publish release
 
@@ -38,6 +47,10 @@ Listens for the `release-publish` event and runs
 [semantic-release](package-release.qmd) on `main`.
 
 {{< example release-publish.yml >}}
+
+The release is made from `main`. For another release branch, set
+`release-branch` here and the same branch under `branches:` in the release
+trigger, see [where the branch names are set](branch-protection.qmd#branch-names).
 
 ## Why two files?
 

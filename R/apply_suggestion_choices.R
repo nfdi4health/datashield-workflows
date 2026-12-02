@@ -114,7 +114,7 @@ if (length(changed_files) > 0 || !identical(state, before)) {
   }
   markers <- lines[grepl("^<!-- bot-suggest: (reviewed up to|retry) ", lines)]
   # The bot's "Latest review" line stays under the summary.
-  report <- strsplit(report, "\n", fixed = TRUE)[[1]]
+  report <- keep_old_provenance(strsplit(report, "\n", fixed = TRUE)[[1]], lines)
   latest <- lines[startsWith(lines, "**Latest review**")]
   if (length(latest) > 0) {
     report <- append(report, c("", latest[1]), after = 1)

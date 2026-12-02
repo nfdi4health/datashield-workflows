@@ -11,7 +11,7 @@ jobs:
     permissions:
       contents: write
       actions: read
-    uses: nfdi4health/datashield-workflows/.github/workflows/implementer-log.yml@main
+    uses: nfdi4health/datashield-workflows/.github/workflows/implementer-log.yml@v1
     with:
       targets: '{"your-org/your-package": {"branch": "dev", "setup": "r"}}'
       allowed-logins: your-login
@@ -23,4 +23,4 @@ jobs:
     if: github.event_name == 'schedule'
     permissions:
       actions: write
-    uses: nfdi4health/datashield-workflows/.github/workflows/workflow-keepalive.yml@main
+    uses: nfdi4health/datashield-workflows/.github/workflows/workflow-keepalive.yml@v1

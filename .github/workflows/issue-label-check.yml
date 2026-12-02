@@ -8,7 +8,7 @@ name: Issue Label Check
 on:
   workflow_call:
     inputs:
-      label:
+      approval-label:
         description: 'The approval label.'
         required: false
         type: string
@@ -60,7 +60,7 @@ jobs:
         id: check
         uses: $/.github/actions/issue-label-check
         with:
-          label: ${{ inputs.label }}
+          label: ${{ inputs.approval-label }}
           other-labels: ${{ inputs.other-labels }}
           allowed-logins: ${{ inputs.allowed-logins }}
           token: ${{ github.token }}

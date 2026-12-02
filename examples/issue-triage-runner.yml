@@ -27,7 +27,7 @@ jobs:
   triage:
     permissions:
       contents: read
-    uses: nfdi4health/datashield-workflows/.github/workflows/issue-triage-runner.yml@main
+    uses: nfdi4health/datashield-workflows/.github/workflows/issue-triage-runner.yml@v1
     with:
       # Per target: datashield, server, and its own daily-limit if wanted.
       targets: '{"your-org/your-package": {"datashield": true}}'
@@ -47,4 +47,4 @@ jobs:
     if: github.event_name == 'schedule'
     permissions:
       actions: write
-    uses: nfdi4health/datashield-workflows/.github/workflows/workflow-keepalive.yml@main
+    uses: nfdi4health/datashield-workflows/.github/workflows/workflow-keepalive.yml@v1

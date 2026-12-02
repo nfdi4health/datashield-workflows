@@ -3,7 +3,8 @@ title: "Issue label check"
 description: "Removes the approval label if the wrong person set it or the issue changed afterwards."
 ---
 
-`issue-label-check.yml` guards the label that approves an issue for a bot.
+`issue-label-check.yml` guards the label that approves an issue for a bot,
+the second step of the [issue flow](issue-flow.qmd).
 An approval only counts if the right person gave it, for the text as it
 stands. No Claude is involved, and the calling repository is not checked
 out.

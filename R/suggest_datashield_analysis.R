@@ -232,11 +232,19 @@ if (!nzchar(oauth) && !nzchar(api_key)) {
   stop("No Claude credential: pass claude-code-oauth-token, or the three Anthropic WIF secrets.", call. = FALSE)
 }
 if (engine == "agent") {
+  # Model and effort come from the datashield-analysis profile, which the
+  # workflow inputs model and effort replace; a project's own agent.model /
+  # agent.effort (read until 2026-12-02) are no longer used.
   profile <- analysis_claude$config
+  old_keys <- intersect(c("model", "effort"), names(Filter(function(x) nzchar(x %||% ""), settings$agent[c("model", "effort")])))
+  if (length(old_keys)) {
+    message(sprintf("Note: agent.%s in config/analysis-suggest.yml is no longer used; set the workflow input%s %s instead.",
+                    paste(old_keys, collapse = " and agent."), if (length(old_keys) > 1) "s" else "", paste(old_keys, collapse = " and ")))
+  }
   context$agent <- list(
     bin = Sys.getenv("CLAUDE_BIN", "claude"),
-    model = if (nzchar(settings$agent$model %||% "")) settings$agent$model else profile$model %||% "",
-    effort = if (nzchar(settings$agent$effort %||% "")) settings$agent$effort else profile$effort %||% "",
+    model = profile$model %||% "",
+    effort = profile$effort %||% "",
     max_turns = settings$agent$max_turns %||% 40,
     timeout_seconds = 60 * (settings$agent$timeout_minutes %||% 20),
     deny = c(login_files$production, ".Renviron"),
@@ -274,7 +282,7 @@ steps <- verify_note_issues(verify_note_functions(settled$steps, functions, sett
 updated <- character(0)
 if (length(settled$written_files) > 0) {
   replaced <- setdiff(rewritten$path[!file.exists(rewritten$path)], settled$written_files)
-  notes <- c(notes, update_project_blocks(steps, installed, catalogue, settings, texts, catalogue_prompt$suggested))
+  notes <- c(notes, update_project_blocks(steps, installed, catalogue, settings, texts, catalogue_prompt$suggested, planned_clients))
   updated <- c(settled$written_files, replaced, mock_paths$written, mock_paths$removed, setup_file, paths$main, paths$dependencies)
 }
 if (plan_line_changed) {

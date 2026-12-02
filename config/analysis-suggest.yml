@@ -147,8 +147,8 @@ engine: agent
 agent:
   max_turns: 40            # per step and round; the agent stops there
   timeout_minutes: 20      # per step and round
-  model: ""                # empty: the datashield-analysis profile's model
-  effort: ""               # empty: the profile's effort
+  # Model and effort: the workflow inputs model and effort, else the
+  # datashield-analysis profile of config/claude.yml (not set here).
 
 # A line in the real login file matching this is reported as a possible
 # plain-text credential (case-insensitive; comments are ignored).

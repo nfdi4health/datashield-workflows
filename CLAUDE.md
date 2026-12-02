@@ -38,7 +38,13 @@ the live caller used to validate changes before wider rollout.
     every dry run; callers set `dry-run: false` for real releases. Inputs
     `draft-release` (default `true`) and `release-comments` (default `false`,
     "Included in version X." on shipped issues/PRs) adjust the shared
-    config's GitHub step (#167, 2026-12-01). Uses a caller-root
+    config's GitHub step (#167, 2026-12-01). `release-branch` (default
+    `main`, #202, 2026-12-02): the checkout and, with the shared config,
+    semantic-release's `--branches`; an own `.releaserc.json` names its
+    branches itself. Where branches are named is listed in
+    `docs/branch-protection.qmd#branch-names` (development branch: caller
+    inputs `allowed-head`, `branch`, `review-branch`; release branch:
+    `release-branch` plus the release trigger's `branches:`). Uses a caller-root
     `.releaserc.json` if present, else this repo's `.releaserc.json`
     from the workflow's own commit. Pushes with the
     `resolve-push-token` App token → `commit-push-pat` → `GITHUB_TOKEN`.
@@ -165,7 +171,13 @@ the live caller used to validate changes before wider rollout.
     against the installed client functions. All scripts run in
     dsAnalysis's testing mode (DSLite + mock data from the plan), with one
     repair round. What passes is proposed via a `bot-suggest/analysis/*`
-    PR; scripts the analyst edited are never overwritten. Entry script
+    PR; scripts the analyst edited are never overwritten. On the subscription only runs
+    started by `subscription-logins` draft anything, as in the roxygen
+    and test bots (user, 2026-12-02). Default in all three (composite action
+    `subscription-gate`, tests `tests/shell/test-subscription-gate.sh`): a
+    personal repository's owner, an organization repository's direct
+    admins (its creator; not org owners or teams; read with the job's
+    token, else the App's; a failed lookup = not allowed). Entry script
     `R/suggest_datashield_analysis.R`, functions in
     `R/functions/analysis/`, settings `config/analysis-suggest.yml`
     (paths, markers, limits, variable types, …), wording
@@ -173,6 +185,10 @@ the live caller used to validate changes before wider rollout.
     project's own copy of either config is merged over the defaults key
     by key (`read_config_yaml()`), like every config file since v1 (before,
     the others replaced the whole file). Adjustments go there rather than into R.
+    Model and effort only from the inputs `model` / `effort` over the
+    `datashield-analysis` profile (`agent.model` / `agent.effort` removed
+    2026-12-02, user); no `max-tokens` input (the agent takes none; the
+    engine `calls` uses the profile's `max_tokens`).
     The variables come only from `config/variables.yml` (dsAnalysis's
     `initVariables()`, 2026-11-12, or written by hand; settings
     `paths.variables`, `read_variables_file()`); since 2026-12-01 (user,
@@ -254,8 +270,12 @@ the live caller used to validate changes before wider rollout.
     requests left out), and runs `R/triage_issue.R` through Claude Code
     (`TRIAGE_REPOSITORY`); the App posts. Triage authors are a list since
     then (gate `triage-authors`, `is_triage_comment()`, the implementer's
-    `triage-author`). Tests `tests/shell/test-triage-runner.sh`; docs
-    `issue-triage-runner.qmd`.
+    `triage-authors`). Tests `tests/shell/test-triage-runner.sh`; docs
+    `issue-triage-runner.qmd`. **Ran for real 2026-12-02** in
+    dsSupportClient (`request`, then `all`, the daily limit with
+    `bot-triage-waiting`), with the rest of the issue flow:
+    [dev-notes/issue-flow-test-2026-12.md](dev-notes/issue-flow-test-2026-12.md).
+    dsSupportClient stays on `runner-mode: all` (user).
   - `release-issues.yml` — closes issues with the release that ships
     their fix (2026-11-09, user's design): input `step`. `mark` (caller on
     `pull_request: closed` into `dev`, merged): issues the PR's description
@@ -267,17 +287,20 @@ the live caller used to validate changes before wider rollout.
     ships too; not "not planned") in the `dev` → `main` PR's description,
     replaced on each run; none is no failure. Input `branch` (default
     `dev`) for `mark`. `swap` (after the merge job): those issues get
-    `released-label` (`released`) instead. link and swap must sit in the
+    `released-label` (`released`) instead, and closes those still open
+    as completed with one comment: GitHub doesn't close them itself when
+    the merge is made with `GITHUB_TOKEN` (dsAnalysis' release test,
+    2026-12-02: #95 stayed open after #96's merge, its `Closes #95` in the
+    description). link and swap must sit in the
     release chain: `merge-pull-request.yml` merges with `GITHUB_TOKEN`,
     which starts no other workflow. Logic in the composite action
     `release-issues`; no checkout; `issues: write`, `pull-requests:
     write`. Tests `tests/shell/test-release-issues.sh`. Labels are created
     by GitHub on first use; colours belong in repo-governance's
-    `labels.json`. **Not yet tested live:** that GitHub closes the issues
-    when the release PR is merged with `GITHUB_TOKEN`.
+    `labels.json`.
   - `issue-label-check.yml` — first step of the issue flow
     ([dev-notes/issue-agents.md](dev-notes/issue-agents.md)), no Claude:
-    on `issues: labeled` removes the approval label (input `label`,
+    on `issues: labeled` removes the approval label (input `approval-label`,
     default `bot-proceed`) set by anyone not in `allowed-logins` (exact
     logins, required since 2026-11-09, no default; access level plays no
     part); on
@@ -311,7 +334,7 @@ the live caller used to validate changes before wider rollout.
     from commit messages; labels `bot-completed` / `bot-failed` /
     `bot-needs-input`; `bot-triaged` is exchanged for `bot-completed` only
     then, when the run is done and the pull request open (input
-    `label-triaged`, user 2026-11-17: a failed run, a question or a limit
+    `triaged-label`, user 2026-11-17: a failed run, a question or a limit
     keeps it); at a subscription limit `bot-in-progress` goes,
     `bot-proceed` stays, and a `repository_dispatch` `implementer-timer`
     to the target starts `implementer-timer.yml` there, which waits until
@@ -452,7 +475,9 @@ the live caller used to validate changes before wider rollout.
   External actions are pinned to commit SHAs with the version as a
   comment; Dependabot updates them — pin new ones the same way.
 - **Usage counting:** the Claude-assisted workflows (roxygen, tests,
-  analysis scripts, naming check, issue triage and its runner) and
+  analysis scripts, naming check, issue triage and its runner, the
+  implementer per issue: `proposed` = pull request opened, `nothing` =
+  question or limit, since 2026-12-02) and
   `authors-suggest.yml` end with a "Count this run"
   step — the composite action `count-run` — that downloads one file from
   the `usage-counter` pre-release, `<workflow>-<outcome>-<channel>`
@@ -472,10 +497,29 @@ the live caller used to validate changes before wider rollout.
   with its own `workflow:` name); the collector adds its files. Design:
   [dev-notes/usage-counting.md](dev-notes/usage-counting.md).
 - `docs/` — Quarto site, published to GitHub Pages by `REPO-publish-docs.yml`
-  (non-reusable, like `REPO-collect-usage.yml`). One page per workflow, grouped in the
-  sidebar via `docs/_quarto.yml` (sections: Getting started, Pull request
-  checks, Release, Bot suggestions, Analysis projects, Issue flow, Workflow upkeep;
-  Roadmap last, whose "Recent changes" section serves as release notes).
+  (non-reusable, like `REPO-collect-usage.yml`). **Overhauled 2026-12-02**
+  (user: DataSHIELD-centric, two audiences). Sidebar in `docs/_quarto.yml`:
+  *Start here* (`getting-started.qmd`: the common parts, explained once —
+  `how-it-works.qmd` caller files/versions/settings files/what runs where,
+  `github-tokens.qmd` App vs PAT vs `GITHUB_TOKEN` with the App's
+  permissions, `claude-setup.qmd` WIF and subscription,
+  `branch-protection.qmd` branch model and rulesets), *Package developers*
+  (`developers.qmd`: the path and complete setups; `overview.qmd`, Pull
+  request bots, Release, Issue flow with `issue-flow.qmd` as the overview:
+  both ways side by side, every file, secret and App permission, the case
+  without a runner repository), *Analysts* (`analysts.qmd`,
+  `datashield-analysis-suggest.qmd`, `analysis-plan.qmd` plan and
+  variables, `datashield-analysis-details.qmd` checks and settings),
+  *Building blocks* (`building-blocks.qmd`: the generic workflows),
+  Roadmap (release notes under `#recent-changes`, "Not yet proven" in line
+  with STILL OPEN), *Drafts* (ds-naming) last. One page per workflow; a
+  moved page gets `aliases`. Common things are explained only in *Start
+  here*: workflow pages link there.
+  **Wording (user, 2026-12-02):** the pull request a bot opens is a
+  "bot PR" everywhere in the docs (not "suggestion PR" or "sub-PR";
+  introduced once in `suggestions.qmd`; workflow, file and branch names
+  stay), and the catalogue is the "DataSHIELD package catalogue
+  (FederatedMethods/packages)", linked to packages.datashield.org.
   A long
   page gets sub-pages as a nested sidebar section whose `href` is the main
   page: Test suggestions (`test-suggest-review.qmd`,
@@ -486,7 +530,9 @@ the live caller used to validate changes before wider rollout.
   background goes to sub-pages. Inputs/secrets/permissions tables are
   generated from the workflow YAML by `docs/_shortcodes/workflow.lua`
   (`wf-inputs`, `wf-secrets`, `wf-permissions`); `example` includes a file
-  from `examples/` — generic caller files, `@main`. The tables follow
+  from `examples/` — generic caller files, `@v1` (variants: `*-minimal.yml`,
+  `*-subscription.yml`, `datashield-analysis-suggest-wif.yml`,
+  `examples/issue-flow/`; shown as tabs). The tables follow
   workflow changes automatically; page prose, examples and
   `docs/roadmap.qmd` are updated in a batched docs pass when the user asks
   — until then, note what's needed under "Docs pending" in STILL OPEN.
@@ -531,8 +577,9 @@ Details per workflow: [dev-notes/roxygen-suggest.md](dev-notes/roxygen-suggest.m
   no `config` package, no `R_CONFIG_ACTIVE`). **Inputs per Claude call** (2026-11-09, user): model,
   max-tokens and effort, named after what the call does where a workflow
   has several (`review-*` / `classification-*` in tests, `triage-*` in
-  triage; plain `model` / `max-tokens` / `effort` in roxygen, analysis,
-  naming check). Passed as `CLAUDE_MODEL_<PROFILE>`,
+  triage; plain `model` / `max-tokens` / `effort` in roxygen and the
+  naming check; the analysis bot only `model` / `effort`, since 2026-12-02:
+  its agent takes no token limit, and the engine `calls` uses the profile's). Passed as `CLAUDE_MODEL_<PROFILE>`,
   `CLAUDE_MAX_TOKENS_<PROFILE>`, `CLAUDE_EFFORT_<PROFILE>` (profile in
   capitals, `_` for `-`); `claude_settings()` lets them replace the
   profile's, also where no caller checkout exists (triage), and stops on
@@ -641,26 +688,15 @@ Everything planned in [dev-notes/v1-planning.md](dev-notes/v1-planning.md)
 §1–§6 is built; what is left:
 - **Switch on this repository's releases:** the repository variable
   `RELEASE_ENABLED` to `true` (`REPO-release.yml` is skipped until then; no
-  `vX` tag exists yet). Then examples and docs pin `@v1` instead of
-  `@main`, and callers move to `@v1`.
+  `vX` tag exists yet). Examples and docs already pin `@v1` (2026-12-02),
+  which only resolves once the tag exists; then callers move to `@v1`.
 - **Delete the `usage-data` branch** (the old collector's; counting is in
   `nfdi4health/datashield-kpi-reporting`).
-- **Docs pending:**
-  - the issue flow pages (user, 2026-12-01: important, "really good"):
-    complete, working examples for both ways, API (WIF) and subscription
-    (runner), side by side: every caller file, secret, App permission and
-    where each lives; also the case without a separate runner (the target
-    repository as its own runner: works, but the subscription token then
-    sits in a repository others can push to);
-  - `test-suggest.qmd`: the report's "Hard to test", tests run against
-    the installed package;
-  - `roxygen-suggest.qmd` and `suggestion-choices.qmd`: man pages come
-    along with the suggestions;
-  - "Under the hood" roxygen page: `create_roxygen_bug_issue()`;
-  - `implementer.qmd`: the sandbox probe (what it checks, the runner's
-    weekly caller);
-  - the analysis pages: the wait before a box run (`box-wait-minutes`),
-    the collapsed report sections.
+- **Docs:** overhauled 2026-12-02, nothing pending. After the v1 test
+  round, check the issue flow page against what ran (the case without a
+  runner repository is documented but was never run), and dsAnalysis'
+  caller template and README, which still say `@main` and the old
+  federation rule claim.
 
 ### Built, not yet confirmed in real CI
 
@@ -669,18 +705,21 @@ Everything planned in [dev-notes/v1-planning.md](dev-notes/v1-planning.md)
   `man/`, bug issues per file and per function, "Hard to test", the run
   against the installed package, deletion notes, cache reads, the
   checkboxes and the outcome record, a full review on the subscription).
-- The release chain for real (`dry-run: false`): the version write
-  (`desc_set_version()`, skipped in dry runs) and that GitHub closes the
-  issues `release-issues.yml` links when the release PR is merged with
-  `GITHUB_TOKEN`.
-- `cran-submit.yml` (in no caller yet) and the `cran-hotfix` rerun of
-  `cran-wait-check.yml`.
+- `release-issues.yml`'s `swap` closing the released issues itself
+  (2026-12-02, after GitHub left them open). Confirmed that day in
+  dsAnalysis' first real release (1.0.0): the version and NEWS.md commit,
+  the tag, the release published directly (`draft-release: false`),
+  `cran-submit.yml` as a dry run, the wait check failing on a recent
+  `cran-*` tag and passing after `cran-hotfix`, `merge-pull-request.yml`
+  with `head-sha`. Found on the way: the wait check never read the tags
+  (#193), the merge step merged a closed PR (#196), and repo-governance's
+  `protect-main-packages` / `protect-main-cran` lacked the App as bypass
+  actor, so the release push was rejected (repo-governance #21).
 - Analysis bot: the planned-packages boxes (`boxes` job).
-- Triage through the runner (`issue-triage-runner.yml`).
-- Implementer: the sandbox probe (`sandbox-probe.yml`, weekly from the
-  runner) with claude-code-action 1.0.273+ and its two credential helper
-  checks, and the format of Claude Code's limit message (`parseLimit()`,
+- Implementer: the format of Claude Code's limit message (`parseLimit()`,
   only when a run hits the limit; not waited for, user 2026-12-02).
+- Issue flow: what needs a second account (the approval or request label
+  set by a login that isn't listed, an objection by a third person).
 - `workflow-graphs.yml`'s one-line note on pull requests.
 - The DataSHIELD naming workflows (see below).
 
@@ -707,6 +746,13 @@ Everything planned in [dev-notes/v1-planning.md](dev-notes/v1-planning.md)
   Permission denied`). Find the setting before moving them back. Everything
   else stays on `ubuntu-latest`; if installs get slow, check P3M first.
 - **Shared caching for `r-cmd-check.yml`** — flagged, not started.
+- **Issue flow, from the test of 2026-12-02** (six follow-ups in
+  [dev-notes/issue-flow-test-2026-12.md](dev-notes/issue-flow-test-2026-12.md)):
+  a duplicate pointing to the newer issue, R's install time for a
+  20-second triage, the runner installing R before the daily limit is
+  checked, extra triage runs started by the App's own labels and comments,
+  `claude[bot]` as author of the implementer's commits, `status.csv`'s
+  empty fields right after a run.
 - **Roxygen and test bots through the runner repository** (user,
   2026-12-02: after v1, not breaking: optional inputs only). Sketch in
   [dev-notes/claude-subscription-auth.md](dev-notes/claude-subscription-auth.md),

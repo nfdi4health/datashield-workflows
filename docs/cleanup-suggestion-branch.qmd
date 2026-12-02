@@ -15,7 +15,7 @@ A branch that open bot pull requests still target is kept: if you merge
 a pull request while its roxygen or test suggestions are still open, its
 branch stays until the last of them is merged or closed, and is deleted
 then (only a `bot-suggest/*` or `agent-suggest/*` branch whose own pull
-request is closed). Deleting it earlier would leave those suggestion pull
+request is closed). Deleting it earlier would leave those bot pull
 requests without a base.
 
 Branches with other names, e.g. your own feature branches, are never
@@ -27,7 +27,7 @@ fork's.
 {{< example cleanup-suggestion-branch.yml >}}
 
 The workflow only runs if this caller exists on the **base branch** of the
-closed pull request: for suggestion PRs that is your feature branch, for
+closed pull request: for bot PRs that is your feature branch, for
 scheduled runs and [full reviews](suggestions.qmd#full-review) usually
 `dev`. Adding it to `dev` covers both,
 since feature branches start from there.

@@ -49,7 +49,7 @@ on:
         type: number
         default: 45
     secrets:
-      CODECOV_TOKEN:
+      codecov-token:
         description: 'Codecov token. Optional: without one, a refused upload gives a warning, not a failed check.'
         required: false
 
@@ -174,7 +174,7 @@ jobs:
         if: ${{ inputs.run-codecov && matrix.os == fromJSON(inputs.os-list)[0] && matrix.r-version == fromJSON(inputs.r-version-list)[0] }}
         shell: Rscript {0}
         env:
-          CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+          CODECOV_TOKEN: ${{ secrets.codecov-token }}
         # Without a token the upload is optional: Codecov refuses tokenless
         # uploads for most repositories, which then gives a warning, not a
         # failed check. With a token a failed upload still fails it.

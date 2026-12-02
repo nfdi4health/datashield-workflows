@@ -29,7 +29,7 @@ subscription, and leave the rest on the API.
 3. The runner checks the issue again (open, not approved, not triaged in the
    meantime; a request: set by a login in `allowed-logins`), applies the
    daily limit, triages through Claude Code and posts the comment as your App.
-   The runs wait in the same queue as the implementer, so a triage can wait
+   The runs wait in the one subscription queue, with the implementer's, so a triage can wait
    behind a long run.
 
 `runner-mode` says which issues go:
@@ -61,6 +61,9 @@ the run's warning names it, and `bot-triage` asks again once it is fixed.
 
 ## Setting it up
 
+The complete setup with all files is "Way B" on the
+[issue flow](issue-flow.qmd#setup) page.
+
 You need the implementer's setup, or the same parts:
 
 | Where | What |
@@ -76,7 +79,7 @@ The runner's caller:
 In the target, the triage caller gets `runner-repository`, `runner-mode`
 and the App secrets ([example](issue-triage.qmd#example)). With
 `runner-mode: all` it needs no Anthropic secrets. If you also use the
-implementer, give its `triage-author` both authors
+implementer, give its `triage-authors` both authors
 (`github-actions[bot] your-app[bot]`), so it finds specs from either.
 
 ## Secrets

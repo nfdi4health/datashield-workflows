@@ -16,7 +16,7 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
-    uses: nfdi4health/datashield-workflows/.github/workflows/authors-suggest.yml@main
+    uses: nfdi4health/datashield-workflows/.github/workflows/authors-suggest.yml@v1
     secrets:
       app-client-id: ${{ secrets.APP_CLIENT_ID }}
       app-private-key: ${{ secrets.APP_PRIVATE_KEY }}

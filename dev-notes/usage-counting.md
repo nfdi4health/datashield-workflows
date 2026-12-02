@@ -157,8 +157,11 @@ repo (columns, same-day replace, next day).
   `datashield-analysis-suggest`, `ds-naming-check`, `issue-triage`
   (only runs that reached Claude; `proposed` = comment posted, via
   `triage_issue.R`'s `updated_files.txt`) and `issue-triage-runner`
-  (only runs that triaged something). The release has all 42 files
-  (7 × 3 × 2), plus six `literature-watch-*` files: the hub moved
+  (only runs that triaged something); since 2026-12-02 also
+  `implement-issue` (user: "a central feature"; per issue, in the `finish`
+  job: `proposed` = pull request opened, `nothing` = question or limit,
+  `failed` = failed run; `REPO-collect-usage.yml` adds its six files). The
+  release had all 42 files (7 × 3 × 2) before that, plus six `literature-watch-*` files: the hub moved
   (2026-11-19) and no longer counts; their files stay because they have
   downloads. The first section above ("only four") is out of date.
 - **Release channel from v1:** `count-run.sh` compares the commit the

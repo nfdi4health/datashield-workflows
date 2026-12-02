@@ -85,7 +85,7 @@ on:
         required: false
         type: number
         default: 150
-      triage-author:
+      triage-authors:
         description: 'The logins that write triage comments, separated by commas or spaces: github-actions[bot] (issue-triage.yml on the API) and, with triage in the runner (issue-triage-runner.yml), the App''s `<slug>[bot]`.'
         required: false
         type: string
@@ -120,32 +120,32 @@ on:
         required: false
         type: string
         default: 'implementer-timer'
-      label-proceed:
+      approval-label:
         required: false
         type: string
         default: 'bot-proceed'
-      label-in-progress:
+      in-progress-label:
         required: false
         type: string
         default: 'bot-in-progress'
-      label-completed:
+      completed-label:
         required: false
         type: string
         default: 'bot-completed'
-      label-failed:
+      failed-label:
         required: false
         type: string
         default: 'bot-failed'
-      label-needs-input:
+      needs-input-label:
         required: false
         type: string
         default: 'bot-needs-input'
-      label-suspicious:
+      suspicious-label:
         required: false
         type: string
         default: 'bot-suspicious'
-      label-triaged:
-        description: 'The triage''s label, exchanged for label-completed once the run is done and the pull request open; a failed run, a question or a limit keeps it.'
+      triaged-label:
+        description: 'The triage''s label, exchanged for completed-label once the run is done and the pull request open; a failed run, a question or a limit keeps it.'
         required: false
         type: string
         default: 'bot-triaged'
@@ -163,18 +163,18 @@ on:
 env:
   TARGETS: ${{ inputs.targets }}
   ALLOWED_LOGINS: ${{ inputs.allowed-logins }}
-  TRIAGE_AUTHOR: ${{ inputs.triage-author }}
+  TRIAGE_AUTHOR: ${{ inputs.triage-authors }}
   SPEC_CATEGORIES: ${{ inputs.spec-categories }}
   TYPE_LABELS: ${{ inputs.type-labels }}
   ISSUE_TYPES: ${{ inputs.issue-types }}
   OPEN_PULL_REQUEST: ${{ inputs.open-pull-request }}
-  LABEL_PROCEED: ${{ inputs.label-proceed }}
-  LABEL_IN_PROGRESS: ${{ inputs.label-in-progress }}
-  LABEL_COMPLETED: ${{ inputs.label-completed }}
-  LABEL_FAILED: ${{ inputs.label-failed }}
-  LABEL_NEEDS_INPUT: ${{ inputs.label-needs-input }}
-  LABEL_SUSPICIOUS: ${{ inputs.label-suspicious }}
-  LABEL_TRIAGED: ${{ inputs.label-triaged }}
+  LABEL_PROCEED: ${{ inputs.approval-label }}
+  LABEL_IN_PROGRESS: ${{ inputs.in-progress-label }}
+  LABEL_COMPLETED: ${{ inputs.completed-label }}
+  LABEL_FAILED: ${{ inputs.failed-label }}
+  LABEL_NEEDS_INPUT: ${{ inputs.needs-input-label }}
+  LABEL_SUSPICIOUS: ${{ inputs.suspicious-label }}
+  LABEL_TRIAGED: ${{ inputs.triaged-label }}
 
 jobs:
   pick:
@@ -1003,6 +1003,28 @@ jobs:
           PR: ${{ needs.publish.outputs.pr }}
           ROUNDS: ${{ needs.publish.outputs.rounds }}
           PAUSED_UNTIL: ${{ needs.publish.outputs.paused_until }}
+
+      # Counts this issue's run once, anonymously (see docs: usage
+      # counting): proposed = a pull request opened, failed = the run
+      # failed, nothing = a question or a limit. count-run reads the
+      # outcome from the job status and updated_files.txt.
+      - name: The outcome to count
+        id: count-outcome
+        continue-on-error: true
+        env:
+          RESULT: ${{ needs.publish.outputs.result || 'failed' }}
+        run: |
+          rm -f updated_files.txt
+          if [ "$RESULT" = "completed" ]; then echo "pull request" > updated_files.txt; fi
+          if [ "$RESULT" = "failed" ]; then echo "status=failure" >> "$GITHUB_OUTPUT"; else echo "status=success" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Count this run
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        uses: $/.github/actions/count-run
+        with:
+          workflow: implement-issue
+          job-status: ${{ steps.count-outcome.outputs.status || job.status }}
 
       # The next issue in a new run, started with GITHUB_TOKEN (allowed for
       # workflow_dispatch), while an approved issue is waiting. A run that

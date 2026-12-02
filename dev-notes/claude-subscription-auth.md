@@ -183,8 +183,16 @@ into files (e.g. `schemas/*.yml`) lets non-R consumers use them.
   `log_claude_code_usage()`.
 - `roxygen-suggest.yml`, `test-suggest.yml`: secret
   `claude-code-oauth-token`, the WIF secrets optional (with both, WIF is
-  used); input `subscription-logins` (default: the repository owner) — a
-  run started by anyone else is skipped with a notice. Claude Code is
+  used); input `subscription-logins` — a run started by anyone else is
+  skipped with a notice. Default (2026-12-02, user; composite action
+  `subscription-gate`, also in the analysis bot): a personal repository's
+  owner; an organization repository's direct admin collaborators
+  (`collaborators?affiliation=direct&permission=admin`: its creator, not
+  the organization's owners or teams unless added by name), read with
+  the job's `GITHUB_TOKEN`, else the App's token; a failed lookup means not
+  allowed. Side effects: a later direct admin qualifies too; the creator
+  stops qualifying when their direct access goes. Not yet run in an
+  organization's repository. Claude Code is
   installed only for such runs.
 - The analysis agent (item O) uses the same `read_claude_code_result()`
   and `log_claude_code_usage()`; its own `read_agent_result()` is gone.
@@ -261,7 +269,7 @@ can start. Re-read the terms when building.
   `<!-- bot-triage-request -->`, left out of the limit), Claude Code 2.1.312.
 - Triage authors are a list everywhere: the gate (`TRIAGE_AUTHORS`),
   `is_triage_comment()` / `triage_authors()` in R, the implementer's
-  `triage-author` (now a list).
+  `triage-authors` (now a list).
 - Tests: `tests/shell/test-triage-runner.sh` (22), gate (2 new), testthat
   (2 new), node (1 new). Docs: `issue-triage-runner.qmd`, examples.
 - A failed triage (most often the subscription's usage limit) gets the

@@ -15,6 +15,12 @@
 # helper (path of the try helper), template (the agent part), untestable
 # (functions DSLite can't run, which the try helper skips).
 ask_agent_for_scripts <- function(context, prompt, tool) {
+  # The try helper, however the agent spells its path (as given, with "./",
+  # or absolute): a real run once refused a call to it (2026-12-02).
+  helper_rules <- function(helper) {
+    forms <- unique(c(helper, paste0("./", sub("^\\./", "", helper)), normalizePath(helper, mustWork = FALSE)))
+    sprintf("Bash(Rscript %s:*)", forms)
+  }
   a <- context$agent
   dir <- ".agent"
   dir.create(dir, showWarnings = FALSE)
@@ -33,7 +39,7 @@ ask_agent_for_scripts <- function(context, prompt, tool) {
     "--json-schema", paste(readLines(file.path(dir, "schema.json"), warn = FALSE), collapse = ""),
     "--settings", file.path(dir, "settings.json"),
     "--tools", "Read,Write,Edit,Glob,Grep,Bash",
-    "--allowedTools", sprintf("Read,Glob,Grep,Edit(./%1$s/**),Bash(Rscript %2$s:*)", dir, a$helper),
+    "--allowedTools", paste(c("Read,Glob,Grep", sprintf("Edit(./%s/**)", dir), helper_rules(a$helper)), collapse = ","),
     "--permission-mode", "dontAsk",
     "--max-turns", as.character(a$max_turns))
   if (nzchar(a$model %||% "")) args <- c(args, "--model", a$model)

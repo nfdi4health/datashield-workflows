@@ -16,7 +16,10 @@
 #         none, which is no failure: a release without issues goes ahead.
 #         Removing NEXT_LABEL by hand takes an issue out of the release.
 #   swap  After the release pull request was merged: the issues of that block
-#         lose NEXT_LABEL and get RELEASED_LABEL.
+#         lose NEXT_LABEL and get RELEASED_LABEL, and those still open are
+#         closed as completed, with one comment. GitHub doesn't close them
+#         itself when the merge was made with GITHUB_TOKEN, as the release
+#         chain's merge is (seen in dsAnalysis' release test, 2026-12-02).
 #
 # Only issues of this repository, never pull requests. Reads the event file
 # and the API, so no text of a pull request or issue is written into a
@@ -130,6 +133,12 @@ case "$STEP" in
       remove_label "$n" "$NEXT_LABEL"
       add_label "$n" "$RELEASED_LABEL"
       echo "#$n: $RELEASED_LABEL."
+      if is_open_issue "$n"; then
+        gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$n/comments" \
+          -f body="Closed with the release pull request #$pr." > /dev/null
+        gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$n" -f state=closed -f state_reason=completed > /dev/null
+        echo "#$n: closed."
+      fi
     done <<< "$numbers"
     ;;
 

@@ -23,11 +23,6 @@ on:
         required: false
         type: string
         default: ''
-      max-tokens:
-        description: 'Most tokens per answer for drafting the analysis scripts, thinking included; a model that thinks needs room for it. 0: the config''s.'
-        required: false
-        type: number
-        default: 0
       box-wait-minutes:
         description: 'How long the workflow waits after a package box was ticked or unticked in the bot''s pull request before it drafts again, so several boxes can be changed one after the other; each change restarts the wait. The job holds a runner meanwhile. 0: no wait.'
         required: false
@@ -43,9 +38,14 @@ on:
         required: false
         type: string
         default: ''
+      subscription-logins:
+        description: 'With claude-code-oauth-token: who may start a run that uses the subscription (exact logins, separated by commas or spaces). Empty: in a personal repository its owner, in an organization''s repository its direct admins (whoever created it; not the organization''s owners or teams unless added to the repository by name). Runs started by anyone else are skipped, so nobody else''s push uses your subscription.'
+        required: false
+        type: string
+        default: ''
     secrets:
       claude-code-oauth-token:
-        description: 'Token of your Claude subscription (claude setup-token). Use this or the three Anthropic IDs below; with it, Claude Code drafts the scripts as an agent, on your subscription. Only for projects you run yourself.'
+        description: 'Token of your Claude subscription (claude setup-token). Use this or the three Anthropic IDs below; with it, Claude Code drafts the scripts as an agent, on your subscription. Only runs started by `subscription-logins` use it.'
         required: false
       anthropic-organization-id:
         description: 'Anthropic organization ID (WIF; instead of claude-code-oauth-token).'
@@ -137,6 +137,7 @@ jobs:
     timeout-minutes: 180
     env:
       USE_WIF: ${{ secrets.anthropic-organization-id != '' }}
+      USE_SUBSCRIPTION: ${{ secrets.claude-code-oauth-token != '' && secrets.anthropic-organization-id == '' }}
     permissions:
       id-token: write
       contents: write
@@ -191,6 +192,19 @@ jobs:
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
           npm install -g --no-fund --no-audit @anthropic-ai/claude-code@2.1.312
 
+      # A subscription is one person's: only runs they (or the listed
+      # logins) start use it, as in the roxygen and test bots
+      # (dev-notes/claude-subscription-auth.md).
+      - name: Subscription — who started this run
+        id: subscription
+        if: inputs.self-test-fixture == '' && env.USE_SUBSCRIPTION == 'true'
+        uses: $/.github/actions/subscription-gate
+        with:
+          logins: ${{ inputs.subscription-logins }}
+          token: ${{ github.token }}
+          app-client-id: ${{ secrets.app-client-id }}
+          app-private-key: ${{ secrets.app-private-key }}
+
       - name: Get Anthropic access token
         id: anthropic_auth
         if: env.USE_WIF == 'true' && inputs.self-test-fixture == ''
@@ -201,12 +215,12 @@ jobs:
           federation-rule-id: ${{ secrets.anthropic-federation-rule-id }}
 
       - name: Draft and test the analysis scripts
+        if: steps.subscription.outputs.ok != 'false'
         env:
           ANTHROPIC_API_KEY: ${{ inputs.self-test-fixture != '' && 'self-test' || steps.anthropic_auth.outputs.access-token }}
-          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.claude-code-oauth-token }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ steps.subscription.outputs.ok == 'true' && secrets.claude-code-oauth-token || '' }}
           CLAUDE_RECORDED_ANSWERS: ${{ inputs.self-test-fixture != '' && format('.shared-workflows/tests/fixtures/claude-answers/{0}.json', inputs.self-test-fixture) || '' }}
           CLAUDE_MODEL_DATASHIELD_ANALYSIS: ${{ inputs.model }}
-          CLAUDE_MAX_TOKENS_DATASHIELD_ANALYSIS: ${{ inputs.max-tokens }}
           CLAUDE_EFFORT_DATASHIELD_ANALYSIS: ${{ inputs.effort }}
           # For renewing the token in a long run (refresh_anthropic_token()).
           ANTHROPIC_ORG_ID: ${{ secrets.anthropic-organization-id }}
@@ -238,14 +252,14 @@ jobs:
 
       - name: Resolve push token
         id: push_token
-        if: inputs.self-test-fixture == ''
+        if: inputs.self-test-fixture == '' && steps.subscription.outputs.ok != 'false'
         uses: $/.github/actions/resolve-push-token
         with:
           client-id: ${{ secrets.app-client-id }}
           app-private-key: ${{ secrets.app-private-key }}
 
       - name: Propose the scripts
-        if: inputs.self-test-fixture == ''
+        if: inputs.self-test-fixture == '' && steps.subscription.outputs.ok != 'false'
         uses: $/.github/actions/commit-updated-files
         with:
           scan-mode: changed

@@ -32,7 +32,7 @@ Entry script: `R/suggest_roxygen.R`. Per file in `files_to_check.txt`:
    (`format_roxygen_summary()`), repeated in the link comment on the
    originating PR. Without a suggestion PR, bugs go to a comment on the
    originating PR (`comment_once()`). In a sweep they go to that month's
-   issue "Roxygen sweep: possible bugs in the code (YYYY-MM)"
+   issue "Roxygen documentation: possible bugs from the full review (YYYY-MM)"
    (`report_sweep_code_issues()`); a rerun comments on the open one
    instead of opening another. This needs `issues: write`, which callers
    grant since 2026-09-30 (user's decision); before, it was log only.

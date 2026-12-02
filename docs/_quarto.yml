@@ -7,8 +7,9 @@ shortcodes:
 
 website:
   title: "datashield-workflows"
-  description: "Reusable GitHub Actions workflows for R packages and DataSHIELD analysis projects"
+  description: "Reusable GitHub Actions workflows for DataSHIELD packages and DataSHIELD analysis projects"
   repo-url: https://github.com/nfdi4health/datashield-workflows
+  repo-subdir: docs
   repo-actions: [source, issue]
   page-navigation: true
   navbar:
@@ -22,67 +23,74 @@ website:
     contents:
       - href: index.qmd
         text: Home
-      - section: "Getting started"
+      - section: "Start here"
         href: getting-started.qmd
         contents:
-          - overview.qmd
+          - how-it-works.qmd
+          - github-tokens.qmd
+          - claude-setup.qmd
           - branch-protection.qmd
-      - section: "Pull request checks"
+      - section: "Package developers"
+        href: developers.qmd
+        contents:
+          - overview.qmd
+          - section: "Pull request bots"
+            href: suggestions.qmd
+            contents:
+              - suggestion-choices.qmd
+              - authors-suggest.qmd
+              - roxygen-suggest.qmd
+              - section: "Test suggestions"
+                href: test-suggest.qmd
+                contents:
+                  - test-suggest-review.qmd
+                  - test-suggest-datashield.qmd
+              - section: "Under the hood"
+                href: suggestions-internals.qmd
+                contents:
+                  - suggestions-internals-roxygen.qmd
+                  - suggestions-internals-tests.qmd
+          - section: "Release"
+            href: release.qmd
+            contents:
+              - package-release.qmd
+              - release-issues.qmd
+              - cran.qmd
+          - section: "Issue flow"
+            href: issue-flow.qmd
+            contents:
+              - issue-triage.qmd
+              - issue-triage-runner.qmd
+              - issue-label-check.qmd
+              - implementer.qmd
+      - section: "Analysts"
+        href: analysts.qmd
+        contents:
+          - datashield-analysis-suggest.qmd
+          - analysis-plan.qmd
+          - datashield-analysis-details.qmd
+      - section: "Building blocks"
+        href: building-blocks.qmd
         contents:
           - r-cmd-check.qmd
           - commitlint.qmd
           - require-head-branch.qmd
-      - section: "Release"
-        contents:
-          - release.qmd
-          - package-release.qmd
           - merge-pull-request.qmd
           - create-issue.qmd
           - trigger-release-publish.qmd
-          - release-issues.qmd
-          - cran.qmd
-      - section: "Bot suggestions"
-        contents:
-          - suggestions.qmd
-          - suggestion-choices.qmd
-          - authors-suggest.qmd
-          - roxygen-suggest.qmd
-          - section: "Test suggestions"
-            href: test-suggest.qmd
-            contents:
-              - test-suggest-review.qmd
-              - test-suggest-datashield.qmd
-          - claude-setup.qmd
           - cleanup-suggestion-branch.qmd
-          - section: "Under the hood"
-            href: suggestions-internals.qmd
-            contents:
-              - suggestions-internals-roxygen.qmd
-              - suggestions-internals-tests.qmd
-      - section: "Analysis projects"
-        contents:
-          - section: "DataSHIELD analysis scripts"
-            href: datashield-analysis-suggest.qmd
-            contents:
-              - datashield-analysis-details.qmd
-      - section: "DataSHIELD naming (draft)"
-        href: ds-naming.qmd
-        contents:
-          - ds-naming-rules.qmd
-      - section: "Issue flow"
-        contents:
-          - issue-label-check.qmd
-          - issue-triage.qmd
-          - issue-triage-runner.qmd
-          - implementer.qmd
-      - section: "Workflow upkeep"
-        contents:
           - workflow-keepalive.qmd
           - section: "Workflow graphs"
             href: workflow-graphs.qmd
             contents:
               - workflow-graphs-details.qmd
       - roadmap.qmd
+      - section: "Drafts"
+        contents:
+          - section: "DataSHIELD naming (draft)"
+            href: ds-naming.qmd
+            contents:
+              - ds-naming-rules.qmd
 
 format:
   html:

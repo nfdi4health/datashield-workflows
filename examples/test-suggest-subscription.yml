@@ -1,0 +1,36 @@
+# The test caller on your Claude subscription instead of an Anthropic
+# organization: for a repository you run on your own. Only runs started by
+# the logins in subscription-logins use the token; others are skipped.
+name: Test Suggestions
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    branches: [dev]
+    paths: ['R/**']
+  workflow_dispatch:
+    inputs:
+      scope:
+        description: 'changed: what changed since the last review; all: every R file (a full review)'
+        type: choice
+        options: [changed, all]
+        default: changed
+
+jobs:
+  suggest-tests:
+    permissions:
+      id-token: write
+      contents: write
+      pull-requests: write
+      issues: write
+      actions: read
+      checks: read
+    uses: nfdi4health/datashield-workflows/.github/workflows/test-suggest.yml@v1
+    with:
+      review-scope: ${{ inputs.scope || 'changed' }}
+      datashield-type: client          # or server, utility
+      subscription-logins: your-login  # default: the owner, or an organization repository's direct admins
+    secrets:
+      claude-code-oauth-token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}   # from `claude setup-token`
+      app-client-id: ${{ secrets.APP_CLIENT_ID }}
+      app-private-key: ${{ secrets.APP_PRIVATE_KEY }}

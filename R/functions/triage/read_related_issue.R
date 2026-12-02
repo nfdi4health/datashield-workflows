@@ -1,6 +1,6 @@
 # One issue the triage compares against, with its discussion: title, state,
 # body and comments, oldest first, each with who wrote it, as text for the
-# prompt. Other bots' comments stay (the test bot's "still failing" updates
+# prompt. Other bots' comments stay (the test bot's "found again" updates
 # are the discussion of the issues it opens); triage's own are left out,
 # being only a summary of the issue (as in triage_history(), only
 # the triage authors' count, is_triage_comment()). Cut to settings$max_related_chars: the body keeps at most a third
