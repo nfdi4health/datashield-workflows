@@ -108,7 +108,7 @@ jobs:
             jq --argjson draft "$DRAFT_RELEASE" --argjson comments "$RELEASE_COMMENTS" \
               '(.plugins[] | select(type == "array" and .[0] == "@semantic-release/github") | .[1]) |=
                  (.draftRelease = $draft
-                  | if $comments then .successComment = "Included in version ${nextRelease.version}." else . end)' \
+                  | if $comments then (.successComment = "Included in version ${nextRelease.version}." | del(.successCommentCondition)) else . end)' \
               .shared-config/.releaserc.json > .shared-config/releaserc-run.json
             ARGS+=(--extends ./.shared-config/releaserc-run.json --branches "$RELEASE_BRANCH")
           fi
