@@ -67,6 +67,17 @@ the fixes and additions of version 1; breaking changes only come with
     `pull_request: types: [edited]` for the package boxes.
   See [the plan and the variables](analysis-plan.qmd).
 - **Issue label check:** `allowed-logins` is required, with no default.
+- **Renamed inputs** elsewhere (all lower case with hyphens; a caller
+  still using an old name fails at the start):
+  - issue label check: `label` → `approval-label`;
+  - implementer: `label-proceed` → `approval-label`, the other
+    `label-<name>` inputs → `<name>-label` (e.g. `label-triaged` →
+    `triaged-label`), `triage-author` → `triage-authors`;
+  - merge pull request: `pr_number` → `pr-number`;
+  - create issue: `pr_author`, `run_url`, `extra_assignees` →
+    `pr-author`, `run-url`, `extra-assignees`;
+  - R CMD check: the secret `CODECOV_TOKEN` → `codecov-token` (write
+    `codecov-token: ${{ secrets.CODECOV_TOKEN }}`).
 - **Suggestion choices:** add the event type `closed` to the caller; the
   bots' callers add `ready_for_review`, so drafts are skipped until they
   are marked ready.
