@@ -270,3 +270,36 @@ can start. Re-read the terms when building.
 - Not yet run: the dispatch from a target, the App's comment, the waiting
   label in a real repository (repo-governance's `labels.json` should get
   `bot-triage-waiting`).
+
+## Roxygen and test bots through the runner (plan, after v1)
+
+User, 2026-12-02: wanted, but after v1. Not breaking: everything is
+optional inputs; a caller without them works as now. Sketch:
+
+- **Target** (`roxygen-suggest.yml`, `test-suggest.yml`): new inputs
+  `runner-repository`, `runner-workflow`, `runner-ref`. Scope, checkout and
+  `determine-changes.sh` run here as now (they need this repository's run
+  history). Then a route step like triage's: actor in
+  `subscription-logins` → hand over; else the API if its secrets are set;
+  else not reviewed. The hand-over is one JSON input (`handover`):
+  repository, kind, branch, mode, files, sub-branch, reviewed and base
+  revision, rebuild, PR number, actor, and the target's settings
+  (`toJSON(inputs)`: datashield-type, accept-reasons, models, …), sent
+  with `dispatch-runner`. "Record review" runs here at the hand-over; the
+  usage count is the runner's.
+- **Runner**: the same reusable workflows with `handover` set: no scope
+  resolution, an App token for the target (contents, pull requests,
+  issues: write), checkout of the target's branch (commit-updated-files
+  needs a named branch), the R scripts and `commit-updated-files.sh` with
+  the target's name instead of `GITHUB_REPOSITORY` (`TARGET_REPOSITORY`,
+  only these three places use it), settings from the hand-over. A caller
+  file in the runner (`bot-suggest-runner.yml`, workflow_dispatch input
+  `handover`, a job per kind) in the `claude-subscription` group with
+  `queue: max`: a full review (1.5 h for dsAnalysis' 41 files) holds up
+  triage and the implementer meanwhile.
+- **Open:** a hand-over whose runner run fails is recorded as reviewed in
+  the target (the next PR push still reviews its own commits; a manual
+  run catches up). The runner as the package repository itself works too,
+  but is the same as the direct subscription that exists already (token in
+  a repository others can push to).
+

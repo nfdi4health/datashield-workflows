@@ -261,6 +261,11 @@ issues?
   will keep them running without each repository adding its own fix.~~
   Available: [Workflow keepalive](workflow-keepalive.qmd).
 - **Caching for R CMD check**, to speed up repeated runs.
+- **Roxygen and test suggestions on a Claude subscription through a
+  separate runner repository**, as [triage](issue-triage-runner.qmd)
+  already can, so the subscription token stays out of the package
+  repositories. Until then: the API, or the subscription token in the
+  package repository itself.
 - **Real coverage data** for the test suggestions, e.g. how much each
   proposed test adds.
 - **Analysis scripts, next stages:** models with the assumption checks
