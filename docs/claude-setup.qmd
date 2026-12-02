@@ -152,15 +152,8 @@ What to know:
 - **Usage** counts towards your subscription's limits (per five hours and
   per week). A run that hits a limit fails or waits.
 - **Who can use it:**
-  - *Roxygen, test and analysis suggestions:* only runs started by the
-    logins in the input `subscription-logins`. Without it: in a personal
-    repository its owner; in an organization's repository its direct
-    admins, which includes whoever created it. The organization's owners
-    and teams don't count unless added to the repository by name. Anyone
-    later added as a direct admin counts too, and you stop counting if
-    your direct access is removed. If GitHub doesn't tell the workflow who
-    the admins are, nobody counts: then list your login. Other people's
-    runs are skipped with a notice.
+  - *Roxygen, test and analysis suggestions:* see
+    [who may use it](#who-may-use-it) below.
   - *Triage and implementer:* run in a private
     [runner repository](issue-flow.qmd), where only you can start
     anything.
@@ -171,6 +164,38 @@ What to know:
   apply, which cover your own use, not answering other people's requests.
   Check the "Help improve Claude" setting before private material goes
   in.
+
+### Who may use it {#who-may-use-it}
+
+In the roxygen, test and analysis suggestions, a run uses your
+subscription only when the person who started it (pushed, opened the pull
+request, ran it by hand) may. Without any input:
+
+- in a **personal repository**: its owner;
+- in an **organization's repository**: its direct admins, that is
+  whoever created it. The organization's owners and teams don't count
+  unless they were added to the repository by name.
+
+So nothing needs to be changed in the caller file: in a project you
+created, your own runs use your subscription.
+
+When a colleague pushes, nothing is drafted or reviewed on your
+subscription: the run is skipped with a notice. To let them in, either
+make them a direct admin of the repository, or list the people in the
+input `subscription-logins` (exact logins; it then replaces the rule
+above).
+
+Good to know:
+
+- Anyone added later as a direct admin of the repository counts too; you
+  stop counting if your direct access to it is removed.
+- If GitHub doesn't tell the workflow who the admins are, nobody counts
+  (the run is skipped, never let through); then list your login in
+  `subscription-logins`. Whether the workflow's own token may read the
+  admins of an organization's repository has not been tried yet.
+- This applies only to the subscription. With an
+  [Anthropic organization](#wif), every run uses it, within the
+  workspace's spend limit.
 
 ## Choosing a model {#model}
 

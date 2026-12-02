@@ -122,7 +122,8 @@ Pull requests only.
 ## Subscription
 
 On your Claude subscription instead of an Anthropic organization, for a
-repository you run on your own.
+repository you run on your own. Only runs you start use it: see
+[who may use it](claude-setup.qmd#who-may-use-it).
 
 {{< example roxygen-suggest-subscription.yml .github/workflows/roxygen-suggest.yml >}}
 

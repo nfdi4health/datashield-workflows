@@ -175,7 +175,10 @@ before a real plan goes in.
 
 ## Subscription
 
-On your Claude subscription, for a project that is yours alone.
+On your Claude subscription, for a project that is yours alone. Only
+runs you start use it (as the repository's owner or creator, nothing to
+set); a colleague's push is skipped with a notice. See
+[who may use it](claude-setup.qmd#who-may-use-it).
 
 {{< example datashield-analysis-suggest.yml >}}
 
