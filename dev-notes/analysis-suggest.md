@@ -864,7 +864,7 @@ installed there to look at the generated scripts).
 
    **Built 2026-11-12 (user chose to do it now, not as the implementer's
    cross-repository test):** dsAnalysis `initVariables()` writes
-   `config/variables.yml` (type, categories or pooled 5%/95% range,
+   `config/variables.yml` (type, categories or pooled 25%/75% range,
    `studies`, labels, category labels and `missing_codes` from the Opal
    dictionary, else `ds.metadata()` labels); the bot reads it first
    (settings `paths.variables`, `merge_variables_file()`), the plan's

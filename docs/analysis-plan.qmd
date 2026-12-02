@@ -94,7 +94,7 @@ read.
 The variables live in **`config/variables.yml` only**, not in the
 plan: a project with hundreds of variables would make the plan
 unreadable. `dsAnalysis::initVariables()` writes the file after
-logging in: type, categories or range (the pooled 5% and 95%
+logging in: type, categories or range (the pooled 25% and 75%
 quantiles), which studies have each variable, and labels, category
 labels and missing-value codes from the Opal dictionary; a re-run keeps
 what you added. Without server access, write it by hand in the same

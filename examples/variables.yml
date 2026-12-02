@@ -19,7 +19,7 @@ variables:
   - name: PM_BMI_CONTINUOUS
     label: Body mass index
     type: continuous
-    range: [18.4, 39.2]          # initVariables(): pooled 5%/95% quantiles, never min/max
+    range: [23.9, 30.6]          # initVariables(): pooled 25%/75% quantiles, never min/max
     studies: [study1, study2, study3]
   - name: GENDER
     type: categorical
@@ -27,7 +27,7 @@ variables:
   - name: LAB_TSC
     label: Total serum cholesterol
     type: continuous
-    range: [4.1, 7.9]
+    range: [5.1, 6.6]
     missing_codes: ["99"]
   - name: MEDI_LPD
     label: Lipid-lowering medication
