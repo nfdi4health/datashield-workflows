@@ -340,7 +340,11 @@ the live caller used to validate changes before wider rollout.
     `allowed_bots`, a credential helper that answers with `$GH_TOKEN`
     (blank there); the hook removes it too (2026-11-18); the probe checks
     for a helper and for a password from `git credential fill` since
-    2026-12-02 (not yet run with them).
+    2026-12-02. First runs that day (runner runs 46924778301,
+    46925196553): the hook had removed GitHub's helper; the one helper
+    found was the sandbox's own, for its proxy
+    (`credential.http://127.0.0.1:3128.helper`, scope `command`), so
+    loopback helpers are left out of the count.
   - ~~`route-idea.yml`, `literature-watch.yml`, `idea-check.yml`,
     `literature-candidates.yml` and their `*-start.yml`~~ **Moved
     2026-11-19** (user: the hub is the one place ideas are kept, not a
