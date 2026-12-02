@@ -1004,6 +1004,28 @@ jobs:
           ROUNDS: ${{ needs.publish.outputs.rounds }}
           PAUSED_UNTIL: ${{ needs.publish.outputs.paused_until }}
 
+      # Counts this issue's run once, anonymously (see docs: usage
+      # counting): proposed = a pull request opened, failed = the run
+      # failed, nothing = a question or a limit. count-run reads the
+      # outcome from the job status and updated_files.txt.
+      - name: The outcome to count
+        id: count-outcome
+        continue-on-error: true
+        env:
+          RESULT: ${{ needs.publish.outputs.result || 'failed' }}
+        run: |
+          rm -f updated_files.txt
+          if [ "$RESULT" = "completed" ]; then echo "pull request" > updated_files.txt; fi
+          if [ "$RESULT" = "failed" ]; then echo "status=failure" >> "$GITHUB_OUTPUT"; else echo "status=success" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Count this run
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        uses: $/.github/actions/count-run
+        with:
+          workflow: implement-issue
+          job-status: ${{ steps.count-outcome.outputs.status || job.status }}
+
       # The next issue in a new run, started with GITHUB_TOKEN (allowed for
       # workflow_dispatch), while an approved issue is waiting. A run that
       # would find nothing isn't started: it would cost a minute and take a
