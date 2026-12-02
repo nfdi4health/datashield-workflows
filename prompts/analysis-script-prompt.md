@@ -74,7 +74,10 @@ much more code; the scripts that use one are marked, and the analyst asks
 the data owners to install it.
 
 If a step needs something these packages don't offer, don't write code
-for it. Add a note instead:
+for it. Don't build the method yourself from basic functions either (e.g. an
+estimator assembled from `ds.glm`, `ds.make` and `ds.mean`): such code
+looks finished but needs a statistician to check it, and a package below
+may already do it properly. Add a note instead:
 - `other_package` if a package from the catalogue below would make it
   possible, from either of its two lists: name the server package and,
   if one fits, its client function from the list;
