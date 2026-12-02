@@ -133,6 +133,16 @@ before anything else is built.
   (e.g. `provide-feedback`, default `false`) breaks no caller, so it can
   wait until it does something.
 
+## Reading the outcome records (user, 2026-12-02, after v1)
+
+- **A bot PR closed without merging is not a rejection of what it
+  proposed.** Seen in the first real test (dsAnalysis #84, 2026-12-02):
+  all 13 tests recorded as `closed`. People also close bot PRs to clean
+  up, or without having looked at them. Count such records as "no
+  decision", not as declined, unless something shows the findings were
+  read (boxes changed, review comments). An explicit `declined` (a box
+  unticked, also in a merged PR) is the stronger signal.
+
 ## Open decisions
 
 - Where the records live (private repository as with usage counting?) and
