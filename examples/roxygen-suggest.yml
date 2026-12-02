@@ -29,7 +29,7 @@ jobs:
       issues: write
       actions: read    # earlier runs: where the last review ended
       checks: read     # their annotations
-    uses: nfdi4health/datashield-workflows/.github/workflows/roxygen-suggest.yml@main
+    uses: nfdi4health/datashield-workflows/.github/workflows/roxygen-suggest.yml@v1
     # Every run reviews what changed since the last review: PR or push, the
     # schedule (on dev), or a manual run (on the branch chosen in "Run
     # workflow"). A manual run with scope "all" reviews every R file.
@@ -48,4 +48,4 @@ jobs:
     if: github.event_name == 'schedule'
     permissions:
       actions: write
-    uses: nfdi4health/datashield-workflows/.github/workflows/workflow-keepalive.yml@main
+    uses: nfdi4health/datashield-workflows/.github/workflows/workflow-keepalive.yml@v1

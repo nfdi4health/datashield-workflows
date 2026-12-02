@@ -29,7 +29,7 @@ jobs:
     permissions:
       contents: write   # the log branch
       actions: write    # starts the next run
-    uses: nfdi4health/datashield-workflows/.github/workflows/implement-issue.yml@main
+    uses: nfdi4health/datashield-workflows/.github/workflows/implement-issue.yml@v1
     with:
       targets: '{"your-org/your-package": {"branch": "dev", "setup": "r"}}'
       allowed-logins: your-login

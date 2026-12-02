@@ -3,7 +3,7 @@ title: "Implementer"
 description: "Turns an approved issue into a pull request: Claude Code writes the change, checks and reviewers look at it, you decide."
 ---
 
-The implementer is the last step of the issue flow:
+The implementer is the last step of the [issue flow](issue-flow.qmd):
 [triage](issue-triage.qmd) writes a spec of a bug or an idea, you approve
 it with the label `bot-proceed`, the [label check](issue-label-check.qmd)
 makes sure only you can, and the implementer turns the spec into a pull
@@ -80,6 +80,10 @@ The implementer's commits bring their own tests and documentation, so the
 push to its branch afterwards are reviewed like any others.
 
 ## Setting it up
+
+The [issue flow](issue-flow.qmd#setup) page has the complete setup, with
+every file, secret and App permission, also for a package repository
+that is its own runner. In short:
 
 1. **A private runner repository** (e.g. `your-login/agent-runner`) with
    the caller below and the log caller, and the secrets

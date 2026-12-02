@@ -1,0 +1,28 @@
+# The analysis scripts caller on an Anthropic organization (WIF) instead of
+# a Claude subscription: for projects several people push to.
+name: DataSHIELD Analysis Suggestions
+
+on:
+  push:
+    paths: ['config/analysis-plan.yml', 'config/variables.yml']
+  pull_request:
+    types: [edited]   # a package box ticked or unticked in the bot's pull request
+  workflow_dispatch:
+
+jobs:
+  suggest-analysis:
+    permissions:
+      id-token: write
+      contents: write
+      pull-requests: write
+    uses: nfdi4health/datashield-workflows/.github/workflows/datashield-analysis-suggest.yml@v1
+    with:
+      plan-file: config/analysis-plan.yml
+      variables-file: config/variables.yml
+    secrets:
+      anthropic-organization-id: ${{ secrets.ANTHROPIC_ORG_ID }}
+      anthropic-service-account-id: ${{ secrets.ANTHROPIC_SVAC_ID }}
+      anthropic-federation-rule-id: ${{ secrets.ANTHROPIC_FDRL_ANALYSIS }}
+      # Optional: a GitHub App token lets the bot's PRs trigger your checks.
+      app-client-id: ${{ secrets.APP_CLIENT_ID }}
+      app-private-key: ${{ secrets.APP_PRIVATE_KEY }}

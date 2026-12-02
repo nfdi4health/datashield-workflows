@@ -23,6 +23,11 @@ Claude call, no git, all in the browser.
 Possible bugs, failed tests and notes are plain list items: they change
 no file.
 
+**Man pages follow the roxygen boxes.** In a package with roxygen-made
+man pages, ticking or unticking a roxygen suggestion also regenerates
+the `.Rd` file of that function, in the same commit, so `man/` always
+matches the blocks on the bot's branch.
+
 After a change, the workflow commits the result to the bot's branch
 ("chore: apply suggestion choices") and updates the description. A box
 that can't be applied — e.g. the block can't be found any more — is set

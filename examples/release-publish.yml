@@ -10,7 +10,7 @@ jobs:
       contents: write
       issues: write
       pull-requests: write
-    uses: nfdi4health/datashield-workflows/.github/workflows/package-release.yml@main
+    uses: nfdi4health/datashield-workflows/.github/workflows/package-release.yml@v1
     with:
       dry-run: false   # real releases; true (the default): report the next version only
       # draft-release: false     # publish the GitHub release directly (default: a draft)
@@ -26,7 +26,7 @@ jobs:
   #   needs: release
   #   permissions:
   #     contents: write   # the cran-<version> tag
-  #   uses: nfdi4health/datashield-workflows/.github/workflows/cran-submit.yml@main
+  #   uses: nfdi4health/datashield-workflows/.github/workflows/cran-submit.yml@v1
   #   with:
   #     ref: main          # the commit with the release's version
   #     dry-run: true

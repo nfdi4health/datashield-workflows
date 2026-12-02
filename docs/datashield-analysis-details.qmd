@@ -1,70 +1,11 @@
 ---
-title: "Analysis plan and checks"
-description: "The analysis plan's fields, how the scripts are checked and tested, and the settings of the analysis scripts workflow."
+title: "Checks and settings"
+description: "How the analysis scripts are checked and tested, what the bot touches in your project, and the settings of the workflow."
 ---
 
 Background for the [DataSHIELD analysis scripts](datashield-analysis-suggest.qmd).
-You don't need it to get started.
-
-## The plan's fields
-
-| Field | Required | Meaning |
-|---|---|---|
-| `symbol` | no (default `D`) | The data frame the login assigns on the servers, as in `R/01_DS_Login.R` |
-| `studies` | yes | The server names as in your login file, e.g. `[study1, study2, study3]` |
-| `packages` | yes | The DataSHIELD **server** packages installed on the studies, with their versions in quotes, declared once for all of them, e.g. `{dsBase: "6.3.2"}`. dsAnalysis's `initPlanPackages(datasources = conns)` writes it (and the next two entries) from your servers |
-| `study-specific-packages` | no | Only for studies with other packages or versions, by server name, e.g. `study3: {dsBase: "6.3.0", dsMediation: "0.1.0"}`: they add to `packages`, or replace a version, for that study only |
-| `steps` | yes | The analysis, in order: each step needs a `title`; an `id` (else derived from the title), `description`, `depends_on`, `studies` and any other fields (e.g. `model`, `outcome`, `exposure`, `adjust`, `outputs`) are optional; the other fields are passed to Claude as hints, not checked |
-| `mock-data` | no (default `plan`) | `plan`: mock data generated from the variables. Or the name of a folder under `utils/mock_data` with your own, one `<server>.rda` per study holding an object named after the server (as dsAnalysis's `initMockData()` writes it) |
-| `package-catalogue` | no | Where the list of known DataSHIELD packages comes from (default: [packages.datashield.org](https://packages.datashield.org)) |
-| `planned-packages` | no | Packages your study servers don't have yet, but the scripts may use (tested in DSLite), e.g. `{dsSurvival: "2.1.0"}` or `[dsSurvival]` for the current version. Usually written by ticking a box in the bot's pull request |
-| `package-status` | no (default `[production]`) | Which other packages may be suggested, by their status: `production`, `development`, `unknown`, `retired`. A method is only called missing if no package of any status offers it |
-| `project` | no | Title and research question, passed on as context |
-
-- **The variables live in `config/variables.yml` only,** not in the
-  plan: a project with hundreds of variables would make the plan
-  unreadable. `dsAnalysis::initVariables()` writes the file after
-  logging in: type, categories or range (the pooled 5% and 95%
-  quantiles), which studies have each variable, and labels, category
-  labels and missing-value codes from the Opal dictionary; a re-run keeps
-  what you added. Without server access, write it by hand in the same
-  format:
-
-  {{< example variables.yml config/variables.yml >}}
-
-  A plan that still has a `variables:` section gets a note in the pull
-  request: the section is ignored. Roles (outcome, exposure,
-  confounders) go into the steps, where they belong to one analysis.
-  Variables of the file that wouldn't pass the check (one category, no
-  range) are left out with a note instead of stopping the run. The mock
-  data leaves a variable out of the studies that don't have it,
-  missing-value codes (e.g. `99`) fill some of its gaps, and a step using
-  a variable one of its studies lacks gets a note. The file's content is
-  sent to Claude with the plan.
-- **Versions in quotes:** write `"6.10"`, not `6.10`. YAML reads `6.10`
-  without quotes as the number 6.1, so the plan check reports it.
-- **Variable types:** `continuous`, `integer` or `categorical`, or the
-  words of your data dictionary: `numeric`, `decimal`, `factor` and
-  `binary` are understood too.
-- **Client packages** aren't listed: the matching client is derived from
-  each server package (`dsBase` → `dsBaseClient`), at the same version.
-- **`depends_on`:** the ids of the steps a step builds on, all above it
-  in the plan, e.g. `depends_on: [data_management]`. Without it, a step
-  builds on every step above it; `depends_on: []` makes it independent. A
-  step is only written once those steps passed in the run, so a broken
-  data-management step doesn't use up the repair rounds of everything
-  after it.
-- **`studies` in a step:** the servers that step runs on, e.g.
-  `studies: [study1, study2]`; default all. Every DataSHIELD call of that
-  step must pass a subset of the connections (`datasources = conns[c(...)]`).
-- **Your own mock data** (`mock-data: <folder>`) is checked before
-  anything runs: the folder exists, it isn't the bot's own
-  (`bot-suggest`), and every study has its file with the right object.
-  There is no silent fallback to generated data. Mock data built from your
-  servers' aggregates is closer to reality; whether the workflow may use
-  it is your choice. It is never committed by the bot.
-- **Table names** aren't needed: the scripts only use the symbol and the
-  server names. If those differ from your login file, the report says so.
+You don't need it to get started. The plan's fields are on
+[the plan and the variables](analysis-plan.qmd).
 
 ## How the scripts are checked
 
@@ -105,45 +46,6 @@ every later statement that uses its result, and the report lists them per
 step as **not tested**: check those lines on the real servers. Every
 other failure still counts. The list is `dslite_untestable` in the
 settings.
-
-## Steps that can't be written yet
-
-The workflow knows the DataSHIELD packages from the
-[package catalogue](https://packages.datashield.org) (built from
-[FederatedMethods/packages](https://github.com/FederatedMethods/packages)),
-which also lists their functions.
-Claude sees the client functions of all the packages your studies don't
-have yet; `package-status` only decides which of them may be suggested:
-
-- **Possible with another package:** the pull request lists these
-  packages with a checkbox each (at most three, those that would help the
-  most steps first), with the steps and the client function, e.g.
-  "`dsSurvival` (production): *Survival* (`ds.coxph.SLMA()`)".
-  **Tick a box** and the steps are drafted with that package: it is
-  installed in DSLite, the steps are redrafted and tested on the mock
-  data, and the pull request gets a request for your data owners, ready
-  to forward (which package, the version tested with, which servers).
-  Scripts that use it say so in their header ("Needs on the servers").
-  The ticked package goes into your plan's `planned-packages`, so it stays
-  planned after the merge; untick the box to draft the steps without it
-  again. You can also write `planned-packages` into the plan yourself.
-- **Only in a package your plan doesn't suggest:** the method exists, but
-  only in a package whose status isn't in your `package-status` (e.g.
-  `development` or `retired`). The report names it with its status in a
-  list of its own; it isn't added to `dependencies.R` and isn't counted as
-  missing. Add the status to `package-status` if you would consider it.
-- **Not possible with any known package**, whatever its status: if an open issue already
-  requests that function, the report links to it, so you can see what has
-  happened and add your use case. Otherwise it offers a prefilled "Open
-  issue" link to
-  [datashield-function-ideas](https://github.com/nfdi4health/datashield-function-ideas),
-  the community's place for missing functions. It carries only what is
-  missing, not your plan or the step's title. The issue is opened under
-  your account, after you've seen its text; nothing is posted
-  automatically.
-
-The packages and functions Claude may name are checked against the
-catalogues, so it can't invent one.
 
 ## Your project's files
 

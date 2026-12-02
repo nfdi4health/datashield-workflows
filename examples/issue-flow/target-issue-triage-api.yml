@@ -1,0 +1,28 @@
+# In the package repository (default branch). Triage on the API, paid by
+# your Anthropic organization (WIF).
+name: Issue Triage
+
+on:
+  issues:
+    types: [opened, edited, labeled]
+  issue_comment:
+    types: [created]
+
+jobs:
+  triage:
+    if: >-
+      ${{ !github.event.issue.pull_request &&
+      (github.event.action != 'labeled' || github.event.label.name == 'bot-triage') }}
+    permissions:
+      issues: write
+      id-token: write
+    uses: nfdi4health/datashield-workflows/.github/workflows/issue-triage.yml@v1
+    with:
+      allowed-logins: your-login   # who may ask for a triage with the bot-triage label
+      datashield: true             # a DataSHIELD package: ideas get a disclosure section
+      # server: your-org/your-server-package   # client packages: the matching server package
+      # triage-bots: your-app[bot]             # issues your suggestion bots open are triaged too
+    secrets:
+      anthropic-organization-id: ${{ secrets.ANTHROPIC_ORG_ID }}
+      anthropic-service-account-id: ${{ secrets.ANTHROPIC_SVAC_ID }}
+      anthropic-federation-rule-id: ${{ secrets.ANTHROPIC_FDRL_TRIAGE }}

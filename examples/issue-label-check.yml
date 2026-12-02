@@ -8,7 +8,7 @@ jobs:
   check-label:
     permissions:
       issues: write
-    uses: nfdi4health/datashield-workflows/.github/workflows/issue-label-check.yml@main
+    uses: nfdi4health/datashield-workflows/.github/workflows/issue-label-check.yml@v1
     with:
       label: bot-proceed
       allowed-logins: your-login   # exact GitHub logins, separated by commas or spaces

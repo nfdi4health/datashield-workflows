@@ -11,7 +11,7 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
-    uses: nfdi4health/datashield-workflows/.github/workflows/ds-naming-apply.yml@main
+    uses: nfdi4health/datashield-workflows/.github/workflows/ds-naming-apply.yml@v1
     with:
       server-repository: datashield/dsBase
       server-ref: v7.0-dev

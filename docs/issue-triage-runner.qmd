@@ -61,6 +61,9 @@ the run's warning names it, and `bot-triage` asks again once it is fixed.
 
 ## Setting it up
 
+The complete setup with all files is "Way B" on the
+[issue flow](issue-flow.qmd#setup) page.
+
 You need the implementer's setup, or the same parts:
 
 | Where | What |

@@ -1,13 +1,38 @@
 ---
-title: "Branch protection"
-description: "The ruleset settings the workflows rely on."
+title: "Branch model and protection"
+description: "The dev and main branches the package workflows assume, and the ruleset settings that enforce them."
 ---
+
+## Branch model {#branch-model}
+
+The package workflows assume two long-lived branches:
+
+- **`dev`**: the integration branch. Feature branches are merged here
+  through pull requests, which run the checks and the
+  [bot suggestions](suggestions.qmd).
+- **`main`**: the release branch. Only `dev` is merged into `main`; that
+  merge is automated and starts the [release](release.qmd).
+
+```{mermaid}
+flowchart LR
+  f(["feature branch"]) -- "pull request:<br/>checks, bot suggestions" --> dev(["dev"])
+  dev -- "pull request:<br/>check, automatic merge" --> main(["main"])
+  main --> rel["Release:<br/>version, tag, NEWS.md"]
+```
+
+Most example callers use `branches: [dev]` or `branches: [main]` in their
+triggers. If your branches are named differently, change those triggers
+and the inputs `allowed-head` and `review-branch`. A repository with only
+`main` can use everything except the release chain as it stands. Analysis
+projects need no branch model.
+
+## Protection
 
 The workflows work without branch protection, but the branch model only
 holds if GitHub enforces it. These are the settings the workflows expect,
 configured as [repository or organization rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets).
 
-## `dev`
+### `dev`
 
 - **Require a pull request before merging.**
 - **Require status checks to pass**: the jobs of [R CMD check](r-cmd-check.qmd)
@@ -17,10 +42,10 @@ configured as [repository or organization rulesets](https://docs.github.com/en/r
 Suggestion PRs target your feature branches, not `dev`, so they are not
 affected. Suggestion PRs of scheduled runs and
 [full reviews](suggestions.qmd#full-review) of `dev` do target `dev`;
-with the [GitHub App](getting-started.qmd#github-app) configured, the
+with the [GitHub App](github-tokens.qmd#github-app) configured, the
 required checks run on it like on any other PR.
 
-## `main`
+### `main`
 
 - **Require a pull request before merging.**
 - **Require status checks to pass**: the job of
@@ -46,7 +71,7 @@ The release pushes with the App if configured, otherwise with the
   protected `main`.
 :::
 
-## Status check names
+### Status check names
 
 A required status check is named after the **job** in your caller file,
 combined with the job inside the reusable workflow — for example

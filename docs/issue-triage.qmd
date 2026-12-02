@@ -3,7 +3,8 @@ title: "Issue triage"
 description: "A first look at new issues: one category and a short reason, as a comment."
 ---
 
-`issue-triage.yml` takes a first look at each new issue, so you can see at
+`issue-triage.yml` is the first step of the [issue flow](issue-flow.qmd).
+It takes a first look at each new issue, so you can see at
 a glance what it is. Claude reads the issue once and picks a category;
 the workflow posts one comment with that category, a one-sentence summary
 and the reason, and sets the category's label. It never closes an issue.
@@ -102,6 +103,9 @@ Editing the title or body doesn't refresh the spec either, after a bug or
 idea. If you disagree with the bot's category, change the label by hand.
 
 ## Example
+
+Triage on the API. Complete setups, also on a subscription, are on the
+[issue flow](issue-flow.qmd#setup) page.
 
 {{< example issue-triage.yml >}}
 

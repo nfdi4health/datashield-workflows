@@ -1,0 +1,42 @@
+# In the private runner repository (default branch), which holds the
+# subscription token.
+name: Implement Issue
+
+on:
+  workflow_dispatch:
+    inputs:
+      repository:
+        description: 'Optional: a target repository whose issue goes first.'
+        required: false
+        type: string
+      issue:
+        description: 'Optional: that issue.'
+        required: false
+        type: string
+
+# One run on the subscription at a time. `queue: max` in every workflow of
+# the group (the triage caller too), or a start cancels the waiting runs.
+concurrency:
+  group: claude-subscription
+  cancel-in-progress: false
+  queue: max
+
+jobs:
+  implement:
+    permissions:
+      contents: write   # the log branch
+      actions: write    # starts the next run
+    uses: nfdi4health/datashield-workflows/.github/workflows/implement-issue.yml@v1
+    with:
+      # Per target: branch, setup, and for a client package its server package.
+      targets: '{"your-org/your-package": {"branch": "dev", "setup": "r", "server": "your-org/your-server-package"}}'
+      allowed-logins: your-login
+      # Who writes the triage comments: github-actions[bot] (triage on the
+      # API), your App (triage in the runner), or both.
+      triage-author: 'github-actions[bot] your-app[bot]'
+      repository: ${{ inputs.repository }}
+      issue: ${{ inputs.issue }}
+    secrets:
+      claude-code-oauth-token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+      app-client-id: ${{ secrets.APP_CLIENT_ID }}
+      app-private-key: ${{ secrets.APP_PRIVATE_KEY }}

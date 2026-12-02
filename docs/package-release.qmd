@@ -33,7 +33,7 @@ It is normally started by the [release chain](release.qmd), not directly.
 
 If your repository has a `.releaserc.json` in its root, it is used as is.
 Otherwise the shared configuration of this repository is used, from the
-same version of the workflows you call (`@main`, a tag, …).
+same version of the workflows you call (`@v1`, an exact tag, …).
 
 The shared configuration reads commits with the `conventionalcommits`
 preset, so a `!` after the type (`feat!:`) makes a major release as well
@@ -90,7 +90,7 @@ notice):
 
 ::: {.callout-important}
 On a protected `main`, the version commit and tag need the
-[GitHub App](getting-started.qmd#github-app) as a bypass actor — see
+[GitHub App](github-tokens.qmd#github-app) as a bypass actor — see
 [Branch protection](branch-protection.qmd).
 :::
 

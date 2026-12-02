@@ -17,7 +17,7 @@ jobs:
       id-token: write
       contents: write
       pull-requests: write
-    uses: nfdi4health/datashield-workflows/.github/workflows/datashield-analysis-suggest.yml@main
+    uses: nfdi4health/datashield-workflows/.github/workflows/datashield-analysis-suggest.yml@v1
     with:
       # Where the plan and the variables are. To move them, change them
       # here, in the trigger's paths above, and in initVariables(file = ...).

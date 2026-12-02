@@ -225,7 +225,7 @@ A comment isn't posted again on the next push if it says the same.
   deletes a `bot-suggest/*` branch once its pull request is merged or
   closed.
 - **Checks on suggestion PRs:** with the
-  [GitHub App](getting-started.qmd#github-app) configured, your required
+  [GitHub App](github-tokens.qmd#github-app) configured, your required
   checks run on suggestion PRs; without it they don't, and a ruleset
   requiring them would block the merge.
 - **Generated code gets no tokens:** the test workflow runs the tests it
@@ -237,7 +237,7 @@ Each report ends with a small line naming the model, short fingerprints of
 the prompts and settings as used, and the release of datashield-workflows
 that ran, e.g. "Made with claude-sonnet-5-5 · prompts 3f2a… · config 91c0…
 · datashield-workflows v1.2.3 (a1b2c3d)". The workflow looks up the release
-while it runs, so the line names it even when your caller says `@main`:
+while it runs, so the line names the exact release even when your caller says `@v1`:
 `v1.2.3` when the commit is that release, `v1.2.3 + 4 commits` when it is
 newer (a branch or `dev`), and only the commit before the first release.
 The same is stored, hidden, in the description. So a suggestion can later be

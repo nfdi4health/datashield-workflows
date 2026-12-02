@@ -1,11 +1,7 @@
 ---
-title: "Roadmap and open questions"
-description: "What is still undecided or unproven — and where feedback helps most."
+title: "Roadmap and release notes"
+description: "What version 1 brings and what callers have to change, what is not yet proven in real use, and what is planned."
 ---
-
-These workflows are in active use but still settling. This page lists what
-is already known to be open, so you don't have to ask — and where your
-experience would help decide.
 
 ## How to give feedback {#feedback}
 
@@ -20,139 +16,160 @@ can't be handled properly. Please open an issue instead — pull requests
 may be closed without review until this is set up.
 :::
 
-## Recent changes {#recent-changes}
+## Release notes {#recent-changes}
 
-**Version 1**
+### Version 1 (December 2026) {#v1}
 
-The first versioned release. Callers have to change a few lines once;
-after that, breaking changes only come with a new major version.
+The first versioned release. Pin your callers to **`@v1`**: it follows
+the fixes and additions of version 1; breaking changes only come with
+`@v2`. See [versions](how-it-works.qmd#versions).
 
-**What callers need to change:**
+#### What callers of earlier versions need to change
 
+- **Pin `@v1`** instead of `@main` in every `uses:` line. `@main` keeps
+  getting every change first, breaking ones included.
 - **New address:** the repository moved to
-  `nfdi4health/datashield-workflows`. Change the `uses:` lines of your
-  callers; the old path `FlorianSchw/package-workflows` still redirects
-  for now, but may stop doing so.
+  `nfdi4health/datashield-workflows`. The old path
+  `FlorianSchw/package-workflows` still redirects for now, but may stop
+  doing so.
 - **Federation rules** in the Claude Console: change each rule to the
   [CEL expression](claude-setup.qmd#setting-up-a-repository). It admits
-  the new path at any version (`@main`, `@v1`, a test branch); the rule
-  IDs, and so your secrets, stay the same.
-- **Renamed inputs** of the roxygen and test suggestions — a caller still
-  using an old name fails at the start:
+  the new path at any version; the rule IDs, and so your secrets, stay
+  the same.
+- **Renamed inputs** of the roxygen and test suggestions (a caller still
+  using an old name fails at the start):
   - `scan-mode` → `review-scope`, with the values `changed` (default)
     and `all`;
   - `sweep-base` → `review-branch`;
   - `datashield: true` is gone: `datashield-type` alone says it
     (`none` by default, else `client`, `server` or `utility`).
-- **Package release:** the inputs `config-repo` and `config-ref` are
-  gone; the shared release configuration comes from the version of the
-  workflows you call.
-- **Package release is a dry run by default:** set `dry-run: false` in
-  your publish caller for real releases, or nothing is released (the run
-  shows a warning). Same default as the CRAN submission.
 - **Permissions:** the roxygen and test caller jobs grant
   `actions: read` and `checks: read`, or GitHub refuses to start the
   run.
+- **Package release is a dry run by default:** set `dry-run: false` in
+  your publish caller for real releases, or nothing is released (the run
+  shows a warning). The inputs `config-repo` and `config-ref` are gone;
+  the shared release configuration comes from the version of the
+  workflows you call.
 - **Settings files** of your own (e.g. `config/bot-authors.json`) are
   now YAML and merged over the shared ones key by key, see
-  [adjusting the guidance](suggestions.qmd#adjusting-the-guidance). An
-  old JSON copy is no longer read; `accept_reasons` moved from
-  `config/claude.yml` to `config/suggestion-policy.yml`.
+  [settings files](how-it-works.qmd#settings-files). An old JSON copy is
+  no longer read; `accept_reasons` moved from `config/claude.yml` to
+  `config/suggestion-policy.yml`.
+- **Analysis plan:**
+  - the variables come from `config/variables.yml` only; a `variables:`
+    section in the plan is ignored, with a note in the pull request.
+    Roles (outcome, exposure) go into the steps;
+  - the studies' packages are declared once, as top-level `packages`,
+    with `study-specific-packages` for studies that differ. A plan that
+    lists packages per study is still read;
+  - add `config/variables.yml` to the caller's `paths`, and the trigger
+    `pull_request: types: [edited]` for the package boxes.
+  See [the plan and the variables](analysis-plan.qmd).
+- **Issue label check:** `allowed-logins` is required, with no default.
+- **Suggestion choices:** add the event type `closed` to the caller; the
+  bots' callers add `ready_for_review`, so drafts are skipped until they
+  are marked ready.
 
-**New and changed:**
+#### Pull request bots
 
-- **Scheduled and manual runs review only what changed** since the
-  branch's last review, read from the workflow's earlier runs — no more
-  monthly sweeps with a rotating share. A **full review** of every file is
-  `review-scope: all`, offered in the example callers as a choice in
-  "Run workflow". Its pull request is
-  `bot-suggest/<kind>-all-<branch>-YYYY-MM`, titled "…: full review". See
-  [scheduled and manual runs](suggestions.qmd#scheduled-runs).
 - **[Choosing suggestions](suggestion-choices.qmd) by checkbox:** untick
   a suggestion you don't want, or tick one that wasn't applied, and the
-  bot's branch follows. Needs one more caller.
-- **[Issue label check](issue-label-check.qmd):** first step of a planned
-  issue flow. Removes the approval label if someone not on the list set
-  it, or if the issue was edited afterwards. No Claude involved.
-- **[Issue triage](issue-triage.qmd):** a first look at new issues, with
-  one category and a short reason as a comment, once the issue has been
-  quiet for 10 minutes. It sets a label too; it never closes an issue.
+  bot's branch follows.
 - **One report per suggestion PR**, rebuilt on every run: findings with
   the commit they came from, outdated ones crossed out, a "Latest review"
   line. With a suggestion PR open, the bots build on what it proposes.
+- **Scheduled and manual runs review only what changed** since the
+  branch's last review. A **full review** of every file is
+  `review-scope: all`, a choice in "Run workflow". See
+  [scheduled and manual runs](suggestions.qmd#scheduled-runs).
 - **The bots' rules in one file,** `config/suggestion-policy.yml`:
   reasons, limits, possible bugs, author roles, and
   [where reports go](suggestions.qmd#where-reports-go).
 - **Possible bugs in the code** come with Claude's verdict and how sure
-  it is; set which are reported with `code-issue-confidence`. The test
-  suggestions open one issue per function, at high confidence only, and
-  don't file the same failing test again.
-- **Test suggestions** declare packages the new tests use in
-  `Suggests`, and run the generated tests without any tokens.
-- **Analysis scripts** are written step by step, each tested with the
-  ones before it; a step can name the steps it builds on with
-  [`depends_on`](datashield-analysis-details.qmd#the-plans-fields).
+  it is (`code-issue-confidence`). At high confidence a possible bug gets
+  **its own issue**, with or without a pull request: one per function
+  from the test bot, one per file from the roxygen bot. The level is the
+  input `bug-issue-min-confidence`.
+- **Roxygen suggestions bring the man pages along:** the `.Rd` files of
+  the changed functions are regenerated in the same pull request, and
+  follow the checkboxes.
+- **Test suggestions:**
+  - tests run **against the installed package**, as R CMD check does,
+    and without any tokens;
+  - tests that replace a base R function are dropped; such code paths
+    are listed under [Hard to test](test-suggest.qmd#hard-to-test) with
+    the argument that would make them testable;
+  - packages the new tests use are declared in `Suggests`;
+  - generated tests that failed through their own fault are one line
+    each in the report instead of a comment each.
 - **Failed Claude calls** are retried; a call that still fails leaves a
   warning, the run stays green, and the file is checked again next run.
-- **Releases** read commits with the `conventionalcommits` preset, so
-  `feat!:` makes a major release too, see
-  [package release](package-release.qmd#configuration).
+- **Where a suggestion comes from:** every report names the model,
+  prompts and settings that made it
+  ([provenance](suggestions.qmd#provenance)), and a closed suggestion PR
+  keeps a hidden [record of what happened](suggestion-choices.qmd#outcome)
+  to each suggestion.
+- **Cleanup** also deletes `agent-suggest/*` branches of coding agents.
+
+#### Release
+
+- **Two new inputs** of the [package release](package-release.qmd):
+  `draft-release` (default `true`; `false` publishes the GitHub release
+  directly) and `release-comments` (default `false`; `true` comments
+  "Included in version X." on the issues and pull requests it ships).
+- **`NEWS.md`** gets the release notes, committed with `DESCRIPTION`.
+- Commits are read with the `conventionalcommits` preset, so `feat!:`
+  makes a major release too.
+- **New: [release issues](release-issues.qmd):** issues close with the
+  release that ships their fix, not with the merge into `dev`.
+- **New: [CRAN](cran.qmd):** a waiting time between submissions, with
+  the label `cran-hotfix` for urgent fixes, and the submission itself
+  after a release (a dry run until you switch it on).
+
+#### Issue flow
+
+- **New: [the issue flow](issue-flow.qmd):**
+  [triage](issue-triage.qmd) (a category, a summary, a spec; it reads
+  related issues and the documentation of the functions concerned), the
+  [label check](issue-label-check.qmd) for your approval, and the
+  [implementer](implementer.qmd), which turns an approved issue into a
+  pull request: tests from the spec first, checks, two reviewers.
+- **Triage on a Claude subscription,** in a private runner repository:
+  [triage on a subscription](issue-triage-runner.qmd).
+
+#### Analysis projects
+
+- **Scripts by an agent:** Claude Code writes each step, tries it in
+  DSLite on the mock data and corrects itself. Steps are written one at
+  a time, each tested with the ones before it; `depends_on` and
+  `studies` per step.
+- **Variables from your servers:** dsAnalysis' `initVariables()` writes
+  `config/variables.yml`; `initPlanPackages()` writes the studies'
+  packages into the plan.
+- **Packages your servers don't have yet:** a checkbox per suggested
+  package in the pull request; ticking it drafts the steps with that
+  package, tested in DSLite, and writes a request for your data owners.
+  Kept in the plan as `planned-packages`.
+- **Missing functions:** a method only counts as missing if no known
+  package of any status offers it; `package-status` only limits what is
+  suggested.
+
+#### Claude access
+
 - **Your Claude subscription** instead of an Anthropic organization, for
   the roxygen, test and analysis workflows in repositories you run on
-  your own: see [Claude setup](claude-setup.qmd#subscription). The model,
-  token limit and effort of each Claude call are inputs now
+  your own: see [Claude access](claude-setup.qmd#subscription).
+- **Model, token limit and effort** of each Claude call are inputs
   ([choosing a model](claude-setup.qmd#model)).
-- **Variables from your servers:** dsAnalysis's `initVariables()` writes
-  `config/variables.yml` (types, categories, ranges, labels from the Opal
-  dictionary, which study has what); the analysis plan builds on it and
-  only adds roles and corrections. Add `config/variables.yml` to the
-  caller's `paths`, see the example.
-- **Analysis scripts by an agent:** Claude Code writes each step, tries it
-  in DSLite on the mock data and corrects itself before answering. Steps
-  can run on some studies only (`studies`), the plan can name your own
-  mock data (`mock-data`), and calls that only look at something are sent
-  back. See [analysis plan and checks](datashield-analysis-details.qmd).
-- **Where a suggestion comes from:** every report names the model, prompts
-  and settings that made it ([provenance](suggestions.qmd#provenance)),
-  and a closed suggestion PR keeps a hidden
-  [record of what happened](suggestion-choices.qmd#outcome) to each
-  suggestion. The suggestion-choices caller adds the event type `closed`.
-- **Draft pull requests** are skipped by the bots until marked ready; add
-  `ready_for_review` to the callers' `pull_request` types.
-- **Issue flow:** [triage](issue-triage.qmd) reads related issues with
-  their discussion and the documentation of the functions an issue is
-  about; answers to a spec's open questions start a new triage. The
-  [label check](issue-label-check.qmd) needs `allowed-logins` now (no
-  default). New: the [implementer](implementer.qmd), which turns an
-  approved issue into a pull request, and
-  [release issues](release-issues.qmd), which closes issues with the
-  release that ships their fix.
-- **Fewer comments from the test suggestions:** generated tests that failed
-  through their own fault are one line each in the report, with the code
-  folded, instead of one comment each on your PR. Possible bugs in your
-  code get one short comment per run. `failed_test_comments` in
-  `config/suggestion-policy.yml` is gone.
-- **Cleanup** also deletes `agent-suggest/*` branches of coding agents
-  once their pull request is closed.
-- **[Implementer](implementer.qmd):** tests written from the spec before the
-  code, lints on the changed lines, a documentation step at the end, and
-  a Follow-ups section for what it noticed elsewhere. The roxygen and test
-  suggestions now review commits you add to its branches, leaving out its
-  own.
-- **New: [CRAN](cran.qmd)** waiting time between submissions, and the
-  submission itself after a release (as a dry run until you switch it on).
-- **Analysis scripts:** the agent tries steps that come after a
-  study-level meta-analysis too (statements DSLite can't run are skipped
-  in its tries, as in the test run). The analysis job runs on Ubuntu
-  24.04, where Claude Code's sandbox works.
 
-**October 2026**
+### October 2026
 
 - **Usage counting:** every run of the bot suggestions (roxygen, tests,
   authors) and the DataSHIELD analysis scripts is now counted once,
   anonymously, so their usage can be reported per workflow, outcome and
   version. Nothing about
-  your repository is sent; see [Usage counting](getting-started.qmd#usage-counting).
+  your repository is sent; see [usage counting](getting-started.qmd#usage-counting).
 - **Test suggestions find all test files of a function**, also
   `test-<category>-<function>.R` as in the DataSHIELD base packages. In a
   repository named that way, new tests go into the file of the category
@@ -186,86 +203,74 @@ after that, breaking changes only come with a new major version.
   [test](test-suggest-datashield.qmd#utility) suggestions. An unknown
   `datashield-type` now stops the run.
 
+## Not yet proven in real use {#unproven}
+
+Built and tested, but not yet seen working in a real repository's CI.
+Reports of what happens for you are welcome.
+
+- **Roxygen suggestions:** the regenerated man pages; possible bugs as
+  issues per file.
+- **Test suggestions:** the run against the installed package, dropped
+  base-R mocks and "Hard to test"; updating and deleting existing tests.
+- **Scheduled runs** reviewing what changed since the last review, and a
+  scheduled full review. Manual runs and full reviews work.
+- **The first real release** (`dry-run: false`): the version written to
+  `DESCRIPTION`, and issues closing when the release pull request is
+  merged ([release issues](release-issues.qmd)).
+- **[CRAN](cran.qmd):** the submission, and the `cran-hotfix` label
+  letting a failed waiting-time check through.
+- **Analysis scripts:** the package checkboxes.
+- **Triage in a runner repository,** and the implementer's handling of a
+  subscription limit.
+- **A package repository as its own runner**
+  ([issue flow](issue-flow.qmd#no-runner)).
+- **Workflow graphs:** the note on pull requests.
+
 ## Open questions
 
 ### The analysis plan
 
-The [analysis plan](datashield-analysis-details.qmd#the-plans-fields) is a
-first draft, and its shape will change with experience.
+The [analysis plan](analysis-plan.qmd) is a first design, and its shape
+will change with experience.
 
 *Feedback wanted:* fields a real analysis plan needs, and what is easy or
 hard to fill in.
-
-### Versioning
-
-Version 1 is the first versioned release: `@v1` follows its compatible
-updates, breaking changes come as `@v2`. `@main` keeps getting every
-change first. The examples still reference `@main` until `v1` is
-published.
-
-*Feedback wanted:* inputs you miss, or ones you never need.
 
 ### Suggestion thresholds
 
 Bot suggestions are only proposed for [certain reasons](suggestions.qmd#what-gets-proposed):
 documentation that is missing, inaccurate or incomplete, and tests that
 cover a new code path, an error, an edge case or a likely regression.
-These lists are a first setting.
+These lists are a first setting, to be tuned from what people keep and
+decline.
 
 *Feedback wanted:* suggestion PRs that weren't worth it, or improvements
 you expected but didn't get.
 
-### ~~Model per task~~
+### Inputs
 
-~~All suggestion workflows currently use the same Claude model. Tests
-arguably deserve a stronger one, since deciding which tests add value — or
-could be deleted — needs more careful reasoning than documentation.~~
-Done: the [test suggestions](test-suggest.qmd) use a stronger model with
-extended thinking.
-
-### Release options
-
-Releases are currently created as drafts, to be published by hand, and
-don't comment on the issues and pull requests they include. A comment such
-as "Included in version 1.2.0" on fixed issues would be a useful record,
-but needs an additional GitHub App permission.
-
-*Feedback wanted:* drafts or direct publishing? Comments on released
-issues?
-
-## Not yet proven in real use
-
-- **Scheduled runs** reviewing what changed since the last review: the
-  first is still ahead. Full reviews and the checkboxes work.
-- **Changes to existing tests**: updating and deleting them, and reporting
-  possible bugs. Generating, running and proposing new tests works.
-- **The first real release** with the version written to `DESCRIPTION` —
-  the release chain has so far only run as a dry run.
-- ~~**[Workflow graphs](workflow-graphs.qmd)**: new; the first real runs
-  are still ahead.~~ Running on a first repository; the layout is still
-  being refined.
-- **Suggestions on push**: tested locally; the first real runs are
-  still ahead. Building on an open suggestion PR works.
-- ~~**[DataSHIELD analysis scripts](datashield-analysis-suggest.qmd)**:
-  tested locally with real DSLite runs; the first real runs, with Claude,
-  the package installs and the step-by-step drafting, are still ahead.~~
-  Real runs on a demo project with four models; a first analyst's project
-  is next.
-- **[CRAN](cran.qmd)**: built; not yet run in a release.
-- **`datashield-type: utility`**: the first real runs are still ahead.
+*Feedback wanted:* inputs you miss, or ones you never need.
 
 ## Planned
 
-- ~~**Keepalive for scheduled workflows.** GitHub disables scheduled
-  workflows after 60 days without repository activity; a shared workflow
-  will keep them running without each repository adding its own fix.~~
-  Available: [Workflow keepalive](workflow-keepalive.qmd).
-- **Caching for R CMD check**, to speed up repeated runs.
-- **Real coverage data** for the test suggestions, e.g. how much each
-  proposed test adds.
+After version 1:
+
+- **Fewer checks on pull requests,** above all on `dev` → `main`, where
+  the same commits were already checked.
+- **Tuning the suggestion thresholds** from the outcome records.
+- **Costs and models:** cheaper models and lower effort where the
+  results stay as good.
+- **Caching for R CMD check,** to speed up repeated runs.
+- **A refactor agent** for maintenance work (performance, structure),
+  next to the implementer.
+
+Ideas, not decided:
+
 - **Analysis scripts, next stages:** models with the assumption checks
   DataSHIELD allows, then figures and tables as files.
-- ~~**The bots' rules in one readable settings file**, e.g. which reasons
-  lead to a proposal and where reports go, adjustable per repository.~~
-  Available: `config/suggestion-policy.yml`, see
-  [what gets proposed](suggestions.qmd#what-gets-proposed).
+- **Implementer:** new functions from a design note; tests of disclosure
+  edge cases, run by the disclosure reviewer.
+- **Learning from what you keep:** a reviewed "house style" file per
+  repository.
+- **Real coverage data** for the test suggestions, e.g. how much each
+  proposed test adds.

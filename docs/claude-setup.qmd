@@ -1,52 +1,172 @@
 ---
-title: "Claude setup"
-description: "Claude access for the roxygen and test suggestions and the analysis scripts: keyless through an Anthropic organization, or your Claude subscription."
+title: "Claude access"
+description: "The two ways the Claude-assisted workflows reach Claude: keyless through your Anthropic organization (three IDs), or your Claude subscription (one token)."
 ---
 
-The [roxygen](roxygen-suggest.qmd) and [test](test-suggest.qmd)
-suggestion workflows and the [analysis scripts](datashield-analysis-suggest.qmd)
-call the Claude API **without a stored API key** (or use
-[your Claude subscription](#subscription)). They
-use [Workload Identity Federation](https://platform.claude.com/docs/en/manage-claude/workload-identity-federation):
-the job proves its identity with GitHub's OIDC token and gets a
-short-lived Anthropic token in exchange. Nothing secret is stored — the
-three IDs below only say *which* rule to use.
+Some workflows here call Claude. They don't come with Claude access: you
+connect them to an account of your own, which pays for their usage. There
+are two ways, and no API key is stored in either.
 
-The workflows don't come with Claude access: you connect your repositories
-to an Anthropic organization of your own, which is billed for their usage.
-One organization can serve any number of repositories — the layout below
-shows usage per repository.
+| | Anthropic organization (API, keyless) | Claude subscription |
+|---|---|---|
+| What you need | An organization in the [Claude Console](https://platform.claude.com), billed per use | A Claude Pro or Max plan |
+| What you store | Three IDs, none of them secret on its own | One token from `claude setup-token` |
+| Who can trigger usage | Anyone whose activity starts the workflow (limited by the workspace's spend limit) | Only you, see [below](#subscription) |
+| Fits | Packages with several contributors, organizations, anything other people trigger | A repository you run on your own; analysis projects; the implementer |
+| Terms | Anthropic's commercial terms | Consumer terms: personal, individual use |
 
-::: {.callout-tip}
-## Want to try it first?
-If you'd like to see the suggestions on one of your packages before
-setting up an Anthropic organization, send me an e-mail. A trial can run
-on an existing organization, with your repository's usage tracked
-separately.
+## Which workflow takes which
+
+| Workflow | Organization (WIF) | Subscription | Secret for its federation rule in the examples |
+|---|---|---|---|
+| [Roxygen suggestions](roxygen-suggest.qmd) | yes | yes, for runs you start | `ANTHROPIC_FDRL_ROXYGEN` |
+| [Test suggestions](test-suggest.qmd) | yes | yes, for runs you start | `ANTHROPIC_FDRL_TESTS` |
+| [Analysis scripts](datashield-analysis-suggest.qmd) | yes | yes | `ANTHROPIC_FDRL_ANALYSIS` |
+| [Issue triage](issue-triage.qmd) | yes | yes, in a [runner repository](issue-triage-runner.qmd) | `ANTHROPIC_FDRL_TRIAGE` |
+| [Implementer](implementer.qmd) | no | yes, in a runner repository | – |
+
+Author suggestions and all other workflows don't use Claude.
+
+## Way 1: an Anthropic organization, without a key {#wif}
+
+The workflows use
+[Workload Identity Federation](https://platform.claude.com/docs/en/manage-claude/workload-identity-federation)
+(WIF). Instead of a stored API key, the job proves who it is and gets a
+token that lasts a few minutes:
+
+```{mermaid}
+flowchart LR
+  job["Job in your repository"] -- "1. asks GitHub for an identity token<br/>(says: this repository, this workflow file)" --> gh["GitHub"]
+  job -- "2. sends it with three IDs" --> ant["Anthropic"]
+  ant -- "3. the federation rule matches:<br/>a short-lived Claude token" --> job
+```
+
+The three IDs only say *which* organization, service account and rule to
+use. Someone who copies them can't use them: the rule only accepts
+identity tokens of your repository running that one workflow file.
+
+| ID | Looks like | What it is | Secret in the examples |
+|---|---|---|---|
+| Organization ID | a UUID | Your Anthropic organization | `ANTHROPIC_ORG_ID` |
+| Service account ID | `svac_…` | The "user" the workflow acts as; usage is reported per service account | `ANTHROPIC_SVAC_ID` |
+| Federation rule ID | `fdrl_…` | The rule that says which repository and workflow file may become that service account | `ANTHROPIC_FDRL_…`, one per workflow |
+
+The calling job needs `id-token: write` to ask GitHub for the identity
+token; the examples include it.
+
+### Recommended layout
+
+| In the Claude Console | One per | Why |
+|---|---|---|
+| Workspace | workflow type, e.g. `suggest-docs`, `suggest-tests`, `issue-triage` | Its own usage and spend limit per workflow type |
+| Service account | repository | The *Cost* page groups by service account, i.e. by repository |
+| Federation rule | repository × workflow | Each rule admits one workflow file of one repository |
+
+One organization can serve any number of repositories.
+
+### Setting up a repository {#setting-up-a-repository}
+
+In the Claude Console under **Settings → Workload identity**:
+
+1. **Workspaces:** create one per workflow type you use, once, and set
+   its spend limit.
+2. **Service account:** create one for the repository and add it to each
+   workspace it uses.
+3. **Federation rules:** create one per workflow, with GitHub Actions as
+   the provider and, under *Match configuration*, a **CEL expression**:
+
+   ```
+   claims.repository_owner_id == "<owner id>" && claims.repository_id == "<repository id>" && claims.job_workflow_ref.startsWith("nfdi4health/datashield-workflows/.github/workflows/roxygen-suggest.yml@")
+   ```
+
+   with the workflow's file name: `roxygen-suggest.yml`,
+   `test-suggest.yml`, `datashield-analysis-suggest.yml` or
+   `issue-triage.yml`.
+   - *Target:* the repository's service account, in the matching
+     workspace.
+   - The two IDs are numbers: `owner.id` and `id` in
+     `https://api.github.com/repos/<owner>/<repo>`. They keep the rule to
+     your one repository: a fork has another ID, and a rename doesn't
+     change it.
+   - `startsWith(…@")` admits that workflow at any version (`@v1`,
+     `@v1.2.3`, a branch you test with), so nothing changes when you
+     switch versions.
+   - No subject is checked, so the rule works for both of GitHub's
+     subject formats.
+4. **Secrets:** store in the repository:
+
+   | Secret | Value |
+   |---|---|
+   | `ANTHROPIC_ORG_ID` | Your organization ID; can be one organization-level secret |
+   | `ANTHROPIC_SVAC_ID` | The service account's `svac_…` ID |
+   | `ANTHROPIC_FDRL_ROXYGEN` | The roxygen rule's `fdrl_…` ID |
+   | `ANTHROPIC_FDRL_TESTS` | The test rule's `fdrl_…` ID |
+   | `ANTHROPIC_FDRL_ANALYSIS` | The analysis rule's `fdrl_…` ID (analysis projects) |
+   | `ANTHROPIC_FDRL_TRIAGE` | The triage rule's `fdrl_…` ID |
+
+   The names are the ones the examples use. You can choose others, as
+   long as the caller maps them.
+
+::: {.callout-warning}
+## Don't mix up the rule IDs
+Each rule only accepts its own workflow file. Passing the roxygen rule's
+ID to the test workflow fails at the token exchange. This is why the
+callers map secrets explicitly instead of `secrets: inherit`.
 :::
 
-## Or: your Claude subscription {#subscription}
+### Many repositories: the setup as a file {#config-as-code}
 
-For a repository you run on your own (an analysis project, a package
-without other contributors), the roxygen, test and analysis workflows can
-use your Claude subscription (Pro, Max) instead: the same prompts and
-checks, run through [Claude Code](https://code.claude.com).
+Clicking through the Console is fine for one or two repositories. With
+more, the service accounts and rules can be kept **as a file in a small
+private repository** of yours and created by a workflow there, through
+Anthropic's admin API. This is how the repositories of the maintainers
+of these workflows are set up:
+
+- one file lists, per repository, its service account and the workflows
+  it uses; a second list maps each workflow to its workspace and to the
+  secret name its caller reads (e.g. `issue-triage.yml` →
+  `ANTHROPIC_FDRL_TRIAGE`);
+- on a push, a workflow creates what is missing (service account, rules
+  with the expression above), and writes each new rule ID as a secret
+  into the repository it belongs to;
+- a new repository is one more entry in the file.
+
+What stays manual: the workspaces with their spend limits, the
+organization and service account IDs as secrets, and once, an admin
+service account for that private repository, with a federation rule
+that only admits its own workflow on its `main` branch. Nothing here
+needs that setup; it only saves clicks.
+
+## Way 2: your Claude subscription {#subscription}
+
+The same workflows, prompts and checks, run through
+[Claude Code](https://code.claude.com) on your Pro or Max plan.
 
 1. Install Claude Code and run `claude setup-token` in a terminal.
-2. Save the token as the repository secret `CLAUDE_CODE_OAUTH_TOKEN` and
-   pass it as `claude-code-oauth-token` (the examples show where).
+2. Save the token as the repository secret `CLAUDE_CODE_OAUTH_TOKEN`.
+3. In the caller, pass it as `claude-code-oauth-token` and leave out the
+   three `anthropic-*` secrets. Each workflow page has an example.
 
-- **Usage** counts towards your subscription's limits.
-- **Who can use it:** the roxygen and test workflows only use the token for
-  runs started by the logins in `subscription-logins` (default: the
-  repository owner); other people's runs are skipped. The analysis
-  workflow uses it for every run, so keep it to repositories only you
-  push to.
+What to know:
+
+- **Usage** counts towards your subscription's limits (per five hours and
+  per week). A run that hits a limit fails or waits.
+- **Who can use it:**
+  - *Roxygen and test suggestions:* only runs started by the logins in
+    the input `subscription-logins` (default: the repository owner).
+    Other people's runs are skipped with a notice.
+  - *Analysis scripts:* every run uses it, so keep it to projects only
+    you push to.
+  - *Triage and implementer:* run in a private
+    [runner repository](issue-flow.qmd), where only you can start
+    anything.
+- **A secret others can reach:** anyone who can push to a repository can
+  write a workflow that uses its secrets. So a subscription token belongs
+  in a repository only you push to.
 - **Terms:** with a personal subscription, Anthropic's consumer terms
-  apply. Check the "Help improve Claude" setting before private material
-  goes in.
-
-The rest of this page is about the organization setup (WIF).
+  apply, which cover your own use, not answering other people's requests.
+  Check the "Help improve Claude" setting before private material goes
+  in.
 
 ## Choosing a model {#model}
 
@@ -57,65 +177,16 @@ model doesn't support (a forced tool call, thinking turned off, `effort`)
 are adapted automatically. Thinking counts towards `max-tokens`, so a
 model that thinks needs room for it; more effort costs more.
 
-## Recommended layout
-
-| In the Claude Console | One per | Why |
-|---|---|---|
-| Workspace | workflow type — e.g. `suggest-docs`, `suggest-tests`, `suggest-analysis` | Separate usage and spend limits per workflow type |
-| Service account | repository | The *Cost* page can group by service account, i.e. by repository |
-| Federation rule | repository × workflow | Each rule only admits one workflow file of one repository |
-
-## Setting up a repository
-
-In the Claude Console under **Settings → Workload identity**:
-
-1. **Workspaces** — create a workspace once for each workflow type you
-   use: the two package workflows, and the analysis scripts if you use
-   them.
-2. **Service account** — create one for the repository and add it to each
-   workspace it uses.
-3. **Federation rules** — create one per workflow, with GitHub Actions as
-   the provider and, under *Match configuration*, a **CEL expression**:
-
-   ```
-   claims.repository_owner_id == "<owner id>" && claims.repository_id == "<repository id>" && claims.job_workflow_ref.startsWith("nfdi4health/datashield-workflows/.github/workflows/roxygen-suggest.yml@")
-   ```
-
-   (or `test-suggest.yml` for the test rule,
-   `datashield-analysis-suggest.yml` for the analysis rule).
-   - *Target*: the repository's service account, in the matching workspace.
-   - The two IDs are numbers: `owner.id` and `id` in
-     `https://api.github.com/repos/<owner>/<repo>`. They keep the rule to
-     your one repository — a fork has another ID, and a rename doesn't
-     change it.
-   - `startsWith(…@")` admits that workflow at any version: `@main`,
-     `@v1`, or a branch you test with — no rule change when you switch.
-   - No subject is checked, so the rule works for both of GitHub's
-     subject formats (repositories created after mid-2026 get one with
-     IDs).
-4. **Secrets** — store in the repository:
-
-   | Secret | Value |
-   |---|---|
-   | `ANTHROPIC_ORG_ID` | Your organization ID — can be one organization-level secret |
-   | `ANTHROPIC_SVAC_ID` | The service account's `svac_...` ID |
-   | `ANTHROPIC_FDRL_ROXYGEN` | The roxygen rule's `fdrl_...` ID |
-   | `ANTHROPIC_FDRL_TESTS` | The test rule's `fdrl_...` ID |
-   | `ANTHROPIC_FDRL_ANALYSIS` | The analysis rule's `fdrl_...` ID (analysis projects) |
-
-::: {.callout-warning}
-## Don't mix up the rule IDs
-Each rule only accepts its own workflow file. Passing the roxygen rule's ID
-to the test workflow (or the other way round) fails at the token exchange.
-This is also why the callers map secrets explicitly instead of using
-`secrets: inherit`.
+::: {.callout-tip}
+## Want to try it first?
+If you'd like to see the suggestions on one of your packages before
+setting up an Anthropic organization, get in touch, see
+[feedback](roadmap.qmd#feedback). A trial can run on an existing
+organization, with your repository's usage tracked separately.
 :::
 
-The caller job needs `id-token: write` to request the OIDC token; the
-example callers already include it.
-
-::: {.callout-note}
-## Rules from before the move
+::: {.callout-note collapse="true"}
+## Rules created before version 1
 Rules created with a subject prefix and an exact `job_workflow_ref` claim
 (`…@refs/heads/main`) only admit `@main` of the old path
 `FlorianSchw/package-workflows`. Change them to the expression above:

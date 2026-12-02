@@ -1,0 +1,273 @@
+---
+title: "The issue flow"
+description: "From a new issue to a pull request: triage, your approval, the implementer. Complete setups for the API and for a Claude subscription, with every file, secret and permission."
+---
+
+Three workflows take an issue from "just opened" to "a pull request to
+review". You stay in charge at every step: bots never close issues and
+never merge.
+
+```{mermaid}
+flowchart LR
+  issue(["New issue"]) --> triage["Triage:<br/>category, summary,<br/>spec for a bug or idea"]
+  triage --> you{{"You read the spec<br/>and set bot-proceed"}}
+  you --> check["Label check:<br/>was it really you,<br/>is the text unchanged?"]
+  check --> impl["Implementer:<br/>tests, code, checks,<br/>two reviewers"]
+  impl --> pr(["Pull request<br/>for you to review"])
+```
+
+| Step | Workflow | Calls Claude | What it does |
+|---|---|---|---|
+| 1 | [Issue triage](issue-triage.qmd) | yes | One comment per issue: a category, a summary and, for a bug or an idea, a short spec. For DataSHIELD packages the spec has a disclosure section. Sets a label, never closes |
+| 2 | [Issue label check](issue-label-check.qmd) | no | Guards the approval label `bot-proceed`: removes it if someone not on your list set it, or if the issue was edited afterwards |
+| 3 | [Implementer](implementer.qmd) | yes | Turns an approved spec into a pull request, with tests written from the spec first, R CMD check, a maintainability and a disclosure reviewer |
+
+You can stop after any step. **Triage alone** is a useful start: it needs
+two caller files and no second repository.
+
+## Two ways to pay for Claude
+
+Triage can run on the **API** (your Anthropic organization, keyless) or
+on your **Claude subscription**. The implementer always runs on a
+subscription. A subscription token must not sit in a repository other
+people can push to, so everything that uses it runs in a second, private
+repository of yours: the **runner repository**. It holds no code, only
+two or three caller files and the token.
+
+| | Way A: triage on the API | Way B: everything on the subscription |
+|---|---|---|
+| Triage runs in | the package repository | the runner repository |
+| Triage is paid by | your Anthropic organization, per use | your subscription |
+| Implementer runs in | the runner repository | the runner repository |
+| Anthropic setup | a federation rule for `issue-triage.yml` ([Claude access](claude-setup.qmd#wif)) | none |
+| Who can cause Claude usage | anyone who opens an issue (capped by the workspace's spend limit) | anyone who opens an issue, up to `daily-limit` triages a day; or only you, with `runner-mode: request` |
+| Triage comments are written by | `github-actions[bot]` | your GitHub App |
+| Fits | packages with outside users; organizations | your own packages; trying it out without an Anthropic organization |
+
+With way B, mind the terms of a personal subscription: it covers your own
+use, not answering other people's requests. `runner-mode: request` keeps
+the subscription to triages you ask for with the `bot-triage` label; see
+[triage on a subscription](issue-triage-runner.qmd).
+
+**Only triage, no implementer?** Use way A and leave out everything
+about the runner: `issue-triage.yml` and `issue-label-check.yml` in the
+package repository, three Anthropic secrets, no App needed.
+
+## What lives where
+
+```{mermaid}
+flowchart TB
+  subgraph target ["Package repository (public)"]
+    t1["issue-triage.yml"]
+    t2["issue-label-check.yml"]
+    t3["implementer-timer.yml"]
+  end
+  subgraph runner ["Runner repository (private, yours)"]
+    r1["implement-issue.yml"]
+    r2["implementer-log.yml"]
+    r3["issue-triage.yml<br/>(way B only)"]
+    tok[("CLAUDE_CODE_OAUTH_TOKEN")]
+  end
+  t2 -- "approval stays:<br/>starts" --> r1
+  t1 -. "way B: hands the issue over" .-> r3
+  r1 -- "branch, pull request,<br/>comments, labels" --> target
+  r3 -. "triage comment, label" .-> target
+  r1 -- "subscription limit:<br/>asks to wait" --> t3
+  t3 -- "after the reset:<br/>starts again" --> r1
+```
+
+All arrows between the two repositories use your **GitHub App**: it is
+the only identity that reaches both.
+
+### Files
+
+| Repository | File | Way A | Way B | Purpose |
+|---|---|---|---|---|
+| Package | `issue-triage.yml` | calls Claude here | decides and waits, then hands over | Step 1 |
+| Package | `issue-label-check.yml` | ✓ | ✓ | Step 2, and starts the implementer |
+| Package | `implementer-timer.yml` | ✓ | ✓ | Waits out a 5-hour subscription limit, for free in a public repository |
+| Runner | `implement-issue.yml` | ✓ | ✓ | Step 3 |
+| Runner | `implementer-log.yml` | ✓ | ✓ | A daily status table of all issues, on the branch `log` |
+| Runner | `issue-triage.yml` | – | ✓ | The triage's Claude call |
+
+All of them must be on the **default branch** of their repository:
+issue, dispatch and schedule events only start workflows from there.
+
+### Secrets
+
+| Repository | Secret | Way A | Way B | From |
+|---|---|---|---|---|
+| Package | `APP_CLIENT_ID`, `APP_PRIVATE_KEY` | ✓ | ✓ | Your [GitHub App](github-tokens.qmd#github-app) |
+| Package | `ANTHROPIC_ORG_ID`, `ANTHROPIC_SVAC_ID`, `ANTHROPIC_FDRL_TRIAGE` | ✓ | – (only for `runner-mode: request` with the rest on the API) | [Claude Console](claude-setup.qmd#wif) |
+| Runner | `CLAUDE_CODE_OAUTH_TOKEN` | ✓ | ✓ | `claude setup-token` |
+| Runner | `APP_CLIENT_ID`, `APP_PRIVATE_KEY` | ✓ | ✓ | The same App |
+
+The subscription token exists in the runner repository only.
+
+### The GitHub App {#app}
+
+One App, the same as for the [bot suggestions](github-tokens.qmd), with
+these repository permissions:
+
+| Permission | On the package repository | On the runner repository | Used for |
+|---|---|---|---|
+| Contents | Read and write | – | The implementer's branch |
+| Pull requests | Read and write | – | Its pull request |
+| Issues | Read and write | – | Comments and labels of the implementer and of the triage in the runner |
+| Actions | – | Read and write | Starting the runner's workflows from the package repository |
+
+An App has one set of permissions for all its installations, so in
+practice it has all four everywhere; each step asks for a token with only
+what it needs, for the one repository it works on.
+
+Install the App on **both** repositories. All package repositories of one
+runner must belong to the same owner. If the runner belongs to another
+account (e.g. your personal one, the packages to an organization), the
+App has to be installable on "Any account" and installed on both.
+
+### Labels
+
+Create the two labels people set by hand; the others appear on first
+use.
+
+| Label | Set by | Means |
+|---|---|---|
+| `bot-triage` | you | "Triage this (again), now" |
+| `bot-proceed` | you | "I approve this spec, implement it" |
+| `bug`, `enhancement`, `question`, `duplicate`, `needs-info`, `out-of-scope`, `invalid` | triage | The category |
+| `bot-triaged` | triage | Has been triaged |
+| `bot-suspicious` | triage | The text tries to instruct the bot; remove it once you've looked |
+| `bot-triage-waiting` | runner triage | Held back by the daily limit or a subscription limit |
+| `bot-in-progress`, `bot-completed`, `bot-failed`, `bot-needs-input` | implementer | Where the run stands |
+
+## Complete setup {#setup}
+
+Replace `your-login`, `your-org/your-package`,
+`your-login/your-agent-runner` and `your-app[bot]` (your App's name with
+`[bot]`) throughout.
+
+::: {.panel-tabset}
+
+## Way A: triage on the API
+
+**Before:** the GitHub App with the [permissions above](#app), installed
+on both repositories; a federation rule for `issue-triage.yml`; a private
+repository for the runner, with Actions enabled.
+
+**In the package repository**
+
+{{< example issue-flow/target-issue-triage-api.yml .github/workflows/issue-triage.yml >}}
+
+{{< example issue-flow/target-issue-label-check.yml .github/workflows/issue-label-check.yml >}}
+
+{{< example implementer-timer.yml >}}
+
+**In the runner repository**
+
+{{< example issue-flow/runner-implement-issue.yml .github/workflows/implement-issue.yml >}}
+
+With triage on the API only, `triage-author` can stay at its default
+(`github-actions[bot]`); naming both does no harm.
+
+{{< example implementer-log.yml >}}
+
+## Way B: everything on the subscription
+
+**Before:** the GitHub App with the [permissions above](#app), installed
+on both repositories; a private repository for the runner, with Actions
+enabled. No Anthropic organization.
+
+**In the package repository**
+
+{{< example issue-flow/target-issue-triage-subscription.yml .github/workflows/issue-triage.yml >}}
+
+{{< example issue-flow/target-issue-label-check.yml .github/workflows/issue-label-check.yml >}}
+
+{{< example implementer-timer.yml >}}
+
+**In the runner repository**
+
+{{< example issue-triage-runner.yml .github/workflows/issue-triage.yml >}}
+
+{{< example issue-flow/runner-implement-issue.yml .github/workflows/implement-issue.yml >}}
+
+{{< example implementer-log.yml >}}
+
+The triage and the implementer share the `concurrency` group
+`claude-subscription`, each with `queue: max`: one run uses the
+subscription at a time, and waiting runs are kept in order.
+
+:::
+
+### First run
+
+1. Open a test issue in the package repository, e.g. a small bug. After
+   the wait (10 minutes by default; set `bot-triage` to skip it) the
+   triage comment appears, with the category label and `bot-triaged`.
+2. Read the spec. Set `bot-proceed`.
+3. The label check lets it stand and starts the runner: in the runner
+   repository's Actions tab, "Implement Issue" starts. The issue gets
+   `bot-in-progress`.
+4. Some time later (minutes to two hours) the pull request appears in the
+   package repository, and the issue gets `bot-completed`. A failed
+   attempt is a draft pull request with `bot-failed`; a question is a
+   comment with `bot-needs-input`.
+
+If nothing starts: the caller files are not on the default branch, the
+App is not installed on one of the two repositories, or your login in
+`allowed-logins` is spelled differently from your GitHub login (case
+counts).
+
+## Without a separate runner repository {#no-runner}
+
+The package repository can be its own runner. It works, with one
+drawback you should weigh first.
+
+::: {.callout-warning}
+## The subscription token then sits in the package repository
+Anyone who can push a branch to a repository can add a workflow there
+that uses its secrets. So everyone with write access to the package
+could use your subscription, and a personal subscription isn't meant to
+be shared. Do this only for a repository that **you alone** can push to.
+For anything else, use the runner repository: it costs ten minutes once.
+:::
+
+What changes compared to the setups above:
+
+| | With a runner repository | Package repository as its own runner |
+|---|---|---|
+| `implement-issue.yml`, `implementer-log.yml` | in the runner | in the package repository |
+| The runner's triage caller (way B) | `issue-triage.yml` in the runner | in the package repository under another name, e.g. `issue-triage-runner.yml`, and `runner-workflow: issue-triage-runner.yml` in the triage caller |
+| `runner-repository` (label check, timer, triage) | the runner | the package repository itself |
+| `targets` | the package repositories | the package repository itself |
+| `CLAUDE_CODE_OAUTH_TOKEN` | secret of the runner | secret of the package repository |
+| App permission Actions: Read and write | used on the runner | used on the package repository |
+| The log branch `log` | in the runner | in the package repository (or `log-branch: ''` for none) |
+| Actions minutes | the runner's (private: counted) | the package's (public: free) |
+
+The callers still have to be on the default branch, and the runner
+workflows are started on `main` (`runner-ref` changes that).
+
+## Safety, in short
+
+- **Issue text is untrusted.** It reaches Claude as data; triage answers
+  in fixed fields that are reduced to plain text, and can't set the
+  approval label. See [issue triage](issue-triage.qmd#issue-text-is-untrusted).
+- **Approval is checked three times:** by the label check, when the
+  implementer picks the issue, and again before it publishes. Only a
+  label set by a login in `allowed-logins`, on an unchanged spec, counts.
+- **The implementer's agent has no token that can write.** It works in a
+  sandbox that reaches package repositories and GitHub only; its result
+  is published by a separate job on a clean machine.
+- **Pull requests say `Refs #n`,** never `Closes`: you close the issue.
+
+## The pages
+
+- [Issue triage](issue-triage.qmd): what the comment contains, when a
+  second triage happens, all inputs
+- [Triage on a subscription](issue-triage-runner.qmd): the runner side,
+  the daily limit, subscription limits
+- [Issue label check](issue-label-check.qmd): the rules and their limits
+- [Implementer](implementer.qmd): how a run goes, labels, limits, inputs
+- [Release issues](release-issues.qmd): close the issue with the release
+  that ships its fix

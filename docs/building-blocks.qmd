@@ -1,0 +1,50 @@
+---
+title: "Building blocks"
+description: "Small, general workflows with nothing DataSHIELD-specific in them: checks, the pieces of the release chain, and upkeep. Useful for any R package, some for any repository."
+---
+
+The workflows on these pages have nothing to do with DataSHIELD. They
+are small pieces the larger setups are built from, and each can be used
+on its own in any R package, some in any repository. None of them calls
+Claude, and none needs a secret except where noted.
+
+## Checks
+
+| Workflow | What it does | Needs |
+|---|---|---|
+| [R CMD check](r-cmd-check.qmd) | `R CMD check` on an operating system × R version matrix, optional Codecov upload, optional `--as-cran` | optionally `CODECOV_TOKEN` |
+| [Commitlint](commitlint.qmd) | Commit messages follow Conventional Commits, as far as versioning needs it | – |
+| [Require head branch](require-head-branch.qmd) | Only one branch (e.g. `dev`) may be merged into another (e.g. `main`) | – |
+
+## Pieces of the release chain
+
+Used together in the [release chain](release.qmd); each also works
+alone.
+
+| Workflow | What it does | Needs |
+|---|---|---|
+| [Merge pull request](merge-pull-request.qmd) | Merges a pull request from a workflow, e.g. after a check passed | – |
+| [Create issue](create-issue.qmd) | Opens an issue from a template, e.g. when a check failed | – |
+| [Trigger release publish](trigger-release-publish.qmd) | Sends a `repository_dispatch` event to the same repository, to start another workflow as a fresh run | – |
+
+## Upkeep
+
+| Workflow | What it does | Needs |
+|---|---|---|
+| [Cleanup suggestion branch](cleanup-suggestion-branch.qmd) | Deletes `bot-suggest/*` and `agent-suggest/*` branches once their pull request is closed | – |
+| [Workflow keepalive](workflow-keepalive.qmd) | Keeps scheduled workflows from being switched off after 60 days without activity | – |
+| [Workflow graphs](workflow-graphs.qmd) | Writes a table and diagrams of your repository's workflows into `.github/workflow-graphs/README.md` | the GitHub App, on a protected branch |
+
+## A setup without bots
+
+For an R package that wants checks and releases and nothing from Claude:
+
+| File | From |
+|---|---|
+| `r-cmd-check.yml` | [R CMD check](r-cmd-check.qmd) |
+| `commitlint.yml` | [Commitlint](commitlint.qmd) |
+| `require-head-branch.yml` | [Require head branch](require-head-branch.qmd) |
+| `release-trigger.yml`, `release-publish.yml` | [Release chain](release.qmd) |
+
+The only setup is the [GitHub App](github-tokens.qmd) for the release's
+version commit on a protected `main`.
