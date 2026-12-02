@@ -28,6 +28,11 @@ on:
         required: false
         type: number
         default: 0
+      box-wait-minutes:
+        description: 'How long the workflow waits after a package box was ticked or unticked in the bot''s pull request before it drafts again, so several boxes can be changed one after the other; each change restarts the wait. The job holds a runner meanwhile. 0: no wait.'
+        required: false
+        type: number
+        default: 2
       self-test-fixture:
         description: 'Only for this repository''s own self-test: build a project from dsAnalysis''s templates and tests/fixtures/<name>, answer Claude from tests/fixtures/claude-answers/<name>.json; nothing is sent, pushed or counted.'
         required: false
@@ -87,13 +92,35 @@ jobs:
           new="$(printf '%s\n' "$NEW_BODY" | boxes || true)"
           if [ "$old" != "$new" ]; then echo "changed=true" >> "$GITHUB_OUTPUT"; else echo "changed=false" >> "$GITHUB_OUTPUT"; fi
 
-  suggest-analysis:
+  # A box changed: wait before drafting, so an analyst can tick several
+  # boxes one after the other. Each further change cancels the waiting run
+  # of that pull request and starts the wait again (the newest run has the
+  # description with all boxes). A separate job, so an edit that changes
+  # no box cancels nothing.
+  wait:
     needs: boxes
+    if: needs.boxes.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    permissions: {}
+    concurrency:
+      group: datashield-analysis-boxes-${{ github.repository }}-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    steps:
+      - name: Wait for more box changes
+        env:
+          WAIT_MINUTES: ${{ inputs.box-wait-minutes }}
+        run: sleep "$((WAIT_MINUTES * 60))"
+
+  suggest-analysis:
+    needs: [boxes, wait]
     # Pushes (and manual runs) as before; a pull_request event only when a
-    # box changed. A bot branch itself is never the source.
+    # box changed and the wait wasn't cancelled by a newer change. A bot
+    # branch itself is never the source. This repository's self-test runs
+    # on its pull requests too.
     if: >-
       always() && !startsWith(github.ref_name, 'bot-suggest/') &&
-      (github.event_name != 'pull_request' || needs.boxes.outputs.changed == 'true')
+      (github.event_name != 'pull_request' || inputs.self-test-fixture != '' ||
+       (needs.boxes.outputs.changed == 'true' && needs.wait.result == 'success'))
     # 24.04, not ubuntu-latest: on 26.04 the sandbox can't set up its user
     # namespace (apply-seccomp: write /proc/self/setgroups: Permission
     # denied, DataSHIELD_CONF_DEMO 2026-11-13), so the agent tried nothing.
@@ -191,6 +218,8 @@ jobs:
           PLAN_FILE: ${{ inputs.plan-file }}
           VARIABLES_FILE: ${{ inputs.variables-file }}
           DSANALYSIS_DIR: .dsanalysis
+          # For the report's sentence on the wait before a box run.
+          BOX_WAIT_MINUTES: ${{ inputs.box-wait-minutes }}
           BRANCH: ${{ github.event_name == 'pull_request' && github.base_ref || github.ref_name }}
         run: Rscript .shared-workflows/R/suggest_datashield_analysis.R
 

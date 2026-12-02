@@ -181,6 +181,11 @@ the live caller used to validate changes before wider rollout.
     `study-specific-packages` for studies that differ;
     `expand_plan_studies()`, which still reads a study entry with its own
     `packages`); dsAnalysis's `initPlanPackages()` writes them.
+    A box run waits `box-wait-minutes` (2) first, job `wait`, restarted by
+    each further box change (user, 2026-12-02, after the first real runs
+    in `nfdi4health/datashield-analysis-testbed`); the report says so, and
+    collapses its long parts (`<details>`: what a suggested package would
+    do, why one isn't suggested, limitations per step).
     Design, marker formats and the dsAnalysis checklist are in
     [dev-notes/analysis-suggest.md](dev-notes/analysis-suggest.md).
     **Missing functions** (user, 2026-12-01): a method counts as missing
@@ -633,7 +638,9 @@ Everything planned in [dev-notes/v1-planning.md](dev-notes/v1-planning.md)
     the installed package;
   - `roxygen-suggest.qmd` and `suggestion-choices.qmd`: man pages come
     along with the suggestions;
-  - "Under the hood" roxygen page: `create_roxygen_bug_issue()`.
+  - "Under the hood" roxygen page: `create_roxygen_bug_issue()`;
+  - the analysis pages: the wait before a box run (`box-wait-minutes`),
+    the collapsed report sections.
 
 ### Built, not yet confirmed in real CI
 

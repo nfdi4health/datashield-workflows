@@ -108,9 +108,21 @@ report:
   mock_data_project: "**Mock data:** your own, from `{{FOLDER}}`."
   scripts_heading: "### Scripts"
   notes_only_suffix: " (notes only: not possible with the installed packages)"
-  try_it: "**Try it yourself:** set `R_CONFIG_ACTIVE = '{{TESTING}}'` in `.Renviron`, restart R and run `{{MAIN}}`. It uses the same DSLite setup and mock data as this test run. You get the same results if you install the versions listed in `{{DEPENDENCIES}}`. Switch back to `{{PRODUCTION}}` for the real analysis."
+  try_it: "**Try it yourself:** open the project's `.Renviron` file, set `R_CONFIG_ACTIVE = '{{TESTING}}'`, restart R (the setting is only read when R starts) and run `{{MAIN}}`. It then uses the same DSLite setup and mock data as this test run, not your study servers. You get the same results if you install the versions listed in `{{DEPENDENCIES}}`."
+  # Its own paragraph, so nobody keeps working on mock data by accident.
+  back_to_production: "**Back to the real analysis:** set `R_CONFIG_ACTIVE = '{{PRODUCTION}}'` in `.Renviron` again and restart R. `{{MAIN}}` then logs in to your study servers. To check which one is active, run `Sys.getenv(\"R_CONFIG_ACTIVE\")` in R."
   packages_heading: "### Packages your study servers don't have yet"
   packages_intro: "Tick a box to have the steps drafted with that package: it is installed in DSLite, the steps are redrafted and tested, and a request for your data owners follows. Untick it to go back to the installed packages. Ticked packages are kept in your plan's `planned-packages`, so they stay planned once this is merged."
+  # Added to the intro when the workflow waits before a box run (input
+  # box-wait-minutes, {{MINUTES}}; left out at 0).
+  packages_wait: "The new run starts {{MINUTES}} minute(s) after your last tick, so you can tick or untick several boxes one after the other; each change restarts the wait."
+  # Summary lines of the collapsed parts (<details>): what a suggested
+  # package would do per step, why a package isn't suggested, and a step's
+  # limitations ({{STEP}}, {{COUNT}}).
+  package_details: "What it would do"
+  package_for_steps: "for {{STEPS}}"
+  unsuggested_details: "Details"
+  limitations_step: "<b>{{STEP}}</b> ({{COUNT}})"
   package_planned: "planned"
   package_tested_version: "tested with {{VERSION}}"
   package_used_in: "used in {{STEPS}}."
@@ -125,6 +137,10 @@ report:
   open_issue: "Open issue"
   already_requested: "Already requested in {{LINK}}: see what has happened so far, and add your use case there instead of opening a new issue."
   limitations_heading: "### Limitations"
+  # Last line of the description, only in a project that has the branch
+  # clean-up workflow (a caller of cleanup-suggestion-branch.yml, which
+  # dsAnalysis's initProject() adds).
+  branch_cleanup: "_Merging or closing this pull request removes its branch (`{{BRANCH}}`). Nothing is lost: what you merged is in your branch, and the next change to your plan brings a new pull request._"
   other_notes_heading: "### Not proposed, and other notes"
   plan_errors_heading: "### The analysis plan needs fixing"
 
