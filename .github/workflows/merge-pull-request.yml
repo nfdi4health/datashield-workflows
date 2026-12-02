@@ -7,6 +7,11 @@ on:
         description: 'Number of the PR to merge'
         required: true
         type: string
+      head-sha:
+        description: 'The commit the checks ran on (github.event.pull_request.head.sha). Set: the merge only goes ahead while the pull request still points to it, so commits added after the checks started are never merged unchecked. Empty: no such check.'
+        required: false
+        type: string
+        default: ''
 
 permissions:
   contents: write
@@ -16,8 +21,20 @@ jobs:
   merge:
     runs-on: ubuntu-latest
     steps:
+      # Only an open pull request is merged: a run that was still going when
+      # its pull request was closed would otherwise merge it anyway (seen in
+      # dsAnalysis' release test, 2026-12-02: closed #91 merged by its old run).
       - name: Merge PR
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_NUMBER: ${{ inputs.pr_number }}
-        run: gh pr merge "$PR_NUMBER" --merge --repo "$GITHUB_REPOSITORY"
+          HEAD_SHA: ${{ inputs.head-sha }}
+        run: |
+          state="$(gh pr view "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --json state --jq .state)"
+          if [ "$state" != "OPEN" ]; then
+            echo "::error title=Not merged::Pull request #$PR_NUMBER is $state, not open: nothing is merged."
+            exit 1
+          fi
+          args=(--merge --repo "$GITHUB_REPOSITORY")
+          if [ -n "$HEAD_SHA" ]; then args+=(--match-head-commit "$HEAD_SHA"); fi
+          gh pr merge "$PR_NUMBER" "${args[@]}"
