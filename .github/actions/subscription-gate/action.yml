@@ -51,6 +51,11 @@ runs:
       with:
         client-id: ${{ inputs.app-client-id }}
         private-key: ${{ inputs.app-private-key }}
+        # Only this repository, only reading: listing collaborators needs
+        # metadata: read.
+        owner: ${{ github.repository_owner }}
+        repositories: ${{ github.event.repository.name }}
+        permission-metadata: read
 
     - name: Who started this run (App token)
       id: second
