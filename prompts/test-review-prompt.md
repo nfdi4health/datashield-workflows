@@ -29,6 +29,12 @@ Quality rules for every test you write:
   different bad input unless the input takes a different code path.
 - The description states exactly what is asserted, and nothing it
   doesn't assert.
+- Test what the function is meant to do (its documentation, name and
+  arguments), never what a mistake in its code does: no test that expects
+  an error or a result caused by an apparent bug (an object that doesn't
+  exist, a typo, a wrong index or column). Such a test passes and hides
+  the bug. Write the test for the intended behavior instead; if it fails,
+  it is reported as a possible bug.
 - Never replace (mock) a function of base R or another base package
   (base, utils, stats, methods, tools, ...), e.g.
   `local_mocked_bindings(interactive = ..., .package = "base")`: testthat

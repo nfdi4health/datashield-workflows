@@ -5,7 +5,7 @@
 # base branch (the merged result) with the bot branch's last commit
 # fetched. Collecting only — nothing is analysed or sent anywhere; the
 # record is a hidden comment added to the PR's own description:
-#   <!-- bot-suggest-outcome: <base64 JSON> -->
+#   <!-- bot-suggest-outcome: <base64 of gzip-compressed JSON> -->
 # with the final box per finding, accepted / declined / closed, whether an
 # accepted suggestion was edited before merging (both texts), the review
 # line comments on the findings' files, and the run's provenance
@@ -63,4 +63,10 @@ record <- list(
 counts <- table(vapply(record$findings, function(f) f$outcome, character(1)))
 edited <- sum(vapply(record$findings, function(f) isTRUE(f$edited), logical(1)))
 message(sprintf("Outcome: %s; %d edited before merging.", paste(names(counts), counts, sep = " ", collapse = ", "), edited))
-writeLines(paste0(body, "\n", encode_outcome_record(record)), "new_body.md")
+# GitHub takes 65536 characters per description; the record gets what the
+# report leaves, at most 20000.
+encoded <- encode_outcome_record(record, max_chars = min(20000, 65000 - nchar(body)))
+if (!nzchar(encoded)) {
+  quit(save = "no")
+}
+writeLines(paste0(body, "\n", encoded), "new_body.md")

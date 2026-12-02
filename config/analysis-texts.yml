@@ -112,7 +112,7 @@ report:
   # Its own paragraph, so nobody keeps working on mock data by accident.
   back_to_production: "**Back to the real analysis:** set `R_CONFIG_ACTIVE = '{{PRODUCTION}}'` in `.Renviron` again and restart R. `{{MAIN}}` then logs in to your study servers. To check which one is active, run `Sys.getenv(\"R_CONFIG_ACTIVE\")` in R."
   packages_heading: "### Packages your study servers don't have yet"
-  packages_intro: "Tick a box to have the steps drafted with that package: it is installed in DSLite, the steps are redrafted and tested, and a request for your data owners follows. Untick it to go back to the installed packages. Ticked packages are kept in your plan's `planned-packages`, so they stay planned once this is merged."
+  packages_intro: "Tick a box to have the steps drafted with that package: it is installed in DSLite, the steps are redrafted and tested, and the scripts that use it are marked \"Needs on the servers\". Untick it to go back to the installed packages. Ticked packages are kept in your plan's `planned-packages`, so they stay planned once this is merged."
   # Added to the intro when the workflow waits before a box run (input
   # box-wait-minutes, {{MINUTES}}; left out at 0).
   packages_wait: "The new run starts {{MINUTES}} minute(s) after your last tick, so you can tick or untick several boxes one after the other; each change restarts the wait."
@@ -127,8 +127,6 @@ report:
   package_tested_version: "tested with {{VERSION}}"
   package_used_in: "used in {{STEPS}}."
   package_not_used: "no step uses it yet."
-  request_heading: "**Request for your data owners** (copy and forward):"
-  request_text: "Please install the DataSHIELD server package(s) {{PACKAGES}} on the servers {{STUDIES}}. Our analysis scripts use them; they are tested on mock data with these versions."
   planned_tested_with: "planned, not on the servers yet: {{PACKAGES}}"
   unsuggested_package_heading: "### Only in a package your plan doesn't suggest"
   unsuggested_package_intro: "These packages exist, but their status (e.g. development or retired) isn't in your plan's `package-status`, so they aren't added to your dependencies. Add the status to `package-status` if you would consider them."

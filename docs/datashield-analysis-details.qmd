@@ -120,10 +120,10 @@ have yet; `package-status` only decides which of them may be suggested:
   most steps first), with the steps and the client function, e.g.
   "`dsSurvival` (production): *Survival* (`ds.coxph.SLMA()`)".
   **Tick a box** and the steps are drafted with that package: it is
-  installed in DSLite, the steps are redrafted and tested on the mock
-  data, and the pull request gets a request for your data owners, ready
-  to forward (which package, the version tested with, which servers).
-  Scripts that use it say so in their header ("Needs on the servers").
+  installed in DSLite and the steps are redrafted and tested on the mock
+  data. Scripts that use it say so in their header ("Needs on the
+  servers"), and the pull request lists them with the version tested
+  with: what to ask your data owners for.
   The ticked package goes into your plan's `planned-packages`, so it stays
   planned after the merge; untick the box to draft the steps without it
   again. You can also write `planned-packages` into the plan yourself.

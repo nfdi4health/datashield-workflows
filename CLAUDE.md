@@ -100,7 +100,13 @@ the live caller used to validate changes before wider rollout.
     suggestion workflows; see below.
   - `cleanup-suggestion-branch.yml` — on PR close, deletes a `bot-suggest/*`
     or `agent-suggest/*` head branch of the repository itself (not a
-    fork's) unless another open PR still uses it. `agent-suggest/<type>/…`
+    fork's) unless another open PR still uses it, as head or as base
+    (2026-12-02: deleting the base of open bot PRs left them orphaned —
+    no further workflow, no outcome record, their branch left over); the
+    close of the last bot PR into such a branch deletes it too, if it is a
+    bot/agent branch whose own PR is closed. Logic in the composite action
+    `cleanup-suggestion-branch`, tests `tests/shell/test-cleanup-branch.sh`.
+    `agent-suggest/<type>/…`
     (2026-11-09): branches of coding agents, the implementer's and those of
     Claude Code sessions here (e.g. `agent-suggest/feat/…`), which the
     roxygen, test and authors bots do review; on the implementer's
@@ -125,7 +131,8 @@ the live caller used to validate changes before wider rollout.
     On `pull_request: closed` (callers add the type) the job
     `record-outcome` adds the outcome record (v1 item L, 2026-11-12;
     `R/record_suggestion_outcome.R`): a hidden
-    `<!-- bot-suggest-outcome: <base64 JSON> -->` in the PR's own
+    `<!-- bot-suggest-outcome: <base64> -->` (gzip-compressed JSON like
+    the state, `pack_hidden_json()`, since 2026-12-02) in the PR's own
     description — final box and outcome per suggestion, accepted ones
     edited before merging (both texts, `finding_outcome()`), people's
     review comments on the findings' files (`match_review_comments()`),
@@ -175,7 +182,7 @@ the live caller used to validate changes before wider rollout.
     compares the boxes) installs it in DSLite, redrafts the steps whose
     header says "Possible with" it (`step_packages_changed()`), marks
     scripts using it "Needs on the servers" (`uses_package_functions()`),
-    writes the request for the data owners, and keeps it in the plan's
+    and keeps it in the plan's
     `planned-packages` (one bot line, `update_plan_planned_packages()`).
     The studies' packages are declared once (top-level `packages`, plus
     `study-specific-packages` for studies that differ;
@@ -318,8 +325,11 @@ the live caller used to validate changes before wider rollout.
     daily. Logic in the composite action `implementer` (Node,
     `implementer.mjs <command>`), prompts `prompts/implementer-*.md`,
     tests `tests/node/implementer.test.mjs` (`node --test`).
-    **Sandbox probe** (2026-11-16/17, a one-off test, removed afterwards,
-    user): an agent with the implementer's action and settings ran a probe
+    **Sandbox probe** (`sandbox-probe.yml`; first a one-off test of
+    2026-11-16/17, removed afterwards; back for good 2026-12-02, user:
+    weekly and by hand from the runner, `examples/sandbox-probe.yml`; ten
+    checks, `judge-probe.sh`, tests `tests/shell/test-sandbox-probe.sh`;
+    its claude-code-action version must be the implementer's): an agent with the implementer's action and settings ran a probe
     script; the network rules, git and R passed, but claude-code-action's
     token was visible (`GITHUB_TOKEN`, `GH_TOKEN`, and in the remote URL),
     which `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB` doesn't remove. Fixed in
@@ -328,8 +338,9 @@ the live caller used to validate changes before wider rollout.
     confirmed by the last run (runner run 44094807375, all eight checks
     pass). claude-code-action 1.0.273+ (Dependabot #133) adds, with
     `allowed_bots`, a credential helper that answers with `$GH_TOKEN`
-    (blank there); the hook removes it too (2026-11-18). Rerun the probe
-    after the bump.
+    (blank there); the hook removes it too (2026-11-18); the probe checks
+    for a helper and for a password from `git credential fill` since
+    2026-12-02 (not yet run with them).
   - ~~`route-idea.yml`, `literature-watch.yml`, `idea-check.yml`,
     `literature-candidates.yml` and their `*-start.yml`~~ **Moved
     2026-11-19** (user: the hub is the one place ideas are kept, not a
@@ -383,6 +394,7 @@ the live caller used to validate changes before wider rollout.
   `issue-label-check` (the logic of the workflow of that name),
   `issue-triage-gate` (whether an issue gets triaged),
   `release-issues` (the logic of the workflow of that name),
+  `cleanup-suggestion-branch` (the logic of the workflow of that name),
   `implementer` (the implementer's steps that aren't Claude, Node),
   `dispatch-runner` (starts the implementer's runner),
   `propose-branch` (commit a manifest on top of the checkout, force-push
@@ -419,7 +431,7 @@ the live caller used to validate changes before wider rollout.
   `gh`, needs `jq`). Run by `REPO-ci.yml` with the static checks;
   locally `Rscript tests/testthat.R`, `bash tests/shell/test-scope.sh` and
   `bash tests/shell/test-label-check.sh`, `test-triage-gate.sh` and
-  `test-release-issues.sh`, `node --test tests/node/*.test.mjs`. Locally with `LANG=C.UTF-8` (R stops reading
+  `test-release-issues.sh`, `test-cleanup-branch.sh`, `node --test tests/node/*.test.mjs`. Locally with `LANG=C.UTF-8` (R stops reading
   files at the first non-ASCII character in the POSIX locale);
   `test-scope.sh` uses its own stand-in `yq` if the installed one isn't
   mikefarah's (2026-12-02).
@@ -639,16 +651,18 @@ Everything planned in [dev-notes/v1-planning.md](dev-notes/v1-planning.md)
   - `roxygen-suggest.qmd` and `suggestion-choices.qmd`: man pages come
     along with the suggestions;
   - "Under the hood" roxygen page: `create_roxygen_bug_issue()`;
+  - `implementer.qmd`: the sandbox probe (what it checks, the runner's
+    weekly caller);
   - the analysis pages: the wait before a box run (`box-wait-minutes`),
     the collapsed report sections.
 
 ### Built, not yet confirmed in real CI
 
-- Roxygen bot: regenerating `man/`; possible bugs as issues per file.
-  Test bot: dropped base-R mocks, "Hard to test", the run against the
-  installed package; deletion notes; "cache read" > 0 from the second
-  test function of a run.
-- A scheduled full review (`all` mode ran only when started by hand).
+- Test bot: dropped base-R mocks (Claude wrote none in the real test of
+  2026-12-02; the rest of the roxygen and test bots was confirmed then:
+  `man/`, bug issues per file and per function, "Hard to test", the run
+  against the installed package, deletion notes, cache reads, the
+  checkboxes and the outcome record, a full review on the subscription).
 - The release chain for real (`dry-run: false`): the version write
   (`desc_set_version()`, skipped in dry runs) and that GitHub closes the
   issues `release-issues.yml` links when the release PR is merged with
@@ -657,9 +671,10 @@ Everything planned in [dev-notes/v1-planning.md](dev-notes/v1-planning.md)
   `cran-wait-check.yml`.
 - Analysis bot: the planned-packages boxes (`boxes` job).
 - Triage through the runner (`issue-triage-runner.yml`).
-- Implementer: the sandbox probe again after the claude-code-action bump
-  (1.0.273+, credential helper), and the format of Claude Code's limit
-  message (`parseLimit()`, only when a run hits the limit).
+- Implementer: the sandbox probe (`sandbox-probe.yml`, weekly from the
+  runner) with claude-code-action 1.0.273+ and its two credential helper
+  checks, and the format of Claude Code's limit message (`parseLimit()`,
+  only when a run hits the limit; not waited for, user 2026-12-02).
 - `workflow-graphs.yml`'s one-line note on pull requests.
 - The DataSHIELD naming workflows (see below).
 
@@ -686,6 +701,12 @@ Everything planned in [dev-notes/v1-planning.md](dev-notes/v1-planning.md)
   Permission denied`). Find the setting before moving them back. Everything
   else stays on `ubuntu-latest`; if installs get slow, check P3M first.
 - **Shared caching for `r-cmd-check.yml`** — flagged, not started.
+- **Roxygen and test bots through the runner repository** (user,
+  2026-12-02: after v1, not breaking: optional inputs only). Sketch in
+  [dev-notes/claude-subscription-auth.md](dev-notes/claude-subscription-auth.md),
+  "Roxygen and test bots through the runner". Until then dsSupportClient
+  and dsAnalysis stay on the API (dsAnalysis' test bot also has a manual
+  `subscription` option with the token in the repository).
 
 ### Ideas, not decided
 

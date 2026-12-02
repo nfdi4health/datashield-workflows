@@ -129,9 +129,23 @@ before anything else is built.
   comments, provenance); a later collector reads closed bot PRs. Choices
   and diffs could also be rebuilt from the PRs later; provenance can't.
   Item L in [v1-planning.md](v1-planning.md), provenance item K.
+  Encoding: gzip-compressed JSON in base64 since 2026-12-02
+  (`pack_hidden_json()`); the first records (2026-12-02, dsAnalysis #83,
+  #84) are plain base64 JSON. A collector reads both with
+  `unpack_hidden_json()`.
 - **No opt-in input yet:** adding an optional input with a default later
   (e.g. `provide-feedback`, default `false`) breaks no caller, so it can
   wait until it does something.
+
+## Reading the outcome records (user, 2026-12-02, after v1)
+
+- **A bot PR closed without merging is not a rejection of what it
+  proposed.** Seen in the first real test (dsAnalysis #84, 2026-12-02):
+  all 13 tests recorded as `closed`. People also close bot PRs to clean
+  up, or without having looked at them. Count such records as "no
+  decision", not as declined, unless something shows the findings were
+  read (boxes changed, review comments). An explicit `declined` (a box
+  unticked, also in a merged PR) is the stronger signal.
 
 ## Open decisions
 

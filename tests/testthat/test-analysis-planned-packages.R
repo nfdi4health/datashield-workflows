@@ -65,7 +65,7 @@ test_that("assemble_step_files() and find_bot_step_files() carry the package lin
   expect_false(found$edited)
 })
 
-test_that("format_package_boxes() ticks planned packages, boxes the suggested ones and writes the request", {
+test_that("format_package_boxes() ticks planned packages and boxes the suggested ones", {
   texts <- read_config_yaml("config/analysis-texts.yml")$report
   other <- list(
     list(package = "dsMediation", `function` = "ds.mediate", text = "mediation", step_title = "Mediation"),
@@ -74,7 +74,7 @@ test_that("format_package_boxes() ticks planned packages, boxes the suggested on
   )
   r <- list(planned = c(dsTidyverse = ""), planned_versions = "dsTidyverseClient 1.0.1 (server: dsTidyverse 1.0.1)",
     needs = data.frame(step = "tidy", needs = "dsTidyverse"), package_status = list(dsMediation = "production", dsA = "production"),
-    plan_servers = c("study1", "study2"), max_package_boxes = 1, names = list(DEPENDENCIES = "dependencies.R"))
+    max_package_boxes = 1, names = list(DEPENDENCIES = "dependencies.R"))
   out <- format_package_boxes(other, r, texts)
   text <- paste(out, collapse = "\n")
   expect_match(text, "- [x] **dsTidyverse** (planned, tested with 1.0.1): used in `tidy`. <!-- bot-suggest-package: dsTidyverse -->", fixed = TRUE)
@@ -91,7 +91,8 @@ test_that("format_package_boxes() ticks planned packages, boxes the suggested on
   waiting <- paste(format_package_boxes(other, c(r, list(box_wait_minutes = "2")), texts), collapse = "\n")
   expect_match(waiting, "starts 2 minute(s) after your last tick", fixed = TRUE)
   expect_false(grepl("after your last tick", paste(format_package_boxes(other, c(r, list(box_wait_minutes = "0")), texts), collapse = "\n"), fixed = TRUE))
-  expect_match(text, "dsTidyverse (version 1.0.1) on the servers study1, study2", fixed = TRUE)
+  # No ready-made request text for the data owners (user, 2026-12-02).
+  expect_false(grepl("Request for your data owners", text, fixed = TRUE))
   expect_equal(format_package_boxes(list(), list(planned = character(0)), texts), character(0))
 })
 

@@ -6,10 +6,11 @@
 # `cran_date` the publication date as text. Returns a Date, or NULL if the
 # package has never been submitted.
 last_cran_submission <- function(cran_date = NULL, tags = character(0)) {
-  dates <- c(
-    if (!is.null(cran_date) && nzchar(cran_date)) as.Date(substr(cran_date, 1, 10)),
-    if (length(tags) > 0) as.Date(substr(unname(tags), 1, 10))
-  )
+  # Dates from text in one go: c() of NULL and a Date drops the class.
+  dates <- as.Date(c(
+    if (!is.null(cran_date) && nzchar(cran_date)) substr(cran_date, 1, 10),
+    if (length(tags) > 0) substr(unname(tags), 1, 10)
+  ))
   dates <- dates[!is.na(dates)]
   if (length(dates) == 0) {
     return(NULL)
