@@ -23,11 +23,6 @@ on:
         required: false
         type: string
         default: ''
-      max-tokens:
-        description: 'Most tokens per answer for drafting the analysis scripts, thinking included; a model that thinks needs room for it. Only with the engine `calls` (Anthropic organization, set in config/analysis-suggest.yml): the agent, the default and always on a subscription, takes no token limit. 0: the config''s.'
-        required: false
-        type: number
-        default: 0
       box-wait-minutes:
         description: 'How long the workflow waits after a package box was ticked or unticked in the bot''s pull request before it drafts again, so several boxes can be changed one after the other; each change restarts the wait. The job holds a runner meanwhile. 0: no wait.'
         required: false
@@ -206,7 +201,6 @@ jobs:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.claude-code-oauth-token }}
           CLAUDE_RECORDED_ANSWERS: ${{ inputs.self-test-fixture != '' && format('.shared-workflows/tests/fixtures/claude-answers/{0}.json', inputs.self-test-fixture) || '' }}
           CLAUDE_MODEL_DATASHIELD_ANALYSIS: ${{ inputs.model }}
-          CLAUDE_MAX_TOKENS_DATASHIELD_ANALYSIS: ${{ inputs.max-tokens }}
           CLAUDE_EFFORT_DATASHIELD_ANALYSIS: ${{ inputs.effort }}
           # For renewing the token in a long run (refresh_anthropic_token()).
           ANTHROPIC_ORG_ID: ${{ secrets.anthropic-organization-id }}

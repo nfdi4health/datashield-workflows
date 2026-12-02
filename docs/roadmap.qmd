@@ -64,7 +64,11 @@ the fixes and additions of version 1; breaking changes only come with
     with `study-specific-packages` for studies that differ. A plan that
     lists packages per study is still read;
   - add `config/variables.yml` to the caller's `paths`, and the trigger
-    `pull_request: types: [edited]` for the package boxes.
+    `pull_request: types: [edited]` for the package boxes;
+  - the analysis workflow has no `max-tokens` input any more (the agent
+    takes no token limit), and model and effort are set only with the
+    inputs `model` and `effort`: `agent.model` / `agent.effort` in a
+    project's `config/analysis-suggest.yml` are no longer read.
   See [the plan and the variables](analysis-plan.qmd).
 - **Issue label check:** `allowed-logins` is required, with no default.
 - **Suggestion choices:** add the event type `closed` to the caller; the
