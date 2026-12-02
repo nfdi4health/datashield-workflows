@@ -1,7 +1,12 @@
 # v1 planning round (2026-10-16)
 
-The user's plan for the next days, discussed item by item. **Planning
-only, nothing built.** Details live in the notes linked per item.
+The user's plan for the next days, discussed item by item. Details live
+in the notes linked per item.
+
+**State 2026-12-01:** §1–§6 are built and merged into `main`. Left for
+v1: switching on this repository's releases (`RELEASE_ENABLED`, then
+`@v1` in examples and docs) and deleting the `usage-data` branch; §8 and
+§9 come after v1. The current list is STILL OPEN in `CLAUDE.md`.
 
 Order: decisions and infrastructure design → move/rename + `v1` (one
 round of caller changes) → refactoring → new workflows.
@@ -42,17 +47,10 @@ round of caller changes) → refactoring → new workflows.
     instead of the token step, no push or PR. The smoke test's
     federation rule is created at the move, for
     `nfdi4health/datashield-workflows` directly. **Built** the same day:
-    `self-test.yml` (roxygen, tests, authors; analysis not yet).
-  - **Still to build:** the analysis bot end to end (needs DSLite +
-    dsBase in CI — heavier; the stepwise logic is unit-tested), the
-    workflow-level
-    self-test (the reusable workflows themselves on a fixture: needs a
-    way to point them at a fixture instead of the caller checkout and to
-    skip the token step and the push — a test-only input or a
-    `CLAUDE_REPLAY` env; to decide with the user, as it touches the
-    workflows' interface). ~~The smoke test with real calls needs a
-    federation rule for this repository.~~ Built 2026-11-13 on the
-    owner's subscription instead (user): `smoke-test.yml`, `tests/smoke/`
+    `REPO-self-test.yml` (roxygen, tests, authors, and since then the
+    analysis bot on a dsAnalysis project fixture with DSLite).
+  - The smoke test with real calls: built 2026-11-13 on the
+    owner's subscription (user): `smoke-test.yml`, `tests/smoke/`
     — the roxygen and test entry scripts on the fixture package with real
     answers through Claude Code; no federation rule needed. The analysis
     bot isn't in it (DSLite and the agent sandbox; the live callers cover
@@ -61,8 +59,7 @@ round of caller changes) → refactoring → new workflows.
 ## 2. Secrets
 
 No change for now: callers keep mapping their secrets (App or PAT).
-Federation rules per GitHub owner (all its repos, one rule per workflow),
-not per repo. Other organisations bring their own Anthropic organization.
+Other organisations bring their own Anthropic organization.
 
 ## 3. Subscription vs. API
 
@@ -151,9 +148,9 @@ README there describes how a rule is set up by hand. Rules are changed in
 the Console. Revisit only if the bots move to a team or institute
 organization (e.g. at the move to nfdi4health).
 
-**Drafts** (not applied): rulesets for `main`, `dev` and `v*` tags, this
-repository's own PR-check caller and release (`v` tags, moving `v1`),
-and the governance YAML structure — [v1-drafts/](v1-drafts/README.md).
+**Drafts** in [v1-drafts/](v1-drafts/README.md), since applied: the
+rulesets (repo-governance), this repository's PR checks and release
+(`REPO-pr-checks.yml`, `REPO-release.yml`).
 
 ## 6. Refactoring — all before v1 (user's decision)
 

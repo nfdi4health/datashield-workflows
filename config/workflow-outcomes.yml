@@ -21,7 +21,7 @@ outcomes:
   suggestion-pr: Suggestion PR
   pr-comment: Comment on the PR
   merge: PR merged
-  release: Version commit, tag and draft release
+  release: Version commit, tag and GitHub release
   commit: Commit on the branch
   branch-deleted: Bot branch deleted
   keepalive: Scheduled workflows kept enabled
