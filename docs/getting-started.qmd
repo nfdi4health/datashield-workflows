@@ -103,15 +103,18 @@ the token expires, and it can do everything its owner can.
 
 To report how much the bot suggestions are used, every run of the
 [roxygen](roxygen-suggest.qmd), [test](test-suggest.qmd) and
-[author](authors-suggest.qmd) suggestions and of the
-[DataSHIELD analysis scripts](datashield-analysis-suggest.qmd) is
-counted once. Their last step ("Count this run") downloads a small file
+[author](authors-suggest.qmd) suggestions, of the
+[DataSHIELD analysis scripts](datashield-analysis-suggest.qmd), of the
+DataSHIELD naming check and of the
+[issue triage](issue-triage.qmd) (also through a runner) is counted
+once. Their last step ("Count this run") downloads a small file
 from a release of this repository; GitHub counts the downloads of each
 file, and those counts are the numbers of runs. The other workflows
 aren't counted. There is one file per workflow and
 
 - **outcome:** the run proposed changes (files in a suggestion pull
-  request), had nothing to propose, or failed;
+  request; for the triage: it posted its comment), had nothing to
+  propose, or failed;
 - **version:** a released version of these workflows (`@v1`, …), or
   `@main` / a branch, which counts as development and testing.
 
