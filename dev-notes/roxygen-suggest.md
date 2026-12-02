@@ -92,10 +92,16 @@ explanation, written after it, refuted it.
 **What it does now** (PR and push runs that build on an open bot PR,
 `open-suggestion-pr: add`, no rebuild):
 - **State:** all findings live hidden in the bot PR's description,
-  `<!-- bot-suggest-state: <base64 JSON> -->` (user's choice over a
+  `<!-- bot-suggest-state: <base64> -->` (user's choice over a
   file on the bot branch, which would be merged into their branch).
   `decode_suggestion_state()` / `encode_suggestion_state()`; over 25000
   characters, crossed-out entries are dropped from the state first.
+  Since 2026-12-02 gzip-compressed JSON (`pack_hidden_json()`; plain
+  JSON is still read): a full review of dsAnalysis (tests for 36 files)
+  gave about 59000 characters, and the cut through it broke the report
+  and the boxes. A state that still doesn't fit is left out, with a note
+  in the report (boxes do nothing then); only the visible report is ever
+  cut, at a line end (`finish_suggestion_report()`).
 - **Review on top of the proposal:** `review_source_block()` gives Claude
   the block the bot branch proposes, assembled in a temporary copy, so
   `write_in_place()` writes the user's file with the bot's block plus

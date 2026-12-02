@@ -1,11 +1,10 @@
-# The hidden comment holding a closed bot PR's outcome record, base64
-# like the state (encode_suggestion_state()), so no text inside can end
-# the HTML comment. Kept within `max_chars`: edit texts are dropped first,
-# then review comments.
+# The hidden comment holding a closed bot PR's outcome record, compressed
+# JSON like the state (pack_hidden_json()). Kept within `max_chars`: edit
+# texts are dropped first, then review comments; if it still doesn't fit,
+# "" (no record).
 encode_outcome_record <- function(record, max_chars = 20000) {
   encode <- function(r) {
-    json <- jsonlite::toJSON(r, auto_unbox = TRUE, null = "null", na = "null")
-    sprintf("<!-- bot-suggest-outcome: %s -->", gsub("\n", "", jsonlite::base64_enc(charToRaw(enc2utf8(as.character(json))))))
+    sprintf("<!-- bot-suggest-outcome: %s -->", pack_hidden_json(r, na = "null"))
   }
   out <- encode(record)
   if (nchar(out) > max_chars) {
@@ -17,6 +16,10 @@ encode_outcome_record <- function(record, max_chars = 20000) {
     record$comments <- NULL
     record$comments_dropped <- TRUE
     out <- encode(record)
+  }
+  if (nchar(out) > max_chars) {
+    message(sprintf("The outcome record (%d characters) doesn't fit into the PR description; none is written.", nchar(out)))
+    return("")
   }
   out
 }

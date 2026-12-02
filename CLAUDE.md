@@ -125,7 +125,8 @@ the live caller used to validate changes before wider rollout.
     On `pull_request: closed` (callers add the type) the job
     `record-outcome` adds the outcome record (v1 item L, 2026-11-12;
     `R/record_suggestion_outcome.R`): a hidden
-    `<!-- bot-suggest-outcome: <base64 JSON> -->` in the PR's own
+    `<!-- bot-suggest-outcome: <base64> -->` (gzip-compressed JSON like
+    the state, `pack_hidden_json()`, since 2026-12-02) in the PR's own
     description — final box and outcome per suggestion, accepted ones
     edited before merging (both texts, `finding_outcome()`), people's
     review comments on the findings' files (`match_review_comments()`),
