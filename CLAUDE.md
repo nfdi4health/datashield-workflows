@@ -351,7 +351,9 @@ the live caller used to validate changes before wider rollout.
   locally, nothing pushed; on PRs into `main`, monthly and by hand;
   `Rscript tests/smoke.R`, skipped without the token), `REPO-pr-checks.yml`
   (commit messages on PRs into dev/main, only `dev` into `main`),
-  `REPO-cleanup-agent-branches.yml` (calls `cleanup-suggestion-branch.yml` for
+  `REPO-issue-label-check.yml` (calls `issue-label-check.yml`,
+  `allowed-logins: FlorianSchw`, no `runner-repository`: no triage here;
+  2026-12-02), `REPO-cleanup-agent-branches.yml` (calls `cleanup-suggestion-branch.yml` for
   this repository's own agent branches; "Automatically delete head
   branches" stays off, user 2026-11-09), `REPO-release-issue-labels.yml`
   (calls `release-issues.yml`: `mark` on PRs merged into dev, `link` on the
