@@ -1,0 +1,30 @@
+name: Cleanup Suggestion Branch
+description: >
+  The logic of the workflow cleanup-suggestion-branch.yml: deletes a closed
+  bot or agent pull request's branch unless an open pull request still uses
+  it (as head or base), and its bot or agent base branch once nothing uses
+  it any more. The script is cleanup-suggestion-branch.sh next to this file.
+
+inputs:
+  branch:
+    description: 'The closed pull request''s head branch.'
+    required: true
+  base:
+    description: 'Its base branch.'
+    required: true
+  token:
+    description: 'A token with contents: write and pull-requests: read.'
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Delete the branches
+      shell: bash
+      # Branch names through the environment, never written into the
+      # script itself (a crafted name could otherwise run as shell code).
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        BRANCH: ${{ inputs.branch }}
+        BASE: ${{ inputs.base }}
+      run: bash "$GITHUB_ACTION_PATH/cleanup-suggestion-branch.sh"
