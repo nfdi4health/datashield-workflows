@@ -29,7 +29,7 @@ jobs:
     with:
       review-scope: ${{ inputs.scope || 'changed' }}
       datashield-type: client          # or server, utility
-      subscription-logins: your-login  # default: the repository owner
+      subscription-logins: your-login  # default: the owner, or an organization repository's direct admins
     secrets:
       claude-code-oauth-token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}   # from `claude setup-token`
       app-client-id: ${{ secrets.APP_CLIENT_ID }}

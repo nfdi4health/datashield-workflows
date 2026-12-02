@@ -175,7 +175,10 @@ before a real plan goes in.
 
 ## Subscription
 
-On your Claude subscription, for a project that is yours alone.
+On your Claude subscription, for a project that is yours alone. Only
+runs you start use it (as the repository's owner or creator, nothing to
+set); a colleague's push is skipped with a notice. See
+[who may use it](claude-setup.qmd#who-may-use-it).
 
 {{< example datashield-analysis-suggest.yml >}}
 
@@ -190,7 +193,7 @@ several people push to.
 
 What is optional: the `app-*` secrets (without them, allow GitHub Actions
 to create pull requests in the repository settings), the
-`workflow_dispatch` trigger, and the two `with:` lines, which only repeat
+`workflow_dispatch` trigger, and the three `with:` lines, which only repeat
 the defaults. Keep the `pull_request: edited` trigger: it makes the
 package boxes work. `initProject()` also adds a caller of
 [cleanup suggestion branch](cleanup-suggestion-branch.qmd), which
