@@ -99,6 +99,11 @@ review_test_file <- function(f, parsed, state, ctx) {
   if (is.null(result)) {
     return(finish(run))
   }
+  # Arrays from Claude, made safe to loop over (as_object_list()).
+  result$tests <- as_object_list(result$tests, paste0("new tests for ", function_name, "()"))
+  result$existing_tests <- as_object_list(result$existing_tests, paste0("decisions on existing tests for ", function_name, "()"))
+  result$hard_to_test <- as_object_list(result$hard_to_test, paste0("hard-to-test notes for ", function_name, "()"))
+  result$earlier_findings <- as_object_list(result$earlier_findings, paste0("judgements of earlier findings for ", function_name, "()"))
   run$decisions <- result$earlier_findings
 
   # Decisions on existing tests, per test file; declined ones stay out.
