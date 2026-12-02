@@ -488,9 +488,12 @@ Details per workflow: [dev-notes/roxygen-suggest.md](dev-notes/roxygen-suggest.m
   a `claims` matcher on `job_workflow_ref`, targeting the repo's service
   account in that workflow's workspace). Because each workflow needs its
   own rule ID, callers map secrets explicitly — not `secrets: inherit`.
-  The rules are kept by hand in the Console (no Admin API for individual
-  accounts); repo-governance's `anthropic/config.json` records them. All use
-  one CEL expression: `repository_owner_id`, `repository_id` and
+  Service accounts and rules come from repo-governance's
+  `anthropic/config.json`: its *Anthropic organization* workflow creates
+  them and writes the rule IDs named in `workflow_secrets` as secrets into
+  the caller repositories (`ANTHROPIC_ORG_ID` / `ANTHROPIC_SVAC_ID` are set
+  by hand). A new repository is one entry there. All rules use one CEL
+  expression: `repository_owner_id`, `repository_id` and
   `claims.job_workflow_ref.startsWith("nfdi4health/datashield-workflows/.github/workflows/<file>@")`.
 - **Claude settings:** `config/claude.yml` (not a root `config.yml`: R
   packages using the `config` package often have one, which would override
