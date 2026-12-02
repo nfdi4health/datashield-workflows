@@ -12,6 +12,7 @@
 set -eo pipefail
 
 repo="$GITHUB_REPOSITORY"
+: "${BRANCH:?}" "${BASE:?}"
 
 # Open pull requests with $1 as head or base.
 open_users() {

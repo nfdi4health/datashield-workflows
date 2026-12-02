@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# shellcheck disable=SC2319  # `[ ... ]; check ... $?` is the style of this file
 # Tests for .github/actions/cleanup-suggestion-branch/, with a stand-in for
 # `gh` that answers from files and records every call. Needs jq.
 #   bash tests/shell/test-cleanup-branch.sh
