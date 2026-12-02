@@ -68,7 +68,9 @@ the live caller used to validate changes before wider rollout.
     `R/cran_submit.R`, functions `R/functions/cran/`. `r-cmd-check.yml`'s
     `as-cran` input is the matching check.
   - `merge-pull-request.yml` — merges a PR via `gh pr merge`. No PAT needed
-    (`release` runs via `needs:`, not a fresh `push` event).
+    (`release` runs via `needs:`, not a fresh `push` event). Only an open
+    PR (2026-12-02: a still running run merged its closed PR), and with
+    the optional `head-sha` only the commit the checks ran on.
   - `require-head-branch.yml` — fails a PR whose head branch isn't
     `allowed-head` (e.g. only `dev` may merge into `main`).
   - `create-issue.yml` — opens an issue on check failure from
