@@ -105,6 +105,12 @@ excluded_functions:
   datashield.login: the login has already run
   datashield.logout: the session stays open for the later scripts
 
+# Server packages that are never installed for the test run: they don't
+# analyse data (resourcer reads data from outside the server into it), so
+# the studies may list them but DSLite gets none. dsAnalysis leaves the
+# same out of the plan (initPlanPackages()) and the DSLite setup.
+not_for_dslite: [resourcer]
+
 # Functions real servers run but DSLite can't (checked 2026-11-12 with
 # dsBase 6.3.6: ds.glmSLMA fails on DSLite's own demo data). Scripts may use
 # them; in the test run a failing statement that calls one, and every later

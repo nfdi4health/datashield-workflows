@@ -71,6 +71,7 @@ step:
 
 notes:
   package_missing_on_studies: "`{{PACKAGE}}` is not installed on {{STUDIES}}, so it isn't used; functions from it would only work if those studies are left out."
+  package_not_for_dslite: "`{{PACKAGE}}` is on the studies but isn't installed for the test run: it doesn't analyse data (setting `not_for_dslite`)."
   package_versions_differ: "`{{PACKAGE}}` has different versions on the studies ({{VERSIONS}}); tested with {{LOWEST}} (the lowest, or the first study's if they can't be compared)."
   version_not_found: "`{{PACKAGE}}` {{VERSION}} could not be found; tested with {{INSTALLED}} from `{{REF}}` instead."
   not_installable: "`{{PACKAGE}}` {{VERSION}} could not be installed from CRAN or GitHub, so it wasn't used."
