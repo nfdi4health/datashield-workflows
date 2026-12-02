@@ -89,7 +89,7 @@ if (isTRUE(plan$variables_from_file)) {
 
 # --- 2. What to write --------------------------------------------------------------
 
-usable <- usable_server_packages(plan, texts)
+usable <- usable_server_packages(plan, texts, unlist(settings$not_for_dslite))
 # Planned packages (not on the servers yet): the plan's planned-packages and
 # the boxes of the bot's open pull request (the edited description itself
 # when a box was just ticked). The plan line follows the boxes, so a

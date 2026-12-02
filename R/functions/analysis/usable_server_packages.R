@@ -2,14 +2,19 @@
 # study. Returns a data frame (package, version) plus notes (wording from
 # `texts$notes`): a package missing on some studies isn't usable for a
 # pooled analysis, and differing versions are tested with the lowest one
-# (the version every study has at least).
-usable_server_packages <- function(plan, texts) {
+# (the version every study has at least). Packages in `not_for_dslite`
+# (setting of that name) are left out with a note.
+usable_server_packages <- function(plan, texts, not_for_dslite = character(0)) {
   per_study <- lapply(plan$studies, function(s) vapply(s$packages, as.character, character(1)))
   servers <- vapply(plan$studies, function(s) s$server, character(1))
   notes <- character(0)
   rows <- list()
 
   for (p in unique(unlist(lapply(per_study, names)))) {
+    if (p %in% not_for_dslite) {
+      notes <- c(notes, fill_template(texts$notes$package_not_for_dslite, list(PACKAGE = p)))
+      next
+    }
     versions <- vapply(per_study, function(x) {
       if (p %in% names(x)) {
         return(x[[p]])
