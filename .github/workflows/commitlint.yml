@@ -6,6 +6,11 @@ on:
 jobs:
   lint:
     runs-on: ubuntu-latest
+    # Reading the repository and, in a public one, the pull request's
+    # commits. No pull-requests: read: a caller whose default token is
+    # read-only (contents only) would not start the job.
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
