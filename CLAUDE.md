@@ -253,7 +253,11 @@ the live caller used to validate changes before wider rollout.
     (`TRIAGE_REPOSITORY`); the App posts. Triage authors are a list since
     then (gate `triage-authors`, `is_triage_comment()`, the implementer's
     `triage-author`). Tests `tests/shell/test-triage-runner.sh`; docs
-    `issue-triage-runner.qmd`.
+    `issue-triage-runner.qmd`. **Ran for real 2026-12-02** in
+    dsSupportClient (`request`, then `all`, the daily limit with
+    `bot-triage-waiting`), with the rest of the issue flow:
+    [dev-notes/issue-flow-test-2026-12.md](dev-notes/issue-flow-test-2026-12.md).
+    dsSupportClient stays on `runner-mode: all` (user).
   - `release-issues.yml` — closes issues with the release that ships
     their fix (2026-11-09, user's design): input `step`. `mark` (caller on
     `pull_request: closed` into `dev`, merged): issues the PR's description
@@ -670,11 +674,10 @@ Everything planned in [dev-notes/v1-planning.md](dev-notes/v1-planning.md)
 - `cran-submit.yml` (in no caller yet) and the `cran-hotfix` rerun of
   `cran-wait-check.yml`.
 - Analysis bot: the planned-packages boxes (`boxes` job).
-- Triage through the runner (`issue-triage-runner.yml`).
-- Implementer: the sandbox probe (`sandbox-probe.yml`, weekly from the
-  runner) with claude-code-action 1.0.273+ and its two credential helper
-  checks, and the format of Claude Code's limit message (`parseLimit()`,
+- Implementer: the format of Claude Code's limit message (`parseLimit()`,
   only when a run hits the limit; not waited for, user 2026-12-02).
+- Issue flow: what needs a second account (the approval or request label
+  set by a login that isn't listed, an objection by a third person).
 - `workflow-graphs.yml`'s one-line note on pull requests.
 - The DataSHIELD naming workflows (see below).
 
@@ -701,6 +704,13 @@ Everything planned in [dev-notes/v1-planning.md](dev-notes/v1-planning.md)
   Permission denied`). Find the setting before moving them back. Everything
   else stays on `ubuntu-latest`; if installs get slow, check P3M first.
 - **Shared caching for `r-cmd-check.yml`** — flagged, not started.
+- **Issue flow, from the test of 2026-12-02** (six follow-ups in
+  [dev-notes/issue-flow-test-2026-12.md](dev-notes/issue-flow-test-2026-12.md)):
+  a duplicate pointing to the newer issue, R's install time for a
+  20-second triage, the runner installing R before the daily limit is
+  checked, extra triage runs started by the App's own labels and comments,
+  `claude[bot]` as author of the implementer's commits, `status.csv`'s
+  empty fields right after a run.
 - **Roxygen and test bots through the runner repository** (user,
   2026-12-02: after v1, not breaking: optional inputs only). Sketch in
   [dev-notes/claude-subscription-auth.md](dev-notes/claude-subscription-auth.md),
