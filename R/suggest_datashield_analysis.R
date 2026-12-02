@@ -301,6 +301,7 @@ report <- format_analysis_report(list(
   planned = planned, planned_versions = planned_installed$tested_with,
   needs = final_files[nzchar(final_files$needs), c("step", "needs")],
   plan_servers = plan_servers, max_package_boxes = settings$max_package_boxes %||% 3,
+  box_wait_minutes = Sys.getenv("BOX_WAIT_MINUTES", "0"),
   gap_issues = context$gap_issues
 ), texts)
 write_outputs(report, updated)

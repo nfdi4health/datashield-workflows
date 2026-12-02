@@ -40,4 +40,20 @@ test_that("format_analysis_report() lists a package outside package-status apart
   head_unsug <- regexpr(texts$report$unsuggested_package_heading, out, fixed = TRUE)
   expect_true(head_other > 0 && head_unsug > head_other)
   expect_false(grepl(texts$report$gaps_heading, out, fixed = TRUE))
+  # The explanation is collapsed below the entry.
+  expect_match(out, "- **Tidy** \u2014 `dsTidyverse` (development), `ds.mutate()`\n\n  <details><summary>Details</summary>\n\n  derive the categories\n\n  </details>", fixed = TRUE)
+})
+
+test_that("format_analysis_report() collapses the limitations per step and says how to get back to production", {
+  texts <- read_config_yaml("config/analysis-texts.yml")
+  step <- function(title, ...) list(title = title, status = "written", files = "R/02_A.R", error = NULL,
+    notes = lapply(list(...), function(x) list(kind = "limitation", text = x)))
+  r <- list(steps = list(a = step("First", "one", "two"), b = step("Second", "three")), notes = character(0), tested_with = "dsBase 6.3.5",
+    gap_issue_repo = "o/r", names = list(DEPENDENCIES = "dependencies.R", MAIN = "R/main.R", TESTING = "testing", PRODUCTION = "production"),
+    package_status = list(), suggested = character(0), gap_issues = data.frame(number = integer(0), url = character(0)))
+  out <- paste(format_analysis_report(r, texts), collapse = "\n")
+  expect_match(out, "<details><summary><b>First</b> (2)</summary>\n\n- one\n- two\n\n</details>", fixed = TRUE)
+  expect_match(out, "<details><summary><b>Second</b> (1)</summary>\n\n- three\n\n</details>", fixed = TRUE)
+  expect_match(out, "set `R_CONFIG_ACTIVE = 'testing'`, restart R", fixed = TRUE)
+  expect_match(out, "**Back to the real analysis:** set `R_CONFIG_ACTIVE = 'production'` in `.Renviron` again and restart R", fixed = TRUE)
 })

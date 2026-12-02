@@ -7,7 +7,9 @@
 # `package_status` (package -> catalogue status) for "other package"
 # notes, and `gap_issues` (fetch_gap_issues()): a missing function already
 # requested links to that issue instead of offering a new one. Wording
-# from `texts$report`.
+# from `texts$report`. The long parts are collapsed (<details>): what a
+# suggested package would do, why a package isn't suggested, and each
+# step's limitations.
 format_analysis_report <- function(r, texts) {
   t <- texts$report
   out <- c(t$intro, "", fill_template(t$tested_with, list(TESTED_WITH = r$tested_with)))
@@ -22,7 +24,7 @@ format_analysis_report <- function(r, texts) {
       }
       out <- c(out, sprintf("- **%s**: %s%s", s$title, paste(sprintf("`%s`", s$files), collapse = ", "), suffix))
     }
-    out <- c(out, "", fill_template(t$try_it, r$names))
+    out <- c(out, "", fill_template(t$try_it, r$names), "", fill_template(t$back_to_production, r$names))
   }
 
   by_kind <- function(kind) {
@@ -42,7 +44,8 @@ format_analysis_report <- function(r, texts) {
       if (nzchar(n[["function"]] %||% "")) {
         pkg <- sprintf("%s, `%s()`", pkg, n[["function"]])
       }
-      out <- c(out, sprintf("- **%s** — %s: %s", n$step_title, pkg, n$text))
+      out <- c(out, sprintf("- **%s** — %s", n$step_title, pkg), "",
+        sprintf("  <details><summary>%s</summary>", t$unsuggested_details), "", paste0("  ", n$text), "", "  </details>", "")
     }
   }
   gaps <- by_kind("missing_function")
@@ -61,8 +64,11 @@ format_analysis_report <- function(r, texts) {
   limits <- by_kind("limitation")
   if (length(limits) > 0) {
     out <- c(out, "", t$limitations_heading, "")
-    for (n in limits) {
-      out <- c(out, sprintf("- **%s**: %s", n$step_title, n$text))
+    # One collapsed block per step, in the order of the steps.
+    for (title in unique(vapply(limits, function(n) n$step_title, character(1)))) {
+      mine <- Filter(function(n) identical(n$step_title, title), limits)
+      out <- c(out, sprintf("<details><summary>%s</summary>", fill_template(t$limitations_step, list(STEP = title, COUNT = length(mine)))), "",
+        vapply(mine, function(n) sprintf("- %s", n$text), character(1)), "", "</details>", "")
     }
   }
 
