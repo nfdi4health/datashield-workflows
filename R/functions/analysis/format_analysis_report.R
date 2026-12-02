@@ -9,7 +9,9 @@
 # requested links to that issue instead of offering a new one. Wording
 # from `texts$report`. The long parts are collapsed (<details>): what a
 # suggested package would do, why a package isn't suggested, and each
-# step's limitations.
+# step's limitations. `r$cleanup_branch` (the bot branch, set when the
+# project has the branch clean-up workflow, has_branch_cleanup()) adds a
+# last line on what merging or closing does to that branch.
 format_analysis_report <- function(r, texts) {
   t <- texts$report
   out <- c(t$intro, "", fill_template(t$tested_with, list(TESTED_WITH = r$tested_with)))
@@ -81,6 +83,10 @@ format_analysis_report <- function(r, texts) {
     for (n in r$notes) {
       out <- c(out, sprintf("- %s", n))
     }
+  }
+  # What happens to the bot's branch, where the project cleans it up.
+  if (nzchar(r$cleanup_branch %||% "")) {
+    out <- c(out, "", fill_template(t$branch_cleanup, list(BRANCH = r$cleanup_branch)))
   }
   out
 }

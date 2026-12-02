@@ -137,6 +137,10 @@ report:
   open_issue: "Open issue"
   already_requested: "Already requested in {{LINK}}: see what has happened so far, and add your use case there instead of opening a new issue."
   limitations_heading: "### Limitations"
+  # Last line of the description, only in a project that has the branch
+  # clean-up workflow (a caller of cleanup-suggestion-branch.yml, which
+  # dsAnalysis's initProject() adds).
+  branch_cleanup: "_Merging or closing this pull request removes its branch (`{{BRANCH}}`). Nothing is lost: what you merged is in your branch, and the next change to your plan brings a new pull request._"
   other_notes_heading: "### Not proposed, and other notes"
   plan_errors_heading: "### The analysis plan needs fixing"
 

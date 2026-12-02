@@ -57,3 +57,20 @@ test_that("format_analysis_report() collapses the limitations per step and says 
   expect_match(out, "set `R_CONFIG_ACTIVE = 'testing'`, restart R", fixed = TRUE)
   expect_match(out, "**Back to the real analysis:** set `R_CONFIG_ACTIVE = 'production'` in `.Renviron` again and restart R", fixed = TRUE)
 })
+
+test_that("the report says what happens to the bot branch only where the project cleans it up", {
+  texts <- read_config_yaml("config/analysis-texts.yml")
+  r <- list(steps = list(), notes = "a note", tested_with = "dsBase 6.3.5", gap_issue_repo = "o/r",
+    names = list(DEPENDENCIES = "dependencies.R", MAIN = "R/main.R", TESTING = "testing", PRODUCTION = "production"),
+    package_status = list(), suggested = character(0), gap_issues = data.frame(number = integer(0), url = character(0)))
+  expect_false(grepl("removes its branch", paste(format_analysis_report(r, texts), collapse = "\n"), fixed = TRUE))
+  out <- format_analysis_report(c(r, list(cleanup_branch = "bot-suggest/analysis/main")), texts)
+  expect_match(out[length(out)], "removes its branch (`bot-suggest/analysis/main`)", fixed = TRUE)
+
+  dir <- withr::local_tempdir()
+  expect_false(has_branch_cleanup(dir))
+  writeLines(c("jobs:", "  cleanup:", "    # uses: o/r/.github/workflows/cleanup-suggestion-branch.yml@v1"), file.path(dir, "off.yml"))
+  expect_false(has_branch_cleanup(dir))
+  writeLines(c("jobs:", "  cleanup:", "    uses: nfdi4health/datashield-workflows/.github/workflows/cleanup-suggestion-branch.yml@v1"), file.path(dir, "cleanup.yml"))
+  expect_true(has_branch_cleanup(dir))
+})
