@@ -25,7 +25,7 @@ workflows for events caused by `GITHUB_TOKEN`, so that a workflow can't
 trigger itself forever. For bot pull requests this means:
 
 - your required checks (R CMD check, commitlint) **never run** on a
-  suggestion pull request opened with `GITHUB_TOKEN`, so a ruleset that
+  bot pull request opened with `GITHUB_TOKEN`, so a ruleset that
   requires them blocks the merge;
 - issues the bots open start no [triage](issue-triage.qmd);
 - the release can't push its version commit to a protected `main`,

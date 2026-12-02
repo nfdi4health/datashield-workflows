@@ -1,5 +1,6 @@
 # Reads the findings an open bot PR (roxygen or tests) carries in its
-# description: a hidden comment "<!-- bot-suggest-state: <base64 JSON> -->"
+# description: a hidden comment "<!-- bot-suggest-state: <base64> -->"
+# (gzip-compressed JSON, or plain JSON in PRs from before 2026-12-02)
 # written by encode_suggestion_state(). Returns list(entries, next_id,
 # legacy): entries as stored (see merge_roxygen_findings(),
 # merge_test_findings()), and `legacy` — the
@@ -22,7 +23,7 @@ decode_suggestion_state <- function(body) {
     return(empty)
   }
   state <- tryCatch(
-    jsonlite::fromJSON(rawToChar(jsonlite::base64_dec(found[2])), simplifyVector = FALSE),
+    unpack_hidden_json(found[2]),
     error = function(e) {
       message("Could not read the suggestion state in the bot PR: ", conditionMessage(e), " — starting fresh.")
       NULL

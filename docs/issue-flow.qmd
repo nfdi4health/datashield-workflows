@@ -89,6 +89,7 @@ the only identity that reaches both.
 | Runner | `implement-issue.yml` | ✓ | ✓ | Step 3 |
 | Runner | `implementer-log.yml` | ✓ | ✓ | A daily status table of all issues, on the branch `log` |
 | Runner | `issue-triage.yml` | – | ✓ | The triage's Claude call |
+| Runner | `sandbox-probe.yml` | optional | optional | Checks weekly that the implementer's [sandbox](implementer.qmd#sandbox-probe) blocks unlisted hosts and shows no token |
 
 All of them must be on the **default branch** of their repository:
 issue, dispatch and schedule events only start workflows from there.

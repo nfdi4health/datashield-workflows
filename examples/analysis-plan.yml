@@ -41,7 +41,8 @@ packages: {dsBase: "6.3.2"}
 package-catalogue: https://packages.datashield.org/packages.json
 
 # Which other DataSHIELD packages may be suggested for steps your study
-# servers can't do yet, by their status in the catalogue: production,
+# servers can't do yet, by their status in the DataSHIELD package
+# catalogue (FederatedMethods/packages): production,
 # development, unknown (no status given), retired. Default: [production].
 # Add development if you'd consider packages that are still being built.
 package-status: [production]

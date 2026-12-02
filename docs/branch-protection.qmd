@@ -39,8 +39,8 @@ configured as [repository or organization rulesets](https://docs.github.com/en/r
   and [Commitlint](commitlint.qmd), plus any others you rely on.
 - Block force pushes and deletion.
 
-Suggestion PRs target your feature branches, not `dev`, so they are not
-affected. Suggestion PRs of scheduled runs and
+Bot PRs target your feature branches, not `dev`, so they are not
+affected. Bot PRs of scheduled runs and
 [full reviews](suggestions.qmd#full-review) of `dev` do target `dev`;
 with the [GitHub App](github-tokens.qmd#github-app) configured, the
 required checks run on it like on any other PR.

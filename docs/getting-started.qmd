@@ -73,7 +73,7 @@ from a release of this repository; GitHub counts the downloads of each
 file, and those counts are the numbers of runs. The other workflows
 aren't counted. There is one file per workflow and
 
-- **outcome:** the run proposed changes (files in a suggestion pull
+- **outcome:** the run proposed changes (files in a bot pull
   request; for the triage: it posted its comment), had nothing to
   propose, or failed;
 - **version:** a released version of these workflows (`@v1`, …), or

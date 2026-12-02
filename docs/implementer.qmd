@@ -114,6 +114,25 @@ the runner):
 
 {{< example implementer-log.yml >}}
 
+## Sandbox probe {#sandbox-probe}
+
+The writer's agent runs in Claude Code's sandbox: its commands reach only
+the listed hosts, and it sees no token. `sandbox-probe.yml` checks that
+this still holds, the way a normal run can't: an agent with the
+implementer's action and settings runs one fixed script inside the
+sandbox, and a second step judges what it found.
+
+- an unlisted host is blocked, an allowed one is reachable;
+- no token variable, token-shaped value, stored git credential or
+  credential helper is visible in the agent's shell;
+- R runs.
+
+Add the caller to the runner repository. It runs weekly and by hand, as
+one short call on the subscription. A failed run means: look at the
+sandbox before the next approval, e.g. after an update of the action.
+
+{{< example sandbox-probe.yml >}}
+
 ## Inputs
 
 {{< wf-inputs implement-issue.yml >}}

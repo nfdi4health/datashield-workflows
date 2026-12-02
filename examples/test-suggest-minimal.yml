@@ -13,7 +13,7 @@ jobs:
     permissions:
       id-token: write       # the keyless Claude token
       contents: write       # the bot-suggest/ branch
-      pull-requests: write  # the suggestion pull request
+      pull-requests: write  # the bot pull request
       issues: write         # issues for possible bugs
       actions: read
       checks: read

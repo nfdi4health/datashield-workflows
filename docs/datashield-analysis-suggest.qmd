@@ -10,7 +10,7 @@ packages: projects set up with
 your analysis in a plan file, `config/analysis-plan.yml`: the studies,
 their packages and the steps. Each change to that file drafts starter
 scripts with the right DataSHIELD calls, **tests them on mock data**, and
-proposes them as a [suggestion PR](suggestions.qmd).
+proposes them as a [bot PR](suggestions.qmd).
 
 ::: {.callout-important}
 ## A starting point, not the analysis
@@ -38,7 +38,7 @@ flowchart TD
     verify -- "fails: repair rounds" --> claude
     verify -- "passes" --> next(["Next step"])
   end
-  draft --> pr["Suggestion PR"]
+  draft --> pr["Bot PR"]
   prep --> draft
 ```
 

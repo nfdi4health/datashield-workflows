@@ -56,10 +56,11 @@ test_that("match_review_comments() attaches people's comments by file", {
 })
 
 test_that("encode_outcome_record() stays within its limit", {
-  big <- list(findings = list(list(id = 1L, proposed = strrep("a", 30000), final = strrep("b", 30000))),
+  set.seed(1)
+  noise <- function(n) paste(sample(c(letters, LETTERS, 0:9), n, replace = TRUE), collapse = "")
+  big <- list(findings = list(list(id = 1L, proposed = noise(30000), final = noise(30000))),
               comments = list(`1` = list(list(body = "c"))))
   out <- encode_outcome_record(big, max_chars = 20000)
   expect_lte(nchar(out), 20000)
-  json <- rawToChar(jsonlite::base64_dec(sub("^<!-- bot-suggest-outcome: (.*) -->$", "\\1", out)))
-  expect_true(jsonlite::fromJSON(json)$texts_dropped)
+  expect_true(unpack_hidden_json(sub("^<!-- bot-suggest-outcome: (.*) -->$", "\\1", out))$texts_dropped)
 })

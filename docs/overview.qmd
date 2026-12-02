@@ -21,7 +21,7 @@ flowchart LR
   pr --> authors["Author suggestions"]
   pr --> rox["Roxygen suggestions"]
   pr --> tests["Test suggestions"]
-  authors --> sub["Suggestion PR into the feature branch<br/>+ link comment on your PR"]
+  authors --> sub["Bot PR into the feature branch<br/>+ link comment on your PR"]
   rox --> sub
   tests --> sub
   tests -. "failing generated test" .-> fb["PR comment, or issue<br/>for a likely bug"]
@@ -31,7 +31,7 @@ flowchart LR
 Checks and suggestions only act if there is something to report; a PR
 without changes to `R/` skips the roxygen and test suggestions entirely. After the
 first run, each further push to the PR is reviewed on its own, and an open
-suggestion PR collects the new suggestions. With a `push` trigger, the
+bot PR collects the new suggestions. With a `push` trigger, the
 same works on working branches without a PR, see
 [how suggestions work](suggestions.qmd#what-gets-reviewed).
 
@@ -68,9 +68,9 @@ flowchart LR
   cron(["Schedule, e.g. 1st of the month"])
   cron --> rox["Roxygen review of dev"]
   cron --> tests["Test review of dev"]
-  rox --> pr["Suggestion PR into dev"]
+  rox --> pr["Bot PR into dev"]
   tests --> pr
-  tests -. "failing generated tests" .-> report["Report in the suggestion PR,<br/>issues for likely bugs"]
+  tests -. "failing generated tests" .-> report["Report in the bot PR,<br/>issues for likely bugs"]
   pr -- "merged or closed" --> clean["Bot branch deleted"]
 ```
 

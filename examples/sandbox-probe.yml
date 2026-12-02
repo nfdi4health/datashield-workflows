@@ -1,0 +1,35 @@
+name: Sandbox Probe
+
+# In the runner repository of the implementer: checks weekly, and when
+# started by hand, that the agent's sandbox blocks unlisted hosts and shows
+# no token. One short call on the subscription; a failed run means the
+# implementer's sandbox needs a look before the next approval.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 5 * * 1'   # Mondays
+
+# One run on the subscription at a time, together with the implementer.
+# `queue: max` here and in every workflow of the group, or a start cancels
+# the runs waiting in it.
+concurrency:
+  group: claude-subscription
+  cancel-in-progress: false
+  queue: max
+
+permissions: {}
+
+jobs:
+  probe:
+    permissions:
+      contents: read
+    uses: nfdi4health/datashield-workflows/.github/workflows/sandbox-probe.yml@v1
+    secrets:
+      claude-code-oauth-token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+
+  # GitHub disables a scheduled workflow after 60 days without activity.
+  keepalive:
+    if: github.event_name == 'schedule'
+    permissions:
+      actions: write
+    uses: nfdi4health/datashield-workflows/.github/workflows/workflow-keepalive.yml@v1

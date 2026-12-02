@@ -76,9 +76,9 @@ the fixes and additions of version 1; breaking changes only come with
 - **[Choosing suggestions](suggestion-choices.qmd) by checkbox:** untick
   a suggestion you don't want, or tick one that wasn't applied, and the
   bot's branch follows.
-- **One report per suggestion PR**, rebuilt on every run: findings with
+- **One report per bot PR**, rebuilt on every run: findings with
   the commit they came from, outdated ones crossed out, a "Latest review"
-  line. With a suggestion PR open, the bots build on what it proposes.
+  line. With a bot PR open, the bots build on what it proposes.
 - **Scheduled and manual runs review only what changed** since the
   branch's last review. A **full review** of every file is
   `review-scope: all`, a choice in "Run workflow". See
@@ -107,7 +107,7 @@ the fixes and additions of version 1; breaking changes only come with
   warning, the run stays green, and the file is checked again next run.
 - **Where a suggestion comes from:** every report names the model,
   prompts and settings that made it
-  ([provenance](suggestions.qmd#provenance)), and a closed suggestion PR
+  ([provenance](suggestions.qmd#provenance)), and a closed bot PR
   keeps a hidden [record of what happened](suggestion-choices.qmd#outcome)
   to each suggestion.
 - **Cleanup** also deletes `agent-suggest/*` branches of coding agents.
@@ -187,7 +187,7 @@ the fixes and additions of version 1; breaking changes only come with
 - **Bot suggestions on push, and only what's new.** The roxygen, test and
   author suggestions can also run on pushes to your working branches.
   After a pull request's first run, they review only what is new since the
-  last run, and an open suggestion PR collects the new suggestions instead
+  last run, and an open bot PR collects the new suggestions instead
   of being rebuilt. See [how suggestions work](suggestions.qmd#what-gets-reviewed).
   - **Manual runs:** "Run workflow" now sweeps the branch you choose,
     not always `dev`.
@@ -198,7 +198,7 @@ the fixes and additions of version 1; breaking changes only come with
   - **No change needed** in existing callers; the `scan-mode` line in
     the examples is no longer needed.
 - **Roxygen callers need `issues: write`.** Possible code bugs found in a
-  sweep without a suggestion PR now go to a monthly issue instead of
+  sweep without a bot PR now go to a monthly issue instead of
   only the job log. **Add `issues: write`** to the roxygen caller's
   `permissions`, or GitHub refuses to start the run.
 - **New: [DataSHIELD analysis scripts](datashield-analysis-suggest.qmd)**
@@ -213,12 +213,10 @@ the fixes and additions of version 1; breaking changes only come with
 Built and tested, but not yet seen working in a real repository's CI.
 Reports of what happens for you are welcome.
 
-- **Roxygen suggestions:** the regenerated man pages; possible bugs as
-  issues per file.
-- **Test suggestions:** the run against the installed package, dropped
-  base-R mocks and "Hard to test"; updating and deleting existing tests.
-- **Scheduled runs** reviewing what changed since the last review, and a
-  scheduled full review. Manual runs and full reviews work.
+- **Test suggestions:** dropping tests that replace a base R function.
+  The rest of the roxygen and test suggestions ran in a real repository:
+  the man pages, issues for possible bugs, "Hard to test", the run
+  against the installed package, the checkboxes, a full review.
 - **The first real release** (`dry-run: false`): the version written to
   `DESCRIPTION`, and issues closing when the release pull request is
   merged ([release issues](release-issues.qmd)).
@@ -249,7 +247,7 @@ cover a new code path, an error, an edge case or a likely regression.
 These lists are a first setting, to be tuned from what people keep and
 decline.
 
-*Feedback wanted:* suggestion PRs that weren't worth it, or improvements
+*Feedback wanted:* bot PRs that weren't worth it, or improvements
 you expected but didn't get.
 
 ### Inputs
@@ -268,6 +266,11 @@ After version 1:
 - **Caching for R CMD check,** to speed up repeated runs.
 - **A refactor agent** for maintenance work (performance, structure),
   next to the implementer.
+- **Roxygen and test suggestions on a Claude subscription through a
+  separate runner repository**, as [triage](issue-triage-runner.qmd)
+  already can, so the subscription token stays out of the package
+  repositories. Until then: the API, or the subscription token in the
+  package repository itself.
 
 Ideas, not decided:
 

@@ -7,7 +7,10 @@ Three workflows propose changes to your package instead of just checking
 it: [author suggestions](authors-suggest.qmd) for `DESCRIPTION`,
 [roxygen suggestions](roxygen-suggest.qmd) and
 [test suggestions](test-suggest.qmd). They share how
-their changes reach you. What happens inside the roxygen and test
+their changes reach you: as a **bot PR**. A bot PR is a pull request the
+bot opens with its suggestions, one checkbox per suggestion; on a pull
+request it goes into that PR's branch (a sub-PR), otherwise into `dev`.
+What happens inside the roxygen and test
 workflows, step by step, is shown [under the hood](suggestions-internals.qmd).
 
 ## When they run and what they review {#what-gets-reviewed}
@@ -32,7 +35,7 @@ already reviewed:
 - **commits merged in from another branch**, e.g. when you merge `dev`
   into your branch to catch up: they aren't reviewed, and their authors
   aren't credited on your branch;
-- **the bot's own commits**, e.g. after you merge its suggestion PR: it
+- **the bot's own commits**, e.g. after you merge its bot PR: it
   doesn't review its own suggestions again;
 - **the implementer's commits** on its `agent-suggest/<type>/issue-<n>`
   branches: they bring their own documentation and tests. Commits you add
@@ -64,14 +67,14 @@ suggest, it
    DESCRIPTION".
 
 You review the suggestion like any PR: merge it, edit it first, or close
-it. In roxygen and test suggestion PRs, every suggestion that changes a
+it. In roxygen and test bot PRs, every suggestion that changes a
 file is a **checkbox** in the description: untick what you don't want, or
 tick a suggestion that wasn't applied, and the branch follows — see
 [choosing suggestions](suggestion-choices.qmd).
 
-### One suggestion PR per branch
+### One bot PR per branch
 
-While a suggestion PR is open, further runs **add to it** instead of
+While a bot PR is open, further runs **add to it** instead of
 opening another one:
 
 - your new commits are merged into the bot's branch, and where both
@@ -104,7 +107,7 @@ run's suggestions, set the input `open-suggestion-pr: replace`.
 ::: {.callout-note}
 ## One gap, by design
 GitHub keeps at most one waiting run per branch. If you push three times
-within a few minutes while **no** suggestion PR is open, the middle push's
+within a few minutes while **no** bot PR is open, the middle push's
 run can be dropped, and its files are only reviewed when they change
 again or in a [full review](#full-review). Nothing wrong is proposed; one
 review is missing.
@@ -116,7 +119,7 @@ The roxygen and test workflows retry a Claude call that fails for a
 passing reason (rate limit, overloaded, a lost connection). If it still
 fails, the run goes on with the other files and stays green; the file is
 named in a **warning** on the run's summary page and in the pull
-request's checks. While a suggestion PR is open, the next run checks that
+request's checks. While a bot PR is open, the next run checks that
 file again, even if nothing changed in it.
 
 ## Scheduled and manual runs {#scheduled-runs}
@@ -135,7 +138,7 @@ The last review is read from the workflow's earlier runs, so the caller
 grants `actions: read` and `checks: read` (the examples do). Before a
 branch has been reviewed at all, a scheduled or manual run has nothing to
 compare with: it reviews nothing and becomes the starting point — run a
-full review once instead. The suggestions go into a suggestion PR into
+full review once instead. The suggestions go into a bot PR into
 that branch, as for a push.
 
 GitHub stops scheduled workflows in repositories without activity for 60
@@ -194,8 +197,8 @@ reported. See [existing tests](test-suggest-review.qmd#existing-tests).
 ### Where reports go {#where-reports-go}
 
 Findings that don't change a file — possible bugs in the code, failing
-tests, names that may already be listed — go into the suggestion PR's
-description. Without a suggestion PR, they go where `routing` in
+tests, names that may already be listed — go into the bot PR's
+description. Without a bot PR, they go where `routing` in
 `config/suggestion-policy.yml` says:
 
 | Report | On a pull request | Without a pull request |
@@ -224,9 +227,9 @@ A comment isn't posted again on the next push if it says the same.
 - **Cleanup:** [Cleanup suggestion branch](cleanup-suggestion-branch.qmd)
   deletes a `bot-suggest/*` branch once its pull request is merged or
   closed.
-- **Checks on suggestion PRs:** with the
+- **Checks on bot PRs:** with the
   [GitHub App](github-tokens.qmd#github-app) configured, your required
-  checks run on suggestion PRs; without it they don't, and a ruleset
+  checks run on bot PRs; without it they don't, and a ruleset
   requiring them would block the merge.
 - **Generated code gets no tokens:** the test workflow runs the tests it
   writes in a separate R process without the Claude and GitHub tokens.
@@ -249,7 +252,7 @@ commit), and each script it drafts keeps a header line such as
 `#### Made with datashield-workflows v1.2.3 (a1b2c3d), dsAnalysis 1.0.0
 (f00ba12), claude-opus-5.`, which stays in the file after the merge.
 
-When a suggestion PR is closed, the
+When a bot PR is closed, the
 [suggestion choices](suggestion-choices.qmd#outcome) workflow adds a
 hidden record of what happened to each suggestion. Nothing leaves the
 repository.

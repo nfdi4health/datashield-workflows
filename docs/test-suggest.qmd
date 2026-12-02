@@ -8,7 +8,7 @@ aliases:
 `test-suggest.yml` has Claude review each function together with its
 existing tests. It writes new `testthat` tests where they add value, fixes
 or removes existing tests that no longer fit, **runs every new or changed
-test**, and proposes only what passes as a [suggestion PR](suggestions.qmd).
+test**, and proposes only what passes as a [bot PR](suggestions.qmd).
 
 ## What it does
 
@@ -32,12 +32,12 @@ test**, and proposes only what passes as a [suggestion PR](suggestions.qmd).
   pass here and still fail under R CMD check, so such tests are dropped
   and the code path is listed under [Hard to test](#hard-to-test).
 - **No setup needed.** A package without `testthat` gets it set up in the
-  same suggestion PR: `tests/testthat.R`, `testthat` in `Suggests`, and
+  same bot PR: `tests/testthat.R`, `testthat` in `Suggests`, and
   `Config/testthat/edition: 3` (only when the test runner is created; an
   existing suite keeps its edition).
 - **Packages the new tests use are declared.** If a proposed test calls
   a package your `DESCRIPTION` doesn't list (e.g. `withr::local_tempdir()`),
-  it is added to `Suggests` in the same suggestion PR, so R CMD check
+  it is added to `Suggests` in the same bot PR, so R CMD check
   doesn't warn. Claude is asked to prefer base R, testthat and packages
   you already declare.
 
@@ -84,10 +84,10 @@ are built, e.g. connecting at the top and disconnecting at the end.
 
 ## The report
 
-The link comment on your PR and the suggestion PR's description start with
+The link comment on your PR and the bot PR's description start with
 a one-line summary, e.g. "7 new tests · 1 existing test updated · added
 to Suggests: `withr` · 1 possible bug". The description is
-[one report](suggestions.qmd#one-suggestion-pr-per-branch), rebuilt on
+[one report](suggestions.qmd#one-bot-pr-per-branch), rebuilt on
 every run, with collapsible sections per test file:
 
 - **New tests** and **changes to existing tests**, each with its reason
@@ -123,7 +123,7 @@ again; a reported test that passes now is marked as resolved.
 
 Heading sizes and spacing can be adjusted in `config/report-style.yml`
 ([per repository](suggestions.qmd#adjusting-the-guidance)). Without a
-suggestion PR, the report is posted as a comment on your PR, or, without
+bot PR, the report is posted as a comment on your PR, or, without
 a PR, as an issue ([where reports go](suggestions.qmd#where-reports-go)).
 
 ## Scheduled runs and full reviews
