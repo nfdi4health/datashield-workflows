@@ -97,3 +97,11 @@ test_that("declaring the packages once gives the same step hashes as per study",
   step <- list(id = "x", title = "X")
   expect_equal(step_plan_hash(expand_plan_studies(new), step), step_plan_hash(expand_plan_studies(old), step))
 })
+
+test_that("a newline added at the end of a step's text keeps its hash", {
+  plan <- list(symbol = "D", studies = list("study1"), variables = list())
+  step <- list(id = "a", description = "Mean BMI by sex")
+  later <- list(id = "a", description = "Mean BMI by sex\n")
+  expect_equal(step_plan_hash(plan, later), step_plan_hash(plan, step))
+  expect_false(identical(step_plan_hash(plan, list(id = "a", description = "Median BMI")), step_plan_hash(plan, step)))
+})
