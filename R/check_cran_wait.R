@@ -16,7 +16,11 @@ cran <- tryCatch({
   if (httr2::resp_status(resp) == 200) httr2::resp_body_json(resp)[["Date/Publication"]] else NULL
 }, error = function(e) stop(sprintf("Could not reach crandb: %s", conditionMessage(e)), call. = FALSE))
 prefix <- Sys.getenv("TAG_PREFIX", "cran-")
-lines <- system2("git", c("for-each-ref", sprintf("refs/tags/%s*", prefix), "--format=%(refname:short) %(creatordate:iso-strict)"), stdout = TRUE)
+# system2() hands its arguments to a shell: the format (spaces, parentheses)
+# must be quoted, or git never runs and no tag counts.
+lines <- system2("git", c("for-each-ref", shQuote(sprintf("refs/tags/%s*", prefix)),
+  shQuote("--format=%(refname:short) %(creatordate:iso-strict)")), stdout = TRUE)
+if (!is.null(attr(lines, "status"))) stop("Could not read the tags: git for-each-ref failed.", call. = FALSE)
 tags <- setNames(sub("^\\S+ ", "", lines), sub(" .*$", "", lines))
 
 verdict <- cran_wait_verdict(last_cran_submission(cran, tags), Sys.Date(), as.integer(Sys.getenv("MIN_DAYS", "60")),
