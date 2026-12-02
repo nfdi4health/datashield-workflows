@@ -150,3 +150,29 @@ repo (columns, same-day replace, next day).
 - **Idea for later, not built:** Claude costs per workspace from the
   Admin API's cost reports (needs the Admin API key of the Anthropic
   setup automation).
+
+## Check before v1 (2026-12-02)
+
+- **Counted:** `roxygen-suggest`, `test-suggest`, `authors-suggest`,
+  `datashield-analysis-suggest`, `ds-naming-check`, `issue-triage`
+  (only runs that reached Claude; `proposed` = comment posted, via
+  `triage_issue.R`'s `updated_files.txt`) and `issue-triage-runner`
+  (only runs that triaged something). The release has all 42 files
+  (7 × 3 × 2), plus six `literature-watch-*` files: the hub moved
+  (2026-11-19) and no longer counts; their files stay because they have
+  downloads. The first section above ("only four") is out of date.
+- **Release channel from v1:** `count-run.sh` compares the commit the
+  run used with every `refs/tags/v*` (also the peeled line of annotated
+  tags), so `@v1`, `@v1.0.0` and a pinned SHA of a release commit all
+  count as `release`; a moved `v1` still leaves `v1.0.0` on the older
+  commit. The old `v1` tag (`8d11341`) is gone: no `v*` tag exists.
+- **Noise:** every file created on 2026-11-06 (also all `-release`
+  files, though no release exists) shows 2 downloads, the files of
+  2026-12-01 show 0: something downloaded each file twice without being
+  a run (a check by hand, a crawler?). KPIs are differences, so a
+  constant offset doesn't matter; the `-release` files' baseline is 2.
+- **Fresh counting at v1:** handled by the channel without new files —
+  every run before v1 is `dev`, so the `-release` files start the v1
+  count (minus the baseline). The `datashield` / `other` dimension
+  planned above is **not built** (`count-run` has no such input; roxygen,
+  tests and authors have `datashield-type`).

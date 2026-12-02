@@ -156,6 +156,11 @@ For the boxes to work, the caller file needs the trigger
 [example](datashield-analysis-suggest.qmd#example) and in the file
 `initProject()` writes. Other edits of the pull request start nothing.
 
+**The new run waits two minutes** after your last tick, so you can tick
+or untick several boxes one after the other; each change restarts the
+wait, and the pull request says so. The input `box-wait-minutes` sets
+the time (`0`: no wait).
+
 **`planned-packages` in the plan** looks like the studies' packages:
 
 ```yaml

@@ -181,6 +181,11 @@ the live caller used to validate changes before wider rollout.
     `study-specific-packages` for studies that differ;
     `expand_plan_studies()`, which still reads a study entry with its own
     `packages`); dsAnalysis's `initPlanPackages()` writes them.
+    A box run waits `box-wait-minutes` (2) first, job `wait`, restarted by
+    each further box change (user, 2026-12-02, after the first real runs
+    in `nfdi4health/datashield-analysis-testbed`); the report says so, and
+    collapses its long parts (`<details>`: what a suggested package would
+    do, why one isn't suggested, limitations per step).
     Design, marker formats and the dsAnalysis checklist are in
     [dev-notes/analysis-suggest.md](dev-notes/analysis-suggest.md).
     **Missing functions** (user, 2026-12-01): a method counts as missing
@@ -351,7 +356,9 @@ the live caller used to validate changes before wider rollout.
   locally, nothing pushed; on PRs into `main`, monthly and by hand;
   `Rscript tests/smoke.R`, skipped without the token), `REPO-pr-checks.yml`
   (commit messages on PRs into dev/main, only `dev` into `main`),
-  `REPO-cleanup-agent-branches.yml` (calls `cleanup-suggestion-branch.yml` for
+  `REPO-issue-label-check.yml` (calls `issue-label-check.yml`,
+  `allowed-logins: FlorianSchw`, no `runner-repository`: no triage here;
+  2026-12-02), `REPO-cleanup-agent-branches.yml` (calls `cleanup-suggestion-branch.yml` for
   this repository's own agent branches; "Automatically delete head
   branches" stays off, user 2026-11-09), `REPO-release-issue-labels.yml`
   (calls `release-issues.yml`: `mark` on PRs merged into dev, `link` on the
@@ -413,8 +420,9 @@ the live caller used to validate changes before wider rollout.
   locally `Rscript tests/testthat.R`, `bash tests/shell/test-scope.sh` and
   `bash tests/shell/test-label-check.sh`, `test-triage-gate.sh` and
   `test-release-issues.sh`, `node --test tests/node/*.test.mjs`. Locally with `LANG=C.UTF-8` (R stops reading
-  files at the first non-ASCII character in the POSIX locale), and with a
-  stand-in `yq` if the installed one isn't mikefarah's.
+  files at the first non-ASCII character in the POSIX locale);
+  `test-scope.sh` uses its own stand-in `yq` if the installed one isn't
+  mikefarah's (2026-12-02).
   `REPO-self-test.yml` (not reusable) runs `roxygen-suggest.yml` and
   `test-suggest.yml` and `authors-suggest.yml` themselves with the input `self-test-fixture:
   r-package` (fixture instead of the caller checkout via
@@ -426,7 +434,8 @@ the live caller used to validate changes before wider rollout.
   External actions are pinned to commit SHAs with the version as a
   comment; Dependabot updates them — pin new ones the same way.
 - **Usage counting:** the Claude-assisted workflows (roxygen, tests,
-  analysis scripts, naming check) and `authors-suggest.yml` end with a "Count this run"
+  analysis scripts, naming check, issue triage and its runner) and
+  `authors-suggest.yml` end with a "Count this run"
   step — the composite action `count-run` — that downloads one file from
   the `usage-counter` pre-release, `<workflow>-<outcome>-<channel>`
   (outcome proposed / nothing / failed; channel release = a `vX` tag
@@ -506,9 +515,10 @@ Details per workflow: [dev-notes/roxygen-suggest.md](dev-notes/roxygen-suggest.m
   own rule ID, callers map secrets explicitly — not `secrets: inherit`.
   Service accounts and rules come from repo-governance's
   `anthropic/config.json`: its *Anthropic organization* workflow creates
-  them and writes the rule IDs named in `workflow_secrets` as secrets into
-  the caller repositories (`ANTHROPIC_ORG_ID` / `ANTHROPIC_SVAC_ID` are set
-  by hand). A new repository is one entry there. All rules use one CEL
+  them and writes the caller secrets into each service account's
+  repository: the rule IDs named in `workflow_secrets`, and `ANTHROPIC_ORG_ID`
+  / `ANTHROPIC_SVAC_ID` (names in `account_secrets`; repo-governance #19).
+  A new repository is one entry there, no secret by hand. All rules use one CEL
   expression: `repository_owner_id`, `repository_id` and
   `claims.job_workflow_ref.startsWith("nfdi4health/datashield-workflows/.github/workflows/<file>@")`.
 - **Claude settings:** `config/claude.yml` (not a root `config.yml`: R

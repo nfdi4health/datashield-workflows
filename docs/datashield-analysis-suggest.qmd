@@ -117,7 +117,9 @@ The variables themselves (`PM_BMI_CONTINUOUS`, …) are described in
   own), and your DSLite setup pointed at it. To try the scripts, set
   `R_CONFIG_ACTIVE = 'testing'` in `.Renviron`, restart R and run
   `R/main.R`. That's the same setup the test run used.
-- **A report** in the pull request:
+- **A report** in the pull request, with its long parts folded (click
+  to open: what a suggested package would do, why a package isn't
+  suggested, each step's limitations):
   - the tested package versions;
   - steps that would be **possible with another DataSHIELD package**,
     with a checkbox per package: tick it and the steps are drafted with
@@ -129,8 +131,16 @@ The variables themselves (`PM_BMI_CONTINUOUS`, …) are described in
     existing request for that function, or to open a new one;
   - limitations, and notes on your setup, e.g. credentials written into
     your login file;
+  - how to **try the scripts** in testing mode, and, as a paragraph of
+    its own, how to get **back to the real analysis** afterwards
+    (`R_CONFIG_ACTIVE = 'production'`, restart R), so nobody keeps
+    working on mock data by accident;
   - at the end, a small line saying which model, prompts and settings
-    made the scripts.
+    made the scripts, and, if your project has the
+    [branch clean-up](cleanup-suggestion-branch.qmd) caller (`initProject()`
+    adds it), a line saying that merging or closing the pull request
+    removes the bot's branch. Nothing is lost: what you merged is in your
+    branch, and the next change to the plan brings a new pull request.
 
 **Your edits are safe:**
 - a script you changed is never overwritten, even when its step changes
@@ -182,7 +192,9 @@ What is optional: the `app-*` secrets (without them, allow GitHub Actions
 to create pull requests in the repository settings), the
 `workflow_dispatch` trigger, and the two `with:` lines, which only repeat
 the defaults. Keep the `pull_request: edited` trigger: it makes the
-package boxes work.
+package boxes work. `initProject()` also adds a caller of
+[cleanup suggestion branch](cleanup-suggestion-branch.qmd), which
+removes the bot's branch once its pull request is merged or closed.
 
 ## Inputs
 

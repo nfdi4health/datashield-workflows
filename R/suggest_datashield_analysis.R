@@ -89,7 +89,7 @@ if (isTRUE(plan$variables_from_file)) {
 
 # --- 2. What to write --------------------------------------------------------------
 
-usable <- usable_server_packages(plan, texts)
+usable <- usable_server_packages(plan, texts, unlist(settings$not_for_dslite))
 # Planned packages (not on the servers yet): the plan's planned-packages and
 # the boxes of the bot's open pull request (the edited description itself
 # when a box was just ticked). The plan line follows the boxes, so a
@@ -301,6 +301,8 @@ report <- format_analysis_report(list(
   planned = planned, planned_versions = planned_installed$tested_with,
   needs = final_files[nzchar(final_files$needs), c("step", "needs")],
   plan_servers = plan_servers, max_package_boxes = settings$max_package_boxes %||% 3,
+  box_wait_minutes = Sys.getenv("BOX_WAIT_MINUTES", "0"),
+  cleanup_branch = if (has_branch_cleanup()) paste0("bot-suggest/analysis/", gsub("/", "-", branch)) else "",
   gap_issues = context$gap_issues
 ), texts)
 write_outputs(report, updated)

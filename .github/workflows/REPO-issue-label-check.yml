@@ -1,0 +1,22 @@
+name: Issue label check (this repository)
+
+# This repository's own use of issue-label-check.yml (2026-12-02): the
+# approval label `bot-proceed` stays only when an allowed login sets it, and
+# goes on any edit of the issue. Without `runner-repository`: no issue
+# triage runs here, so the implementer has no spec to start from. Not
+# reusable.
+on:
+  issues:
+    types: [labeled, edited]
+
+permissions:
+  contents: read
+
+jobs:
+  check-label:
+    # Not reusable itself: always this repository's own workflow file.
+    uses: ./.github/workflows/issue-label-check.yml  # zizmor: ignore[self-repository]
+    permissions:
+      issues: write
+    with:
+      allowed-logins: FlorianSchw

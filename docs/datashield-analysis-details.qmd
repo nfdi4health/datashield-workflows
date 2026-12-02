@@ -15,7 +15,9 @@ You don't need it to get started. The plan's fields are on
    versions differ, the lowest is tested. Packages are installed from
    CRAN where they're published, otherwise from GitHub (a tag
    `v<version>` or `<version>`, else the default branch). A version that
-   can't be found is reported.
+   can't be found is reported. Server packages that don't analyse data
+   (`resourcer`; `not_for_dslite` in the settings) may be listed but
+   aren't installed for the test run; the report says so.
 3. **Calls:** every `ds.*()` and `datashield.*()` call must be a function
    of the installed client packages, with only its own argument names.
 4. **Columns:** every `"object$column"` must be a variable of the plan or

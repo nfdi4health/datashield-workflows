@@ -42,8 +42,10 @@ flowchart LR
    ```
 
    It contains the login script, a DSLite test setup, the plan
-   `config/analysis-plan.yml` and the caller file
-   `.github/workflows/datashield-analysis-suggest.yml`.
+   `config/analysis-plan.yml` and two caller files in
+   `.github/workflows/`: `datashield-analysis-suggest.yml` (the bot) and
+   `cleanup-suggestion-branch.yml` (removes the bot's branch once its
+   pull request is merged or closed).
 2. **Fill in `.Renviron`** with your servers' URLs and credentials and
    log in (`R/01_DS_Login.R`). `.Renviron` is never committed.
 3. **Let dsAnalysis describe your servers:**
@@ -67,10 +69,11 @@ flowchart LR
    which lines couldn't be tested in DSLite, and which steps would need
    a DataSHIELD package your servers don't have: tick the package's box
    to get those steps drafted anyway, with a request for your data owners
-   to forward.
+   to forward. The new run starts two minutes after your last tick.
 8. **Merge, then run for real.** Try the scripts in testing mode
-   (`R_CONFIG_ACTIVE = 'testing'`), adapt them, then run them on the
-   servers.
+   (`R_CONFIG_ACTIVE = 'testing'` in `.Renviron`, restart R), adapt
+   them, then switch back (`'production'`, restart R) and run them on the
+   servers. `Sys.getenv("R_CONFIG_ACTIVE")` shows which one is active.
 
 The scripts are a starting point. They run, but that doesn't make the
 analysis right: it stays yours.

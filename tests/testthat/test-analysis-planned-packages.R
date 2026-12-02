@@ -79,8 +79,18 @@ test_that("format_package_boxes() ticks planned packages, boxes the suggested on
   text <- paste(out, collapse = "\n")
   expect_match(text, "- [x] **dsTidyverse** (planned, tested with 1.0.1): used in `tidy`. <!-- bot-suggest-package: dsTidyverse -->", fixed = TRUE)
   # dsA (two steps) first, with a box; dsMediation over the limit, without one.
-  expect_match(text, "- [ ] **dsA** (production): *S1*: a1; *S2*: a2 <!-- bot-suggest-package: dsA -->", fixed = TRUE)
-  expect_match(text, "\n- **dsMediation** (production)", fixed = TRUE)
+  # The box line names the steps; what the package would do is collapsed below it.
+  expect_match(text, "- [ ] **dsA** (production): for *S1*, *S2* <!-- bot-suggest-package: dsA -->", fixed = TRUE)
+  expect_match(text, "  <details><summary>What it would do</summary>\n\n  - *S1*: a1\n  - *S2*: a2\n\n  </details>", fixed = TRUE)
+  expect_match(text, "\n- **dsMediation** (production): for *Mediation*\n", fixed = TRUE)
+  expect_match(text, "  - *Mediation* (`ds.mediate()`): mediation", fixed = TRUE)
+  # Both read the boxes from the same lines as before.
+  expect_equal(read_package_boxes(text), list(ticked = "dsTidyverse", unticked = "dsA"))
+  # The wait before a box run is only mentioned when there is one.
+  expect_false(grepl("minute(s) after your last tick", text, fixed = TRUE))
+  waiting <- paste(format_package_boxes(other, c(r, list(box_wait_minutes = "2")), texts), collapse = "\n")
+  expect_match(waiting, "starts 2 minute(s) after your last tick", fixed = TRUE)
+  expect_false(grepl("after your last tick", paste(format_package_boxes(other, c(r, list(box_wait_minutes = "0")), texts), collapse = "\n"), fixed = TRUE))
   expect_match(text, "dsTidyverse (version 1.0.1) on the servers study1, study2", fixed = TRUE)
   expect_equal(format_package_boxes(list(), list(planned = character(0)), texts), character(0))
 })
@@ -96,4 +106,12 @@ test_that("declaring the packages once gives the same step hashes as per study",
   new <- list(symbol = "D", packages = list(dsBase = "6.3.5"), studies = list("a", "b"))
   step <- list(id = "x", title = "X")
   expect_equal(step_plan_hash(expand_plan_studies(new), step), step_plan_hash(expand_plan_studies(old), step))
+})
+
+test_that("a newline added at the end of a step's text keeps its hash", {
+  plan <- list(symbol = "D", studies = list("study1"), variables = list())
+  step <- list(id = "a", description = "Mean BMI by sex")
+  later <- list(id = "a", description = "Mean BMI by sex\n")
+  expect_equal(step_plan_hash(plan, later), step_plan_hash(plan, step))
+  expect_false(identical(step_plan_hash(plan, list(id = "a", description = "Median BMI")), step_plan_hash(plan, step)))
 })
