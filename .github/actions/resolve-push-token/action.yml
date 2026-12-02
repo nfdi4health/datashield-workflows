@@ -11,10 +11,14 @@ inputs:
     description: 'Further repositories of the same owner the token must reach (comma-separated names, e.g. "dsBase"); empty: only the current one.'
     required: false
     default: ''
+  issues-write:
+    description: 'true: the token may also write issues (and their comments), e.g. for package-release.yml''s release-comments. The App needs Issues: Read and write. Default: contents and pull requests only.'
+    required: false
+    default: 'false'
 outputs:
   token:
     description: 'Resolved App installation token, or empty string if client-id was not supplied.'
-    value: ${{ steps.app_token.outputs.token }}
+    value: ${{ steps.app_token.outputs.token || steps.app_token_issues.outputs.token }}
 runs:
   using: 'composite'
   steps:
@@ -28,7 +32,7 @@ runs:
 
     - name: Generate App token
       id: app_token
-      if: inputs.client-id != ''
+      if: inputs.client-id != '' && inputs.issues-write != 'true'
       uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
       with:
         client-id: ${{ inputs.client-id }}
@@ -40,3 +44,19 @@ runs:
         # the App's installation may do.
         permission-contents: write
         permission-pull-requests: write
+
+    - name: Generate App token (with issues)
+      id: app_token_issues
+      if: inputs.client-id != '' && inputs.issues-write == 'true'
+      uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+      with:
+        client-id: ${{ inputs.client-id }}
+        private-key: ${{ inputs.app-private-key }}
+        # Empty: the current repository only (the action's default).
+        owner: ${{ steps.scope.outputs.repositories != '' && github.repository_owner || '' }}
+        repositories: ${{ steps.scope.outputs.repositories }}
+        # Only what the bots' pushes, PRs and releases need, not everything
+        # the App's installation may do.
+        permission-contents: write
+        permission-pull-requests: write
+        permission-issues: write
