@@ -145,7 +145,11 @@ the live caller used to validate changes before wider rollout.
     edited before merging (both texts, `finding_outcome()`), people's
     review comments on the findings' files (`match_review_comments()`),
     the provenance marker. Collecting only; `outcome_record: false` in
-    `config/suggestion-policy.yml` turns it off.
+    `config/suggestion-policy.yml` turns it off. It checks out the merge
+    commit (merged) or the PR's base commit (closed), not the base branch
+    by name (2026-12-03: bot PRs into an agent's branch that was already
+    deleted failed at the checkout and got no record, e.g. dsSupportClient
+    #131, #132).
   - `workflow-keepalive.yml` — wraps `liskin/gh-workflow-keepalive@v1`
     (user's choice over custom `gh api` code). Inside a reusable workflow
     `GITHUB_WORKFLOW_REF` is the caller's, so it re-enables the calling
