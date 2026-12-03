@@ -3,8 +3,8 @@
 # change to this file drafts or updates starter scripts in R/, tested on
 # mock data, and proposes them as a pull request.
 #
-# The content of this file is sent to the Claude API to draft your
-# scripts. Don't put anything confidential here. Your data, credentials
+# The content of this file is sent to Claude (the API or your
+# subscription) to draft your scripts. Don't put anything confidential here. Your data, credentials
 # and your login file are never sent.
 #
 # Two parts:

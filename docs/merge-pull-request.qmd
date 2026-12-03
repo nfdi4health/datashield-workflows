@@ -18,7 +18,11 @@ It is used as a job inside the release trigger:
     uses: nfdi4health/datashield-workflows/.github/workflows/merge-pull-request.yml@v1
     with:
       pr-number: ${{ github.event.pull_request.number }}
+      head-sha: ${{ github.event.pull_request.head.sha }}
 ```
+
+With `head-sha`, only the commit the checks ran on is merged: a push to
+`dev` after the check started stops the merge. Only an open PR is merged.
 
 The full caller is on the [release chain](release.qmd) page.
 

@@ -3,8 +3,8 @@
 # source of variables; the plan has no variables section.
 # dsAnalysis::initVariables(datasources = conns) writes this file from your
 # servers (a re-run keeps labels and fields you added); you can also write
-# it by hand in this format. Like the plan, its content is sent to the
-# Claude API: names, labels, categories and ranges, never data.
+# it by hand in this format. Like the plan, its content is sent to
+# Claude (the API or your subscription): names, labels, categories and ranges, never data.
 #
 # Per variable: name and type (continuous, integer or categorical; numeric,
 # decimal, factor and binary are understood too), then categories for a
