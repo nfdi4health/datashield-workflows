@@ -46,11 +46,18 @@ flowchart LR
   pr(["PR: dev → main"])
   pr --> head["Require head branch<br/>(only dev allowed)"]
   pr --> check["R CMD check"]
-  check -- "success" --> merge["Merge PR"]
+  pr -.-> wait["CRAN wait check (optional)<br/>label cran-hotfix overrides"]
+  pr --> link["Link the released issues<br/>(release-issues: link)"]
+  check -- "success" --> merge["Merge PR<br/>(the checked commit only)"]
+  link --> merge
   check -- "failure" --> issue["Issue assigned<br/>to the PR author"]
+  merge --> swap["Mark and close the issues<br/>(release-issues: swap)"]
   merge --> trigger["Trigger release<br/>(repository_dispatch)"]
-  trigger --> release["semantic-release: next version,<br/>DESCRIPTION, tag, draft GitHub release"]
+  trigger --> release["semantic-release: next version,<br/>DESCRIPTION, NEWS.md, tag,<br/>GitHub release (draft by default,<br/>or published directly)"]
+  release -.-> cran["CRAN submission (optional,<br/>dry run by default)"]
 ```
+
+Dashed: optional jobs, commented out in the example callers.
 
 Why the release runs separately is explained on the
 [release chain](release.qmd) page.

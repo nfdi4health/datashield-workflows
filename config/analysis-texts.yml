@@ -51,15 +51,15 @@ script:
     - "#### A starting point: check and adapt it. The analysis is your responsibility."
     - "#### Tested with {{TESTED_WITH}}, on mock data in DSLite."
   notes_only: "#### No code: this step isn't possible with the packages on your study servers."
-  needs_packages: "#### Needs on the servers: {{PACKAGES}} (planned, not installed there yet; see the suggestion PR)"
-  possible_packages: "#### Possible with: {{PACKAGES}} (tick its box in the suggestion PR to have this step drafted with it)"
+  needs_packages: "#### Needs on the servers: {{PACKAGES}} (planned, not installed there yet; see the bot PR)"
+  possible_packages: "#### Possible with: {{PACKAGES}} (tick its box in the bot PR to have this step drafted with it)"
 
 dependencies:
   clients: "#### Client packages for your studies' server packages (tested)"
   servers: "#### Server packages, only needed for local testing with DSLite"
   not_on_servers:
     - "#### Not yet installed on your study servers. Uncomment once they are, or to"
-    - "#### try them locally with DSLite (see the suggestion PR for what they'd enable):"
+    - "#### try them locally with DSLite (see the bot PR for what they'd enable):"
 
 step:
   edited_plan_changed: "its plan entry changed, but you have edited its script, so it was left as it is."
