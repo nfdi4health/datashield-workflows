@@ -152,7 +152,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: ${{ github.base_ref }}
+          # By commit, not by branch name: the base can be an agent's
+          # branch that is already deleted when its bot PR is closed. The
+          # merge commit is the merged result; a closed PR keeps its base.
+          ref: ${{ github.event.pull_request.merged && github.event.pull_request.merge_commit_sha || github.event.pull_request.base.sha }}
           fetch-depth: 0
 
       - name: Shared scripts

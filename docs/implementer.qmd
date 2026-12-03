@@ -68,7 +68,10 @@ chain.
 
 **One subscription queue:** every workflow of the runner that uses the
 subscription (the implementer, the [triage](issue-triage-runner.qmd),
-the [sandbox probe](#sandbox-probe)) is in the same `concurrency` group,
+the [sandbox probe](#sandbox-probe), and the literature watch, candidate
+selection and idea check of the hub of missing functions,
+[nfdi4health/datashield-function-ideas](https://github.com/nfdi4health/datashield-function-ideas))
+is in the same `concurrency` group,
 `claude-subscription`, each with `queue: max`, as in the examples. So one
 run uses the subscription at a time, and waiting runs are kept in the
 order they arrived. Without `queue: max` GitHub keeps a single waiting
