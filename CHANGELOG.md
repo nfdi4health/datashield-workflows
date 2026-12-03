@@ -1,3 +1,9 @@
+## [1.0.1](https://github.com/nfdi4health/datashield-workflows/compare/v1.0.0...v1.0.1) (2026-12-03)
+
+### Bug Fixes
+
+* outcome record also when the bot PR's base branch is gone ([60eedd0](https://github.com/nfdi4health/datashield-workflows/commit/60eedd0d2e123a742017a71ccee88cd12284d708)), closes [#131](https://github.com/nfdi4health/datashield-workflows/issues/131) [#132](https://github.com/nfdi4health/datashield-workflows/issues/132) [#75](https://github.com/nfdi4health/datashield-workflows/issues/75) [#77](https://github.com/nfdi4health/datashield-workflows/issues/77) [#78](https://github.com/nfdi4health/datashield-workflows/issues/78)
+
 ## 1.0.0 (2026-12-02)
 
 ### ⚠ BREAKING CHANGES
