@@ -1,3 +1,11 @@
+## [1.2.0](https://github.com/nfdi4health/datashield-workflows/compare/v1.1.0...v1.2.0) (2026-12-15)
+
+### Features
+
+* let the merge workflow merge with a personal access token ([9e310ce](https://github.com/nfdi4health/datashield-workflows/commit/9e310ce77060954bbc47c339b422f704f5e233f0))
+* let the merge workflow merge with the App ([b3c834f](https://github.com/nfdi4health/datashield-workflows/commit/b3c834f4c6e664e605eec68c76e031f5e5a9bd9b))
+* update dev after a release without a merge ([79768f3](https://github.com/nfdi4health/datashield-workflows/commit/79768f318cb152e06e12d07a91ce39e555041b1e))
+
 ## [1.1.0](https://github.com/nfdi4health/datashield-workflows/compare/v1.0.1...v1.1.0) (2026-12-15)
 
 ### Features
