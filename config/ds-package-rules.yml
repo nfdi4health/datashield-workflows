@@ -55,7 +55,9 @@ function:
   one_function_per_file: true
   file_name: "<function>.R"
   roxygen:
-    required_tags: [title, description, details, param, return, author]
+    # @author is optional: authors are credited in DESCRIPTION, and a
+    # package may leave them out of the function help.
+    required_tags: [title, description, details, param, return]
 
 tests:
   pattern: "^test-(<category>-)?<function>(-<variant>)?\\.R$"

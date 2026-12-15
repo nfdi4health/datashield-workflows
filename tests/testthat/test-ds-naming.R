@@ -43,7 +43,7 @@ test_that("check_function_files() wants one function per file, named after it", 
 
 test_that("check_roxygen_tags() names missing tags of user-facing functions", {
   package_rules <- yaml::read_yaml(file.path(repo_root, "config", "ds-package-rules.yml"))
-  common <- c("title", "description", "details", "return", "author")
+  common <- c("title", "description", "details", "return")               # author: optional
   defs <- list(
     list(name = "ds.ok", args = c("x", "..."), param_docs = list(x = "a"), tags = c(common, "param", "examples")),
     list(name = "ds.bad", args = c("x", "y"), param_docs = list(x = "a"), tags = c("param")),
@@ -52,7 +52,7 @@ test_that("check_roxygen_tags() names missing tags of user-facing functions", {
     list(name = "helper", args = "x", param_docs = list(), tags = character(0))
   )
   pkg <- list(side = "client", defs = defs, user_facing = c("ds.ok", "ds.bad", "ds.inherit", "ds.template"))
-  expect_identical(check_roxygen_tags(pkg, package_rules), "`ds.bad`: missing title, description, details, return, author, examples, param (y).")
+  expect_identical(check_roxygen_tags(pkg, package_rules), "`ds.bad`: missing title, description, details, return, examples, param (y).")
   pkg$side <- "server"                                           # examples: client only
   pkg$defs[[1]]$tags <- setdiff(pkg$defs[[1]]$tags, "examples")
   pkg$user_facing <- "ds.ok"
