@@ -19,6 +19,9 @@ on:
       app-private-key:
         description: 'Private key of that GitHub App (required with app-client-id).'
         required: false
+      commit-push-pat:
+        description: 'PAT with contents and pull requests write, used if no App is set (optional). Its merge starts other workflows too, and is shown as made by the token''s owner.'
+        required: false
 
 permissions:
   contents: write
@@ -28,8 +31,8 @@ jobs:
   merge:
     runs-on: ubuntu-latest
     steps:
-      # Empty without the App's secrets: the merge is then made with
-      # GITHUB_TOKEN, which starts no other workflow.
+      # Empty without the App's secrets: the merge is then made with the
+      # PAT if given, else with GITHUB_TOKEN, which starts no other workflow.
       - name: Resolve push token
         id: push_token
         uses: $/.github/actions/resolve-push-token
@@ -42,7 +45,7 @@ jobs:
       # dsAnalysis' release test, 2026-12-02: closed #91 merged by its old run).
       - name: Merge PR
         env:
-          GH_TOKEN: ${{ steps.push_token.outputs.token || secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ steps.push_token.outputs.token || secrets.commit-push-pat || secrets.GITHUB_TOKEN }}
           PR_NUMBER: ${{ inputs.pr-number }}
           HEAD_SHA: ${{ inputs.head-sha }}
         run: |

@@ -78,7 +78,9 @@ the live caller used to validate changes before wider rollout.
     `GITHUB_TOKEN` (no PAT needed: `release` runs via `needs:`, not a fresh
     `push` event) or, with the optional secrets `app-client-id` /
     `app-private-key` (2026-12-15), as the App, whose merge starts the
-    workflows listening for the push or the closed PR. Only an open
+    workflows listening for the push or the closed PR; without an App a
+    `commit-push-pat` does the same (App → PAT → `GITHUB_TOKEN`, as in
+    `package-release.yml`). Only an open
     PR (2026-12-02: a still running run merged its closed PR), and with
     the optional `head-sha` only the commit the checks ran on.
   - `require-head-branch.yml` — fails a PR whose head branch isn't
