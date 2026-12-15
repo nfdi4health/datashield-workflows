@@ -1,3 +1,9 @@
+## [1.2.1](https://github.com/nfdi4health/datashield-workflows/compare/v1.2.0...v1.2.1) (2026-12-15)
+
+### Bug Fixes
+
+* the naming rules no longer require [@author](https://github.com/author) ([935ffab](https://github.com/nfdi4health/datashield-workflows/commit/935ffabe8ed4b1064308975ce626b1b4bdc6dfb1))
+
 ## [1.2.0](https://github.com/nfdi4health/datashield-workflows/compare/v1.1.0...v1.2.0) (2026-12-15)
 
 ### Features
