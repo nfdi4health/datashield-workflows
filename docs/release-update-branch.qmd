@@ -10,7 +10,7 @@ version, and a later release pull request can conflict: in `DESCRIPTION`
 the version sits right next to the authors, so a new contributor on `dev`
 and a new version on `main` change neighbouring lines.
 
-`update-dev-branch.yml` runs as the last job of the
+`release-update-branch.yml` runs as the last job of the
 [release chain](release.qmd) and brings `dev` up to date:
 
 1. **Nothing to do** when `dev` already holds every commit of `main`.
@@ -25,6 +25,9 @@ and a new version on `main` change neighbouring lines.
    from a new branch `bot-suggest/update-dev/<commit>`, a copy of `main`.
    Your checks run on it, and you merge it. Conflicts are resolved on that
    branch; `main` is never changed.
+
+Nothing is tied to the names `dev` and `main`: they are the defaults of
+the inputs `branch` and `release-branch`.
 
 The workflow never merges anything itself. The job fails only when neither
 way worked, and the release is out by then in any case.
@@ -51,7 +54,7 @@ A job after `release` in your publish caller:
     permissions:
       contents: write
       pull-requests: write
-    uses: nfdi4health/datashield-workflows/.github/workflows/update-dev-branch.yml@v1
+    uses: nfdi4health/datashield-workflows/.github/workflows/release-update-branch.yml@v1
     secrets:
       app-client-id: ${{ secrets.APP_CLIENT_ID }}
       app-private-key: ${{ secrets.APP_PRIVATE_KEY }}
@@ -79,12 +82,12 @@ Without rulesets on `dev`, any of the three can fast-forward it.
 
 ## Inputs
 
-{{< wf-inputs update-dev-branch.yml >}}
+{{< wf-inputs release-update-branch.yml >}}
 
 ## Secrets
 
-{{< wf-secrets update-dev-branch.yml >}}
+{{< wf-secrets release-update-branch.yml >}}
 
 ## Permissions
 
-{{< wf-permissions update-dev-branch.yml >}}
+{{< wf-permissions release-update-branch.yml >}}

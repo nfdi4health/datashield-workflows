@@ -1,4 +1,4 @@
-name: Update Dev Branch
+name: Release Update Branch
 
 # After a release: brings the development branch in line with the release
 # branch, which the release leaves ahead by the merge commit of the release
@@ -39,7 +39,7 @@ on:
 
 jobs:
   update:
-    name: Update dev branch
+    name: Update the development branch
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -53,7 +53,7 @@ jobs:
           app-private-key: ${{ secrets.app-private-key }}
 
       - name: Update the development branch
-        uses: $/.github/actions/update-dev-branch
+        uses: $/.github/actions/release-update-branch
         with:
           branch: ${{ inputs.branch }}
           release-branch: ${{ inputs.release-branch }}

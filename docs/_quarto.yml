@@ -55,7 +55,7 @@ website:
             contents:
               - package-release.qmd
               - release-issues.qmd
-              - update-dev-branch.qmd
+              - release-update-branch.qmd
               - cran.qmd
           - section: "Issue flow"
             href: issue-flow.qmd

@@ -361,7 +361,7 @@ required). Switched off by hand for #80. To fix properly:
   merges and, once releases run, `CHANGELOG.md`; "strict" could be switched
   back on.
   **Built differently, 2026-12-15** (user, after the four package releases
-  of that day: "a lot of downside to the merge action"): `update-dev-branch.yml`,
+  of that day: "a lot of downside to the merge action"): `release-update-branch.yml`,
   which never merges. Options compared:
   - *Leave `dev` alone* (dsAnalysis through two releases: `main` 16 commits
     ahead, only `DESCRIPTION`, `NEWS.md` and the `package*.json` differ):

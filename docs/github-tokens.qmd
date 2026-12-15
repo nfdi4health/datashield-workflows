@@ -69,7 +69,7 @@ One App serves all your repositories and all workflows here.
    - `APP_PRIVATE_KEY`: the whole content of the `.pem` file.
 5. **Add the App as a bypass actor** of your `main` ruleset if you use
    the release, and of your `dev` ruleset if `dev` is to be
-   [updated after a release](update-dev-branch.qmd), see
+   [updated after a release](release-update-branch.qmd), see
    [branch model and protection](branch-protection.qmd).
 
 The callers pass the two secrets as `app-client-id` and

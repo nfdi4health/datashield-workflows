@@ -30,7 +30,7 @@ jobs:
   #   permissions:
   #     contents: write
   #     pull-requests: write
-  #   uses: nfdi4health/datashield-workflows/.github/workflows/update-dev-branch.yml@v1
+  #   uses: nfdi4health/datashield-workflows/.github/workflows/release-update-branch.yml@v1
   #   with:
   #     branch: dev              # the development branch (default)
   #     release-branch: main     # the branch releases are made from (default)

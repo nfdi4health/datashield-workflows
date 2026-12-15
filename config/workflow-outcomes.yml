@@ -37,7 +37,7 @@ workflows:
   nfdi4health/datashield-workflows/.github/workflows/merge-pull-request.yml: [merge]
   nfdi4health/datashield-workflows/.github/workflows/create-issue.yml: ["Issue for the PR author"]
   nfdi4health/datashield-workflows/.github/workflows/package-release.yml: [release]
-  nfdi4health/datashield-workflows/.github/workflows/update-dev-branch.yml: ["{branch} brought up to date with {release-branch}, or a PR for it"]
+  nfdi4health/datashield-workflows/.github/workflows/release-update-branch.yml: ["{branch} brought up to date with {release-branch}, or a PR for it"]
   nfdi4health/datashield-workflows/.github/workflows/workflow-keepalive.yml: [keepalive]
   nfdi4health/datashield-workflows/.github/workflows/suggestion-choices.yml: ["Bot branch matches the checkboxes"]
   nfdi4health/datashield-workflows/.github/workflows/issue-label-check.yml: ["Approval label removed, with a comment"]

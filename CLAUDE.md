@@ -78,7 +78,7 @@ the live caller used to validate changes before wider rollout.
     (`release` runs via `needs:`, not a fresh `push` event). Only an open
     PR (2026-12-02: a still running run merged its closed PR), and with
     the optional `head-sha` only the commit the checks ran on.
-  - `update-dev-branch.yml` — after a release, brings the development
+  - `release-update-branch.yml` — after a release, brings the development
     branch in line with the release branch (2026-12-15, user's choice over a
     merge by push and over a rebase; options compared in
     [dev-notes/v1-planning.md](dev-notes/v1-planning.md) §9). A job after
@@ -93,8 +93,8 @@ the live caller used to validate changes before wider rollout.
     it with a merge commit; conflicts are resolved on that branch; the bots
     skip it, the clean-up deletes it). Never merges itself; fails only when
     neither way worked. Token: App, else `commit-push-pat`, else
-    `GITHUB_TOKEN`. Logic in the composite action `update-dev-branch`,
-    tests `tests/shell/test-update-dev-branch.sh`. **Not yet run for
+    `GITHUB_TOKEN`. Logic in the composite action `release-update-branch`,
+    tests `tests/shell/test-release-update-branch.sh`. **Not yet run for
     real**; in no caller yet (callers pin `@v1`: add the job only once a
     release of this repository holds the workflow, else their
     `release-publish.yml` is invalid and no release runs).
@@ -448,7 +448,7 @@ the live caller used to validate changes before wider rollout.
   `issue-label-check` (the logic of the workflow of that name),
   `issue-triage-gate` (whether an issue gets triaged),
   `release-issues` (the logic of the workflow of that name),
-  `update-dev-branch` (the logic of the workflow of that name),
+  `release-update-branch` (the logic of the workflow of that name),
   `cleanup-suggestion-branch` (the logic of the workflow of that name),
   `implementer` (the implementer's steps that aren't Claude, Node),
   `dispatch-runner` (starts the implementer's runner),
@@ -486,7 +486,7 @@ the live caller used to validate changes before wider rollout.
   `gh`, needs `jq`). Run by `REPO-ci.yml` with the static checks;
   locally `Rscript tests/testthat.R`, `bash tests/shell/test-scope.sh` and
   `bash tests/shell/test-label-check.sh`, `test-triage-gate.sh` and
-  `test-release-issues.sh`, `test-cleanup-branch.sh`, `test-update-dev-branch.sh`, `node --test tests/node/*.test.mjs`. Locally with `LANG=C.UTF-8` (R stops reading
+  `test-release-issues.sh`, `test-cleanup-branch.sh`, `test-release-update-branch.sh`, `node --test tests/node/*.test.mjs`. Locally with `LANG=C.UTF-8` (R stops reading
   files at the first non-ASCII character in the POSIX locale);
   `test-scope.sh` uses its own stand-in `yq` if the installed one isn't
   mikefarah's (2026-12-02).
@@ -742,7 +742,7 @@ Everything planned in [dev-notes/v1-planning.md](dev-notes/v1-planning.md)
   `protect-main-packages` / `protect-main-cran` lacked the App as bypass
   actor, so the release push was rejected (repo-governance #21).
 - Analysis bot: the planned-packages boxes (`boxes` job).
-- `update-dev-branch.yml` (2026-12-15): tested with a stand-in for `gh`
+- `release-update-branch.yml` (2026-12-15): tested with a stand-in for `gh`
   only; the fast-forward of a protected `dev` by the App and the pull
   request for a `dev` that moved on have not run in a caller.
 - Implementer: the format of Claude Code's limit message (`parseLimit()`,
@@ -760,7 +760,7 @@ Everything planned in [dev-notes/v1-planning.md](dev-notes/v1-planning.md)
   (§9). This repository's own `dev` is not updated after a release (user,
   2026-12-15): it has no `DESCRIPTION`, its release only writes
   `CHANGELOG.md` on `main`, which nothing on `dev` touches, and the App
-  stays off the bypass list of `workflows-dev`. `update-dev-branch.yml`
+  stays off the bypass list of `workflows-dev`. `release-update-branch.yml`
   (above) is for the packages.
 - **Refactor agent** (performance, new functions, this repository's
   workflows), [dev-notes/issue-agents.md](dev-notes/issue-agents.md).

@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2016,SC2319  # backticks in single quotes are meant
 # literally; `[ ... ]; check ... $?` is the style of this file
-# Tests for .github/actions/update-dev-branch/, with a stand-in for `gh`
+# Tests for .github/actions/release-update-branch/, with a stand-in for `gh`
 # that answers from files and records every call. Needs jq.
-#   bash tests/shell/test-update-dev-branch.sh
+#   bash tests/shell/test-release-update-branch.sh
 # Prints one line per test and exits non-zero if any failed.
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-ACTION="$ROOT/.github/actions/update-dev-branch"
+ACTION="$ROOT/.github/actions/release-update-branch"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 BIN="$WORK/bin"
@@ -52,7 +52,7 @@ state() {
 run() {
   (cd "$WORK" && PATH="$BIN:$PATH" GITHUB_REPOSITORY=me/pkg GITHUB_STEP_SUMMARY="$WORK/summary" \
     BRANCH="${1:-dev}" RELEASE_BRANCH="${2:-main}" \
-    bash "$ACTION/update-dev-branch.sh" > "$WORK/out.txt" 2>&1)
+    bash "$ACTION/release-update-branch.sh" > "$WORK/out.txt" 2>&1)
 }
 called() { grep -qF -- "$1" "$WORK/calls"; }
 writes() { grep -cE 'api -X (POST|PATCH|DELETE|PUT)' "$WORK/calls"; }

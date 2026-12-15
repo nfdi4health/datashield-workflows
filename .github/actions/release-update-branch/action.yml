@@ -1,4 +1,4 @@
-name: Update dev branch
+name: Release update branch
 description: >
   After a release: brings the development branch in line with the release
   branch. A fast-forward when the development branch has no commits of its
@@ -26,4 +26,4 @@ runs:
         GH_TOKEN: ${{ inputs.token }}
         BRANCH: ${{ inputs.branch }}
         RELEASE_BRANCH: ${{ inputs.release-branch }}
-      run: bash "$GITHUB_ACTION_PATH/update-dev-branch.sh"
+      run: bash "$GITHUB_ACTION_PATH/release-update-branch.sh"
