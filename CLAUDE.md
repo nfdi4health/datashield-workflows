@@ -77,7 +77,10 @@ the live caller used to validate changes before wider rollout.
   - `merge-pull-request.yml` — merges a PR via `gh pr merge`. No PAT needed
     (`release` runs via `needs:`, not a fresh `push` event). Only an open
     PR (2026-12-02: a still running run merged its closed PR), and with
-    the optional `head-sha` only the commit the checks ran on.
+    the optional `head-sha` only the commit the checks ran on. With the
+    optional secrets `app-client-id` / `app-private-key` (2026-12-15) the
+    App merges, which starts the workflows listening for the push or the
+    closed PR; the default `GITHUB_TOKEN` starts none.
   - `require-head-branch.yml` — fails a PR whose head branch isn't
     `allowed-head` (e.g. only `dev` may merge into `main`).
   - `create-issue.yml` — opens an issue on check failure from
@@ -400,7 +403,18 @@ the live caller used to validate changes before wider rollout.
   owner's subscription, secret `CLAUDE_CODE_OAUTH_TOKEN`; GitHub answered
   locally, nothing pushed; on PRs into `main`, monthly and by hand;
   `Rscript tests/smoke.R`, skipped without the token), `REPO-pr-checks.yml`
-  (commit messages on PRs into dev/main, only `dev` into `main`),
+  (commit messages on PRs into dev/main, only `dev` into `main`), `REPO-merge-release-pr.yml`
+  (user, 2026-12-15: the `dev` → `main` PR is merged by itself, as in the
+  packages; until then by hand. Job `wait`: the composite action
+  `wait-for-pr-runs` waits until every other workflow run a pull request
+  event started for the head commit has finished, newest run per workflow,
+  and fails unless all succeeded or were skipped, so no check is named and
+  no workflow calls the others; job `merge`: `merge-pull-request.yml` with
+  the App's secrets and `head-sha`, because only a merge by the App starts
+  `REPO-release.yml`, `REPO-publish-docs.yml` and the `swap` job. Only
+  `dev` of this repository, no drafts: a draft holds a release back. **Not
+  yet run for real**: the first `dev` → `main` PR after it will show it;
+  if it fails, merging by hand works as before),
   `REPO-issue-label-check.yml` (calls `issue-label-check.yml`,
   `allowed-logins: FlorianSchw`, no `runner-repository`: no triage here;
   2026-12-02), `REPO-cleanup-agent-branches.yml` (calls `cleanup-suggestion-branch.yml` for
@@ -429,6 +443,8 @@ the live caller used to validate changes before wider rollout.
   `issue-triage-gate` (whether an issue gets triaged),
   `release-issues` (the logic of the workflow of that name),
   `cleanup-suggestion-branch` (the logic of the workflow of that name),
+  `wait-for-pr-runs` (waits for the other workflow runs of a PR's head
+  commit; `REPO-merge-release-pr.yml`, tests `test-wait-for-pr-runs.sh`),
   `implementer` (the implementer's steps that aren't Claude, Node),
   `dispatch-runner` (starts the implementer's runner),
   `propose-branch` (commit a manifest on top of the checkout, force-push
@@ -465,7 +481,7 @@ the live caller used to validate changes before wider rollout.
   `gh`, needs `jq`). Run by `REPO-ci.yml` with the static checks;
   locally `Rscript tests/testthat.R`, `bash tests/shell/test-scope.sh` and
   `bash tests/shell/test-label-check.sh`, `test-triage-gate.sh` and
-  `test-release-issues.sh`, `test-cleanup-branch.sh`, `node --test tests/node/*.test.mjs`. Locally with `LANG=C.UTF-8` (R stops reading
+  `test-release-issues.sh`, `test-cleanup-branch.sh`, `test-wait-for-pr-runs.sh`, `node --test tests/node/*.test.mjs`. Locally with `LANG=C.UTF-8` (R stops reading
   files at the first non-ASCII character in the POSIX locale);
   `test-scope.sh` uses its own stand-in `yq` if the installed one isn't
   mikefarah's (2026-12-02).
@@ -721,6 +737,8 @@ Everything planned in [dev-notes/v1-planning.md](dev-notes/v1-planning.md)
   `protect-main-packages` / `protect-main-cran` lacked the App as bypass
   actor, so the release push was rejected (repo-governance #21).
 - Analysis bot: the planned-packages boxes (`boxes` job).
+- `REPO-merge-release-pr.yml` (2026-12-15): the waiting was tried on the
+  real runs of two finished pull requests, the merge by the App not yet.
 - Implementer: the format of Claude Code's limit message (`parseLimit()`,
   only when a run hits the limit; not waited for, user 2026-12-02).
 - Issue flow: what needs a second account (the approval or request label

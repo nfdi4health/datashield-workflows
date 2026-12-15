@@ -1,0 +1,35 @@
+name: Wait for pull request runs
+description: >
+  Waits until every other workflow run of a pull request's head commit has
+  finished, and fails unless all of them succeeded (or were skipped). For a
+  job that merges the pull request once everything checks out. Reads the
+  API only, no checkout.
+
+inputs:
+  head-sha:
+    description: 'The pull request''s head commit (github.event.pull_request.head.sha).'
+    required: true
+  pr-number:
+    description: 'The pull request; empty: every pull request run of that commit counts.'
+    required: false
+    default: ''
+  timeout-minutes:
+    description: 'How long to wait for the runs before giving up.'
+    required: false
+    default: '60'
+  token:
+    description: 'Token with actions: read.'
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Wait for the other workflow runs
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        HEAD_SHA: ${{ inputs.head-sha }}
+        PR_NUMBER: ${{ inputs.pr-number }}
+        TIMEOUT_MINUTES: ${{ inputs.timeout-minutes }}
+        RUN_ID: ${{ github.run_id }}
+      run: bash "$GITHUB_ACTION_PATH/wait-for-pr-runs.sh"

@@ -56,6 +56,7 @@ jobs:
           bash tests/shell/test-cleanup-branch.sh
           bash tests/shell/test-sandbox-probe.sh
           bash tests/shell/test-subscription-gate.sh
+          bash tests/shell/test-wait-for-pr-runs.sh
       # The implementer's scripts (Node 22 is on the runner image).
       - name: Run the Node tests
         run: node --test tests/node/*.test.mjs
