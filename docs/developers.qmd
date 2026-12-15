@@ -133,7 +133,7 @@ The minimal set, plus releases and scheduled reviews.
 | `commitlint.yml` | [Commitlint](commitlint.qmd) | – |
 | `require-head-branch.yml` | [Require head branch](require-head-branch.qmd) | – |
 | `release-trigger.yml` | [Release chain](release.qmd#release-trigger) | – |
-| `release-publish.yml` | [Release chain](release.qmd#publish-release) | App, as bypass actor on `main` |
+| `release-publish.yml` | [Release chain](release.qmd#publish-release) | App, as bypass actor on `main` (and on `dev` for its `update-dev` job) |
 | `release-issues.yml` | [Release issues](release-issues.qmd) | optional |
 
 Plus the [rulesets](branch-protection.qmd) for `dev` and `main`.

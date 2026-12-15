@@ -38,9 +38,11 @@ defaults and example values. If yours differ, these are the places:
 | | `branch` of [release issues](release-issues.qmd) (step `mark`) | `dev` |
 | | `review-branch` of the [roxygen and test suggestions](suggestions.qmd#scheduled-runs), for scheduled runs | `dev` |
 | | `branch` per target of the [implementer](implementer.qmd) | the repository's default branch |
+| | `branch` of [update dev after a release](update-dev-branch.qmd) | `dev` |
 | Release branch | `branches:` in the trigger of your [release trigger](release.qmd#release-trigger) caller | `main` in the examples |
 | | `release-branch` of the [package release](package-release.qmd#release-branch) | `main` |
 | | `ref` of the [CRAN submission](cran.qmd), if you use it | `main` in the examples |
+| | `release-branch` of [update dev after a release](update-dev-branch.qmd) | `main` |
 
 ## Protection
 
@@ -54,6 +56,9 @@ configured as [repository or organization rulesets](https://docs.github.com/en/r
 - **Require status checks to pass**: the jobs of [R CMD check](r-cmd-check.qmd)
   and [Commitlint](commitlint.qmd), plus any others you rely on.
 - Block force pushes and deletion.
+- **Bypass list: your GitHub App**, if you use
+  [update dev after a release](update-dev-branch.qmd) or the
+  [workflow graphs](workflow-graphs.qmd): both push to `dev` directly.
 
 Bot PRs target your feature branches, not `dev`, so they are not
 affected. Bot PRs of scheduled runs and

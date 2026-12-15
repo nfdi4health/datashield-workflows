@@ -1,0 +1,60 @@
+name: Update Dev Branch
+
+# After a release: brings the development branch in line with the release
+# branch, which the release leaves ahead by the merge commit of the release
+# pull request and the commit with the new version. A job at the end of the
+# release chain (after package-release.yml):
+#   - a fast-forward when the development branch has no commits of its own:
+#     its pointer moves to the release branch's commit, no new commit is
+#     made. For a protected branch the token must be able to bypass the
+#     branch's ruleset (the bots' App as bypass actor);
+#   - else a pull request into the development branch, from a copy of the
+#     release branch (bot-suggest/update-<branch>/<sha>), which a person
+#     merges with a merge commit. Also when the fast-forward is refused.
+# Nothing is merged by the workflow itself. No checkout; the logic is in
+# the composite action.
+on:
+  workflow_call:
+    inputs:
+      branch:
+        description: 'The development branch to bring up to date.'
+        required: false
+        type: string
+        default: 'dev'
+      release-branch:
+        description: 'The branch releases are made from.'
+        required: false
+        type: string
+        default: 'main'
+    secrets:
+      app-client-id:
+        description: 'Client ID of the GitHub App that updates the branch (optional). As bypass actor of the development branch''s ruleset it can fast-forward a protected branch, and the pull requests it opens start their checks.'
+        required: false
+      app-private-key:
+        description: 'Private key of that GitHub App (required with app-client-id).'
+        required: false
+      commit-push-pat:
+        description: 'PAT with contents and pull requests write, fallback if no App is set (optional).'
+        required: false
+
+jobs:
+  update:
+    name: Update dev branch
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Resolve push token
+        id: push_token
+        uses: $/.github/actions/resolve-push-token
+        with:
+          client-id: ${{ secrets.app-client-id }}
+          app-private-key: ${{ secrets.app-private-key }}
+
+      - name: Update the development branch
+        uses: $/.github/actions/update-dev-branch
+        with:
+          branch: ${{ inputs.branch }}
+          release-branch: ${{ inputs.release-branch }}
+          token: ${{ steps.push_token.outputs.token || secrets.commit-push-pat || github.token }}

@@ -20,6 +20,24 @@ jobs:
       app-client-id: ${{ secrets.APP_CLIENT_ID }}
       app-private-key: ${{ secrets.APP_PRIVATE_KEY }}
 
+  # After the release (optional): dev gets the commits the release left on
+  # main only (the merge commit and the new version). Moved forward without
+  # a new commit when nothing was merged into dev meanwhile, else a pull
+  # request into dev. With rulesets on dev, add the App to its bypass list
+  # first; without that, every release opens the pull request.
+  # update-dev:
+  #   needs: release
+  #   permissions:
+  #     contents: write
+  #     pull-requests: write
+  #   uses: nfdi4health/datashield-workflows/.github/workflows/update-dev-branch.yml@v1
+  #   with:
+  #     branch: dev              # the development branch (default)
+  #     release-branch: main     # the branch releases are made from (default)
+  #   secrets:
+  #     app-client-id: ${{ secrets.APP_CLIENT_ID }}
+  #     app-private-key: ${{ secrets.APP_PRIVATE_KEY }}
+
   # For a package on CRAN (optional): after the release, submit the
   # released version. The maintainer then confirms CRAN's email. Keep
   # dry-run until the package is ready for CRAN.

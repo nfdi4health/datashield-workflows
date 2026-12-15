@@ -55,6 +55,7 @@ flowchart LR
   merge --> trigger["Trigger release<br/>(repository_dispatch)"]
   trigger --> release["semantic-release: next version,<br/>DESCRIPTION, NEWS.md, tag,<br/>GitHub release (draft by default,<br/>or published directly)"]
   release -.-> cran["CRAN submission (optional,<br/>dry run by default)"]
+  release -.-> dev["Update dev (optional):<br/>fast-forward to main,<br/>else a PR into dev"]
 ```
 
 Dashed: optional jobs, commented out in the example callers.

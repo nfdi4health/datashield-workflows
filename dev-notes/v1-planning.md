@@ -360,6 +360,34 @@ required). Switched off by hand for #80. To fix properly:
   actor on `workflows-dev` (none today). Then `dev` carries the release
   merges and, once releases run, `CHANGELOG.md`; "strict" could be switched
   back on.
+  **Built differently, 2026-12-15** (user, after the four package releases
+  of that day: "a lot of downside to the merge action"): `update-dev-branch.yml`,
+  which never merges. Options compared:
+  - *Leave `dev` alone* (dsAnalysis through two releases: `main` 16 commits
+    ahead, only `DESCRIPTION`, `NEWS.md` and the `package*.json` differ):
+    `dev` shows the old version, and a release pull request conflicts once
+    the authors change on `dev`, because `Version:` sits next to
+    `Authors@R` in every `DESCRIPTION` (tried in a scratch repository:
+    neighbouring lines conflict, one line between them doesn't).
+  - *Merge `main` into `dev` by push* (the plan above): an unchecked merge
+    result on `dev`, conflicts handled in a script.
+  - *Rebase `dev` onto `main`* (the default of
+    `@saithodev/semantic-release-backmerge`, last released 2023-11): the
+    same as a fast-forward when `dev` hasn't moved; otherwise a force-push,
+    new commit IDs, open pull requests into `dev` with foreign commits, the
+    bots' "reviewed up to" markers lost.
+  - *Squash or rebase-merge for `dev` → `main`:* new commit IDs on `main`,
+    the branches apart for good (GitHub's docs warn about squashing
+    long-running branches); a squash also hides the commit messages that
+    decide the version.
+  - *Only the release commit copied to `dev`:* still a push to `dev`,
+    duplicate commits, `main` "ahead" forever.
+  - **Chosen:** a fast-forward of `dev` by ref update when `dev` has no
+    commits of its own (no new commit, refused by GitHub otherwise), else a
+    pull request into `dev` from a copy of `main`
+    (`bot-suggest/update-dev/<sha>`), merged by a person. For this
+    repository itself the job and the bypass actor on `workflows-dev` are
+    still to decide.
 - **Drift between the rulesets in GitHub and repo-governance's files:** a
   check (scheduled or with the apply step) that compares the live rules
   (`GET /repos/{owner}/{repo}/rules/branches/{branch}`) with the files and

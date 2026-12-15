@@ -48,6 +48,10 @@ Listens for the `release-publish` event and runs
 
 {{< example release-publish.yml >}}
 
+The commented `update-dev` job brings `dev` in line with `main` after the
+release, see [update dev after a release](update-dev-branch.qmd); the
+commented `cran` job belongs to the [CRAN submission](cran.qmd).
+
 The release is made from `main`. For another release branch, set
 `release-branch` here and the same branch under `branches:` in the release
 trigger, see [where the branch names are set](branch-protection.qmd#branch-names).

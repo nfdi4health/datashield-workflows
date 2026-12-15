@@ -78,6 +78,26 @@ the live caller used to validate changes before wider rollout.
     (`release` runs via `needs:`, not a fresh `push` event). Only an open
     PR (2026-12-02: a still running run merged its closed PR), and with
     the optional `head-sha` only the commit the checks ran on.
+  - `update-dev-branch.yml` — after a release, brings the development
+    branch in line with the release branch (2026-12-15, user's choice over a
+    merge by push and over a rebase; options compared in
+    [dev-notes/v1-planning.md](dev-notes/v1-planning.md) §9). A job after
+    `release` in the caller's `release-publish.yml`; no checkout. Compares
+    the branches (`compare/<branch>...<release-branch>`): nothing to do when
+    `dev` holds all of `main`; `main` only ahead: a fast-forward of `dev`
+    by ref update (`force: false`, no new commit; on a protected `dev` the
+    token must bypass the ruleset: the App is bypass actor on
+    repo-governance's `protect-dev`, not on `protect-workflows-dev`);
+    diverged or refused: a branch `bot-suggest/update-<branch>/<sha7>` at
+    `main`'s commit and a pull request from it into `dev` (a person merges
+    it with a merge commit; conflicts are resolved on that branch; the bots
+    skip it, the clean-up deletes it). Never merges itself; fails only when
+    neither way worked. Token: App, else `commit-push-pat`, else
+    `GITHUB_TOKEN`. Logic in the composite action `update-dev-branch`,
+    tests `tests/shell/test-update-dev-branch.sh`. **Not yet run for
+    real**; in no caller yet (callers pin `@v1`: add the job only once a
+    release of this repository holds the workflow, else their
+    `release-publish.yml` is invalid and no release runs).
   - `require-head-branch.yml` — fails a PR whose head branch isn't
     `allowed-head` (e.g. only `dev` may merge into `main`).
   - `create-issue.yml` — opens an issue on check failure from
@@ -428,6 +448,7 @@ the live caller used to validate changes before wider rollout.
   `issue-label-check` (the logic of the workflow of that name),
   `issue-triage-gate` (whether an issue gets triaged),
   `release-issues` (the logic of the workflow of that name),
+  `update-dev-branch` (the logic of the workflow of that name),
   `cleanup-suggestion-branch` (the logic of the workflow of that name),
   `implementer` (the implementer's steps that aren't Claude, Node),
   `dispatch-runner` (starts the implementer's runner),
@@ -465,7 +486,7 @@ the live caller used to validate changes before wider rollout.
   `gh`, needs `jq`). Run by `REPO-ci.yml` with the static checks;
   locally `Rscript tests/testthat.R`, `bash tests/shell/test-scope.sh` and
   `bash tests/shell/test-label-check.sh`, `test-triage-gate.sh` and
-  `test-release-issues.sh`, `test-cleanup-branch.sh`, `node --test tests/node/*.test.mjs`. Locally with `LANG=C.UTF-8` (R stops reading
+  `test-release-issues.sh`, `test-cleanup-branch.sh`, `test-update-dev-branch.sh`, `node --test tests/node/*.test.mjs`. Locally with `LANG=C.UTF-8` (R stops reading
   files at the first non-ASCII character in the POSIX locale);
   `test-scope.sh` uses its own stand-in `yq` if the installed one isn't
   mikefarah's (2026-12-02).
@@ -721,6 +742,9 @@ Everything planned in [dev-notes/v1-planning.md](dev-notes/v1-planning.md)
   `protect-main-packages` / `protect-main-cran` lacked the App as bypass
   actor, so the release push was rejected (repo-governance #21).
 - Analysis bot: the planned-packages boxes (`boxes` job).
+- `update-dev-branch.yml` (2026-12-15): tested with a stand-in for `gh`
+  only; the fast-forward of a protected `dev` by the App and the pull
+  request for a `dev` that moved on have not run in a caller.
 - Implementer: the format of Claude Code's limit message (`parseLimit()`,
   only when a run hits the limit; not waited for, user 2026-12-02).
 - Issue flow: what needs a second account (the approval or request label
@@ -732,9 +756,12 @@ Everything planned in [dev-notes/v1-planning.md](dev-notes/v1-planning.md)
 
 - **Fewer checks on pull requests**, above all on `dev` → `main`
   ([dev-notes/v1-planning.md](dev-notes/v1-planning.md) §8).
-- **Merge `main` back into `dev` after each release** (App token, App as
-  bypass actor on `workflows-dev`), and a check that compares the live
-  rulesets with repo-governance's files (§9).
+- **This repository's own `dev` after a release:** `update-dev-branch.yml`
+  (above) does it for callers; here it would be a job in `REPO-release.yml`,
+  and without the App as bypass actor on `workflows-dev` (none today) every
+  release would open the pull request instead. Decide with the ruleset.
+  Still open from §9: a check that compares the live rulesets with
+  repo-governance's files.
 - **Refactor agent** (performance, new functions, this repository's
   workflows), [dev-notes/issue-agents.md](dev-notes/issue-agents.md).
 - **Suggestion thresholds:** the accept lists are a first guess; tune them

@@ -1,0 +1,29 @@
+name: Update dev branch
+description: >
+  After a release: brings the development branch in line with the release
+  branch. A fast-forward when the development branch has no commits of its
+  own (no new commit is made), else a pull request into it from a copy of
+  the release branch. Nothing is merged by the action itself. API calls
+  only, no checkout.
+
+inputs:
+  branch:
+    description: 'The development branch to bring up to date, usually dev.'
+    required: true
+  release-branch:
+    description: 'The branch releases are made from, usually main.'
+    required: true
+  token:
+    description: 'Token with contents: write and pull-requests: write. For the fast-forward of a protected branch it must be able to bypass the branch''s ruleset (the bots'' App).'
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Update ${{ inputs.branch }} from ${{ inputs.release-branch }}
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        BRANCH: ${{ inputs.branch }}
+        RELEASE_BRANCH: ${{ inputs.release-branch }}
+      run: bash "$GITHUB_ACTION_PATH/update-dev-branch.sh"
