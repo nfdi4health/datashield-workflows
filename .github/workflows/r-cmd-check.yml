@@ -24,7 +24,7 @@ on:
         type: string
         default: ''
       extra-r-packages:
-        description: 'Comma-separated extra R packages, e.g. "httptest, xml2"'
+        description: 'Comma-separated extra R packages, e.g. "httptest, xml2". A plain name gets the `any::` prefix; any other pak reference is passed on as it is, e.g. "IFAA=?ignore-before-r=4.6.0" to leave a suggested package out on R versions it can''t be installed on (its tests must then be skipped when it is missing).'
         required: false
         type: string
         default: ''
@@ -91,17 +91,22 @@ jobs:
           # shellcheck disable=SC2086
           sudo apt-get update && sudo apt-get install -y $EXTRA_APT_PACKAGES
 
+      # A plain package name gets `any::` (any source will do); an entry that
+      # is already a pak reference (`owner/repo`, `bioc::pkg`,
+      # `pkg=?ignore-before-r=4.6.0`) is passed on unchanged.
       - name: Format extra R package list
         id: extra_r_packages
         if: ${{ inputs.extra-r-packages != '' }}
         env:
           EXTRA_R_PACKAGES: ${{ inputs.extra-r-packages }}
+        # bash on every system: Windows runners default to PowerShell
+        shell: bash
         run: |
           formatted=$(echo "$EXTRA_R_PACKAGES" \
             | tr ',' '\n' \
             | sed 's/^[[:space:]]*//;s/[[:space:]]*$//' \
             | sed '/^$/d' \
-            | sed 's/^/any::/' \
+            | sed -E 's/^([A-Za-z][A-Za-z0-9.]*)$/any::\1/' \
             | paste -sd, -)
           echo "list=$formatted" >> "$GITHUB_OUTPUT"
 
