@@ -756,12 +756,12 @@ Everything planned in [dev-notes/v1-planning.md](dev-notes/v1-planning.md)
 
 - **Fewer checks on pull requests**, above all on `dev` → `main`
   ([dev-notes/v1-planning.md](dev-notes/v1-planning.md) §8).
-- **This repository's own `dev` after a release:** `update-dev-branch.yml`
-  (above) does it for callers; here it would be a job in `REPO-release.yml`,
-  and without the App as bypass actor on `workflows-dev` (none today) every
-  release would open the pull request instead. Decide with the ruleset.
-  Still open from §9: a check that compares the live rulesets with
-  repo-governance's files.
+- **A check that compares the live rulesets with repo-governance's files**
+  (§9). This repository's own `dev` is not updated after a release (user,
+  2026-12-15): it has no `DESCRIPTION`, its release only writes
+  `CHANGELOG.md` on `main`, which nothing on `dev` touches, and the App
+  stays off the bypass list of `workflows-dev`. `update-dev-branch.yml`
+  (above) is for the packages.
 - **Refactor agent** (performance, new functions, this repository's
   workflows), [dev-notes/issue-agents.md](dev-notes/issue-agents.md).
 - **Suggestion thresholds:** the accept lists are a first guess; tune them

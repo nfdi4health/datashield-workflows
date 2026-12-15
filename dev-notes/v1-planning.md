@@ -385,9 +385,11 @@ required). Switched off by hand for #80. To fix properly:
   - **Chosen:** a fast-forward of `dev` by ref update when `dev` has no
     commits of its own (no new commit, refused by GitHub otherwise), else a
     pull request into `dev` from a copy of `main`
-    (`bot-suggest/update-dev/<sha>`), merged by a person. For this
-    repository itself the job and the bypass actor on `workflows-dev` are
-    still to decide.
+    (`bot-suggest/update-dev/<sha>`), merged by a person. Not for
+    this repository itself (user, 2026-12-15): it has no `DESCRIPTION`, its
+    release only writes `CHANGELOG.md` on `main` (after 48 commits only
+    that file differs from `dev`), and the App stays off the bypass list
+    of `workflows-dev`. So "strict" stays off here.
 - **Drift between the rulesets in GitHub and repo-governance's files:** a
   check (scheduled or with the apply step) that compares the live rules
   (`GET /repos/{owner}/{repo}/rules/branches/{branch}`) with the files and
