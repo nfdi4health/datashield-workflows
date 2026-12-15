@@ -1,0 +1,93 @@
+---
+title: "Update dev after a release"
+description: "Brings dev in line with main once a release is out."
+---
+
+A release leaves two commits on `main` that `dev` doesn't have: the merge
+commit of the `dev` → `main` pull request, and the commit with the new
+version and `NEWS.md`. Left alone, `dev` keeps showing the previous
+version, and a later release pull request can conflict: in `DESCRIPTION`
+the version sits right next to the authors, so a new contributor on `dev`
+and a new version on `main` change neighbouring lines.
+
+`release-update-branch.yml` runs as the last job of the
+[release chain](release.qmd) and brings `dev` up to date:
+
+1. **Nothing to do** when `dev` already holds every commit of `main`.
+2. **Fast-forward** when nothing was merged into `dev` since the release
+   pull request was opened, which is the usual case. A branch is a pointer
+   to a commit: the workflow moves `dev`'s pointer forward to `main`'s
+   commit. No new commit is made, so nothing reaches `dev` that isn't on
+   `main` already, and GitHub refuses the move if it would be anything but
+   a fast-forward.
+3. **A pull request into `dev`** otherwise: when `dev` got new commits
+   while the release ran, or when the fast-forward was refused. It comes
+   from a new branch `bot-suggest/update-dev/<commit>`, a copy of `main`.
+   Your checks run on it, and you merge it. Conflicts are resolved on that
+   branch; `main` is never changed.
+
+Nothing is tied to the names `dev` and `main`: they are the defaults of
+the inputs `branch` and `release-branch`.
+
+The workflow never merges anything itself. The job fails only when neither
+way worked, and the release is out by then in any case.
+
+::: {.callout-important}
+## Merge that pull request with a merge commit
+Squashed or rebased, `dev` would get copies of `main`'s commits under new
+IDs instead of the commits themselves, and the two branches would stay
+apart.
+:::
+
+The [roxygen, test and author bots](suggestions.qmd) skip this pull
+request, like every `bot-suggest/…` branch, and the
+[branch clean-up](cleanup-suggestion-branch.qmd) removes its branch once
+it is closed.
+
+## Example
+
+A job after `release` in your publish caller:
+
+```yaml
+  update-dev:
+    needs: release
+    permissions:
+      contents: write
+      pull-requests: write
+    uses: nfdi4health/datashield-workflows/.github/workflows/release-update-branch.yml@v1
+    secrets:
+      app-client-id: ${{ secrets.APP_CLIENT_ID }}
+      app-private-key: ${{ secrets.APP_PRIVATE_KEY }}
+```
+
+The full caller is on the [release chain](release.qmd#publish-release)
+page.
+
+## Which token gets through
+
+With [rulesets](branch-protection.qmd) on `dev`, the fast-forward is a
+direct push to a protected branch:
+
+- **GitHub App**: add it to the bypass list of the `dev` ruleset. Then the
+  fast-forward goes through, and the pull requests the App opens start
+  their checks.
+- **Personal access token** (`commit-push-pat`): gets through if its owner
+  has a role on the bypass list.
+- **`GITHUB_TOKEN`**: can't bypass. Every release then opens the pull
+  request instead, and its checks don't start by themselves (pull requests
+  opened with `GITHUB_TOKEN` start no workflows; the repository also has to
+  allow GitHub Actions to create pull requests).
+
+Without rulesets on `dev`, any of the three can fast-forward it.
+
+## Inputs
+
+{{< wf-inputs release-update-branch.yml >}}
+
+## Secrets
+
+{{< wf-secrets release-update-branch.yml >}}
+
+## Permissions
+
+{{< wf-permissions release-update-branch.yml >}}
