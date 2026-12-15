@@ -99,6 +99,8 @@ jobs:
         if: ${{ inputs.extra-r-packages != '' }}
         env:
           EXTRA_R_PACKAGES: ${{ inputs.extra-r-packages }}
+        # bash on every system: Windows runners default to PowerShell
+        shell: bash
         run: |
           formatted=$(echo "$EXTRA_R_PACKAGES" \
             | tr ',' '\n' \
