@@ -240,6 +240,9 @@ Reports of what happens for you are welcome.
 - **[CRAN](cran.qmd):** a real submission. The release chain itself
   ran for real, with the waiting time, the `cran-hotfix` label and the
   submission as a dry run.
+- **[Update dev after a release](release-update-branch.qmd):** the pull
+  request for a `dev` that got commits during the release. Moving `dev`
+  forward to `main` ran for real.
 - **Analysis scripts:** the package checkboxes.
 - **Triage in a runner repository,** and the implementer's handling of a
   subscription limit.

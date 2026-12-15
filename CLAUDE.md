@@ -109,12 +109,13 @@ the live caller used to validate changes before wider rollout.
     skip it, the clean-up deletes it). Never merges itself; fails only when
     neither way worked. Token: App, else `commit-push-pat`, else
     `GITHUB_TOKEN`. Logic in the composite action `release-update-branch`,
-    tests `tests/shell/test-release-update-branch.sh`. **Not yet run for
-    real**: v1.2.0 holds the workflow, and the six packages' pull requests
-    that add the job are open (2026-12-15); the first release of one of
-    them after that shows it. (A caller pinning `@v1` may only add a job
-    once a release of this repository holds its workflow, else its
-    `release-publish.yml` is invalid and no release runs.)
+    tests `tests/shell/test-release-update-branch.sh`. **Ran for real
+    2026-12-15** in all six packages (dsSupportClient's 2.0.0, and five
+    release chains without a new version): the App fast-forwarded the
+    protected `dev` each time, no new commit. The pull request for a
+    `dev` that moved on has not run yet. (A caller pinning `@v1` may only
+    add a job once a release of this repository holds its workflow, else
+    its `release-publish.yml` is invalid and no release runs.)
   - `require-head-branch.yml` — fails a PR whose head branch isn't
     `allowed-head` (e.g. only `dev` may merge into `main`).
   - `create-issue.yml` — opens an issue on check failure from
@@ -775,9 +776,10 @@ Everything planned in [dev-notes/v1-planning.md](dev-notes/v1-planning.md)
   `protect-main-packages` / `protect-main-cran` lacked the App as bypass
   actor, so the release push was rejected (repo-governance #21).
 - Analysis bot: the planned-packages boxes (`boxes` job).
-- `release-update-branch.yml` (2026-12-15): tested with a stand-in for `gh`
-  only; the fast-forward of a protected `dev` by the App and the pull
-  request for a `dev` that moved on have not run in a caller.
+- `release-update-branch.yml`: the pull request for a `dev` that moved on
+  during the release (tested with a stand-in for `gh` only). The
+  fast-forward of a protected `dev` by the App is confirmed (2026-12-15,
+  all six packages).
 - Implementer: the format of Claude Code's limit message (`parseLimit()`,
   only when a run hits the limit; not waited for, user 2026-12-02).
 - Issue flow: what needs a second account (the approval or request label
