@@ -143,6 +143,9 @@ the fixes and additions of version 1; breaking changes only come with
 - **New: [CRAN](cran.qmd):** a waiting time between submissions, with
   the label `cran-hotfix` for urgent fixes, and the submission itself
   after a release (a dry run until you switch it on).
+- **New: [update dev after a release](release-update-branch.qmd):** `dev` is
+  moved forward to `main`, so it shows the released version; a pull
+  request into `dev` when it has moved on meanwhile.
 
 #### Issue flow
 
