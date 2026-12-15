@@ -1,3 +1,13 @@
+## [1.1.0](https://github.com/nfdi4health/datashield-workflows/compare/v1.0.1...v1.1.0) (2026-12-15)
+
+### Features
+
+* pass pak references in extra-r-packages on unchanged ([7b48682](https://github.com/nfdi4health/datashield-workflows/commit/7b4868284b2fcc2b0d7f66f786ae28d66bc91d21))
+
+### Bug Fixes
+
+* format extra-r-packages with bash on Windows runners too ([45b18e3](https://github.com/nfdi4health/datashield-workflows/commit/45b18e3eca05f7b848e60a440095f25c1985b829))
+
 ## [1.0.1](https://github.com/nfdi4health/datashield-workflows/compare/v1.0.0...v1.0.1) (2026-12-03)
 
 ### Bug Fixes
