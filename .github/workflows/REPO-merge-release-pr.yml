@@ -1,0 +1,70 @@
+name: Merge release PR (this repository)
+
+# Merges this repository's release pull request (dev into main) by itself
+# once everything checks out, as the packages' release chains do (user,
+# 2026-12-15; until then a person merged it). Not reusable.
+#
+# The checks of this repository are spread over several workflows (CI,
+# Self-test, Smoke test, PR checks, Release issues), so `wait` doesn't call
+# them: it waits until every other workflow run of the pull request's head
+# commit has finished and fails unless all went well. `merge` then merges
+# that commit only (a push to dev meanwhile starts a new run and cancels
+# this one).
+#
+# The merge is made by the bots' App, not with GITHUB_TOKEN: only then does
+# it start what follows a merge here, REPO-release.yml and
+# REPO-publish-docs.yml (push to main) and the `swap` job of
+# REPO-release-issue-labels.yml (closed pull request). Secrets
+# APP_CLIENT_ID and APP_PRIVATE_KEY of this repository.
+#
+# To hold a release back, open the pull request as a draft: it is merged
+# once it is marked ready and everything passed. When a check fails, fix
+# it on dev (the push starts over), or re-run the failed workflow and then
+# this one.
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: merge-release-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  wait:
+    name: Wait for the checks
+    # Only dev of this repository itself (a fork's branch may be called dev
+    # too), and no draft.
+    if: >-
+      github.head_ref == 'dev' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    permissions:
+      actions: read   # the other workflow runs of the head commit
+    steps:
+      - name: Wait for the other workflow runs
+        uses: $/.github/actions/wait-for-pr-runs
+        with:
+          head-sha: ${{ github.event.pull_request.head.sha }}
+          pr-number: ${{ github.event.pull_request.number }}
+          timeout-minutes: 60   # the slowest, the smoke test, stops after 30
+          token: ${{ github.token }}
+
+  merge:
+    needs: wait
+    # Not reusable itself: always this repository's own workflow file.
+    uses: ./.github/workflows/merge-pull-request.yml  # zizmor: ignore[self-repository]
+    permissions:
+      contents: write
+      pull-requests: write
+    with:
+      pr-number: ${{ github.event.pull_request.number }}
+      head-sha: ${{ github.event.pull_request.head.sha }}
+    secrets:
+      app-client-id: ${{ secrets.APP_CLIENT_ID }}
+      app-private-key: ${{ secrets.APP_PRIVATE_KEY }}

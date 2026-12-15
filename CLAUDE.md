@@ -74,8 +74,13 @@ the live caller used to validate changes before wider rollout.
     confirms CRAN's email. Entry scripts `R/check_cran_wait.R`,
     `R/cran_submit.R`, functions `R/functions/cran/`. `r-cmd-check.yml`'s
     `as-cran` input is the matching check.
-  - `merge-pull-request.yml` — merges a PR via `gh pr merge`. No PAT needed
-    (`release` runs via `needs:`, not a fresh `push` event). Only an open
+  - `merge-pull-request.yml` — merges a PR via `gh pr merge`, with
+    `GITHUB_TOKEN` (no PAT needed: `release` runs via `needs:`, not a fresh
+    `push` event) or, with the optional secrets `app-client-id` /
+    `app-private-key` (2026-12-15), as the App, whose merge starts the
+    workflows listening for the push or the closed PR; without an App a
+    `commit-push-pat` does the same (App → PAT → `GITHUB_TOKEN`, as in
+    `package-release.yml`). Only an open
     PR (2026-12-02: a still running run merged its closed PR), and with
     the optional `head-sha` only the commit the checks ran on.
   - `release-update-branch.yml` — after a release, brings the development
@@ -420,7 +425,18 @@ the live caller used to validate changes before wider rollout.
   owner's subscription, secret `CLAUDE_CODE_OAUTH_TOKEN`; GitHub answered
   locally, nothing pushed; on PRs into `main`, monthly and by hand;
   `Rscript tests/smoke.R`, skipped without the token), `REPO-pr-checks.yml`
-  (commit messages on PRs into dev/main, only `dev` into `main`),
+  (commit messages on PRs into dev/main, only `dev` into `main`), `REPO-merge-release-pr.yml`
+  (user, 2026-12-15: the `dev` → `main` PR is merged by itself, as in the
+  packages; until then by hand. Job `wait`: the composite action
+  `wait-for-pr-runs` waits until every other workflow run a pull request
+  event started for the head commit has finished, newest run per workflow,
+  and fails unless all succeeded or were skipped, so no check is named and
+  no workflow calls the others; job `merge`: `merge-pull-request.yml` with
+  the App's secrets and `head-sha`, because only a merge by the App starts
+  `REPO-release.yml`, `REPO-publish-docs.yml` and the `swap` job. Only
+  `dev` of this repository, no drafts: a draft holds a release back. **Not
+  yet run for real**: the first `dev` → `main` PR after it will show it;
+  if it fails, merging by hand works as before),
   `REPO-issue-label-check.yml` (calls `issue-label-check.yml`,
   `allowed-logins: FlorianSchw`, no `runner-repository`: no triage here;
   2026-12-02), `REPO-cleanup-agent-branches.yml` (calls `cleanup-suggestion-branch.yml` for
@@ -452,6 +468,8 @@ the live caller used to validate changes before wider rollout.
   `cleanup-suggestion-branch` (the logic of the workflow of that name),
   `implementer` (the implementer's steps that aren't Claude, Node),
   `dispatch-runner` (starts the implementer's runner),
+  `wait-for-pr-runs` (waits for the other workflow runs of a PR's head
+  commit; `REPO-merge-release-pr.yml`, tests `test-wait-for-pr-runs.sh`),
   `propose-branch` (commit a manifest on top of the checkout, force-push
   a fixed branch, open or update its PR; any checkout incl. a second
   repository; the ds-naming workflows). `resolve-push-token` takes
@@ -750,6 +768,8 @@ Everything planned in [dev-notes/v1-planning.md](dev-notes/v1-planning.md)
 - Issue flow: what needs a second account (the approval or request label
   set by a login that isn't listed, an objection by a third person).
 - `workflow-graphs.yml`'s one-line note on pull requests.
+- `REPO-merge-release-pr.yml` (2026-12-15): the waiting was tried on the
+  real runs of two finished pull requests, the merge by the App not yet.
 - The DataSHIELD naming workflows (see below).
 
 ### After v1 (agreed)

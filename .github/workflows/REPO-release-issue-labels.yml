@@ -3,10 +3,10 @@ name: Release issues (this repository)
 # This repository's own use of release-issues.yml (decided 2026-11-13):
 # issues a pull request into dev closes get `next-release`; the dev → main
 # pull request lists them as "Closes #n", so merging it closes them; after
-# the merge they get `released`. The merge into main is done by a person
-# (not merge-pull-request.yml with GITHUB_TOKEN), so GitHub closes the
-# issues itself and these jobs can run on pull request events. Not
-# reusable.
+# the merge they get `released`. The merge into main is made by the bots'
+# App (REPO-merge-release-pr.yml) or by a person, not with GITHUB_TOKEN,
+# so these jobs can run on pull request events; `swap` closes the issues
+# GitHub left open. Not reusable.
 on:
   pull_request:
     branches: [dev, main]
