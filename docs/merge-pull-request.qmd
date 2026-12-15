@@ -30,6 +30,17 @@ The full caller is on the [release chain](release.qmd) page.
 
 {{< wf-inputs merge-pull-request.yml >}}
 
+## Secrets
+
+{{< wf-secrets merge-pull-request.yml >}}
+
+Without them the merge is made with `GITHUB_TOKEN`, which is enough for the
+release chain: its next steps are jobs of the same run. A merge made with
+`GITHUB_TOKEN` starts no other workflow, though. If workflows of yours
+listen for the push to `main` or for the closed pull request, pass the
+[GitHub App](github-tokens.qmd#github-app)'s two secrets, and the App
+merges.
+
 ## Permissions
 
 {{< wf-permissions merge-pull-request.yml >}}

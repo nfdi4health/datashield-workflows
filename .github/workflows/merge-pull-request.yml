@@ -12,6 +12,13 @@ on:
         required: false
         type: string
         default: ''
+    secrets:
+      app-client-id:
+        description: 'Client ID of a GitHub App to merge with (optional). A merge by the App starts the workflows that listen for the push or the closed pull request; a merge with GITHUB_TOKEN, the default, starts none.'
+        required: false
+      app-private-key:
+        description: 'Private key of that GitHub App (required with app-client-id).'
+        required: false
 
 permissions:
   contents: write
@@ -21,12 +28,21 @@ jobs:
   merge:
     runs-on: ubuntu-latest
     steps:
+      # Empty without the App's secrets: the merge is then made with
+      # GITHUB_TOKEN, which starts no other workflow.
+      - name: Resolve push token
+        id: push_token
+        uses: $/.github/actions/resolve-push-token
+        with:
+          client-id: ${{ secrets.app-client-id }}
+          app-private-key: ${{ secrets.app-private-key }}
+
       # Only an open pull request is merged: a run that was still going when
       # its pull request was closed would otherwise merge it anyway (seen in
       # dsAnalysis' release test, 2026-12-02: closed #91 merged by its old run).
       - name: Merge PR
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ steps.push_token.outputs.token || secrets.GITHUB_TOKEN }}
           PR_NUMBER: ${{ inputs.pr-number }}
           HEAD_SHA: ${{ inputs.head-sha }}
         run: |
