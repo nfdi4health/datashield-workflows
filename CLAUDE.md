@@ -74,13 +74,13 @@ the live caller used to validate changes before wider rollout.
     confirms CRAN's email. Entry scripts `R/check_cran_wait.R`,
     `R/cran_submit.R`, functions `R/functions/cran/`. `r-cmd-check.yml`'s
     `as-cran` input is the matching check.
-  - `merge-pull-request.yml` — merges a PR via `gh pr merge`. No PAT needed
-    (`release` runs via `needs:`, not a fresh `push` event). Only an open
+  - `merge-pull-request.yml` — merges a PR via `gh pr merge`, with
+    `GITHUB_TOKEN` (no PAT needed: `release` runs via `needs:`, not a fresh
+    `push` event) or, with the optional secrets `app-client-id` /
+    `app-private-key` (2026-12-15), as the App, whose merge starts the
+    workflows listening for the push or the closed PR. Only an open
     PR (2026-12-02: a still running run merged its closed PR), and with
-    the optional `head-sha` only the commit the checks ran on. With the
-    optional secrets `app-client-id` / `app-private-key` (2026-12-15) the
-    App merges, which starts the workflows listening for the push or the
-    closed PR; the default `GITHUB_TOKEN` starts none.
+    the optional `head-sha` only the commit the checks ran on.
   - `require-head-branch.yml` — fails a PR whose head branch isn't
     `allowed-head` (e.g. only `dev` may merge into `main`).
   - `create-issue.yml` — opens an issue on check failure from
@@ -443,10 +443,10 @@ the live caller used to validate changes before wider rollout.
   `issue-triage-gate` (whether an issue gets triaged),
   `release-issues` (the logic of the workflow of that name),
   `cleanup-suggestion-branch` (the logic of the workflow of that name),
-  `wait-for-pr-runs` (waits for the other workflow runs of a PR's head
-  commit; `REPO-merge-release-pr.yml`, tests `test-wait-for-pr-runs.sh`),
   `implementer` (the implementer's steps that aren't Claude, Node),
   `dispatch-runner` (starts the implementer's runner),
+  `wait-for-pr-runs` (waits for the other workflow runs of a PR's head
+  commit; `REPO-merge-release-pr.yml`, tests `test-wait-for-pr-runs.sh`),
   `propose-branch` (commit a manifest on top of the checkout, force-push
   a fixed branch, open or update its PR; any checkout incl. a second
   repository; the ds-naming workflows). `resolve-push-token` takes
@@ -481,7 +481,7 @@ the live caller used to validate changes before wider rollout.
   `gh`, needs `jq`). Run by `REPO-ci.yml` with the static checks;
   locally `Rscript tests/testthat.R`, `bash tests/shell/test-scope.sh` and
   `bash tests/shell/test-label-check.sh`, `test-triage-gate.sh` and
-  `test-release-issues.sh`, `test-cleanup-branch.sh`, `test-wait-for-pr-runs.sh`, `node --test tests/node/*.test.mjs`. Locally with `LANG=C.UTF-8` (R stops reading
+  `test-release-issues.sh`, `test-cleanup-branch.sh`, `node --test tests/node/*.test.mjs`. Locally with `LANG=C.UTF-8` (R stops reading
   files at the first non-ASCII character in the POSIX locale);
   `test-scope.sh` uses its own stand-in `yq` if the installed one isn't
   mikefarah's (2026-12-02).
@@ -737,13 +737,13 @@ Everything planned in [dev-notes/v1-planning.md](dev-notes/v1-planning.md)
   `protect-main-packages` / `protect-main-cran` lacked the App as bypass
   actor, so the release push was rejected (repo-governance #21).
 - Analysis bot: the planned-packages boxes (`boxes` job).
-- `REPO-merge-release-pr.yml` (2026-12-15): the waiting was tried on the
-  real runs of two finished pull requests, the merge by the App not yet.
 - Implementer: the format of Claude Code's limit message (`parseLimit()`,
   only when a run hits the limit; not waited for, user 2026-12-02).
 - Issue flow: what needs a second account (the approval or request label
   set by a login that isn't listed, an objection by a third person).
 - `workflow-graphs.yml`'s one-line note on pull requests.
+- `REPO-merge-release-pr.yml` (2026-12-15): the waiting was tried on the
+  real runs of two finished pull requests, the merge by the App not yet.
 - The DataSHIELD naming workflows (see below).
 
 ### After v1 (agreed)
