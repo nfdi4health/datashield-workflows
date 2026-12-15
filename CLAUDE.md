@@ -47,7 +47,16 @@ the live caller used to validate changes before wider rollout.
     inputs `allowed-head`, `branch`, `review-branch`; release branch:
     `release-branch` plus the release trigger's `branches:`). Uses a caller-root
     `.releaserc.json` if present, else this repo's `.releaserc.json`
-    from the workflow's own commit. Pushes with the
+    from the workflow's own commit. **Breaking footers** (2026-12-15):
+    semantic-release takes every line after a `BREAKING CHANGE:` footer
+    into the release notes, co-author lines included (see this
+    repository's `CHANGELOG.md`), and with that footer in last place git
+    no longer reads the lines before it as trailers. So the footer goes
+    last, after the co-author lines, written `BREAKING-CHANGE:` (the same
+    to semantic-release) with its further lines indented (tested for
+    dsSupportClient #141). A commit can be kept out of the notes with the
+    preset's `ignoreCommits` (`presetConfig`, a pattern on the message;
+    tested, no input for it yet). Pushes with the
     `resolve-push-token` App token → `commit-push-pat` → `GITHUB_TOKEN`.
     The shared config drafts the release and turns off the GitHub
     plugin's comments, labels and failure issue, so the App needs no
@@ -58,8 +67,9 @@ the live caller used to validate changes before wider rollout.
     (`event_type: release-publish`) to the caller repo; the caller's own
     workflow listens for it and runs the release.
   - `cran-wait-check.yml`, `cran-submit.yml` — CRAN (2026-11-12, user;
-    the check runs in dsAnalysis' and dsSupportClient's release chain, the
-    submission is in no caller yet). The check fails a pull
+    the check runs in every package's release chain, the submission as a
+    dry run after each release in dsAnalysis and the four newer packages;
+    dsSupportClient's pull request for it is open, 2026-12-15). The check fails a pull
     request into main while the last CRAN submission (crandb's
     publication date or the newest `cran-*` tag) is less than `min-days`
     (60) ago; label `cran-hotfix` overrides, also when set after a failed check (the
@@ -100,9 +110,11 @@ the live caller used to validate changes before wider rollout.
     neither way worked. Token: App, else `commit-push-pat`, else
     `GITHUB_TOKEN`. Logic in the composite action `release-update-branch`,
     tests `tests/shell/test-release-update-branch.sh`. **Not yet run for
-    real**; in no caller yet (callers pin `@v1`: add the job only once a
-    release of this repository holds the workflow, else their
-    `release-publish.yml` is invalid and no release runs).
+    real**: v1.2.0 holds the workflow, and the six packages' pull requests
+    that add the job are open (2026-12-15); the first release of one of
+    them after that shows it. (A caller pinning `@v1` may only add a job
+    once a release of this repository holds its workflow, else its
+    `release-publish.yml` is invalid and no release runs.)
   - `require-head-branch.yml` — fails a PR whose head branch isn't
     `allowed-head` (e.g. only `dev` may merge into `main`).
   - `create-issue.yml` — opens an issue on check failure from
@@ -305,7 +317,9 @@ the live caller used to validate changes before wider rollout.
     dsSupportClient (`request`, then `all`, the daily limit with
     `bot-triage-waiting`), with the rest of the issue flow:
     [dev-notes/issue-flow-test-2026-12.md](dev-notes/issue-flow-test-2026-12.md).
-    dsSupportClient stays on `runner-mode: all` (user).
+    dsSupportClient is back on the API since 2026-12-15 (user: as the
+    other packages; its caller's pull request #144), so no target uses the
+    triage runner at the moment.
   - `release-issues.yml` — closes issues with the release that ships
     their fix (2026-11-09, user's design): input `step`. `mark` (caller on
     `pull_request: closed` into `dev`, merged): issues the PR's description
@@ -434,9 +448,10 @@ the live caller used to validate changes before wider rollout.
   no workflow calls the others; job `merge`: `merge-pull-request.yml` with
   the App's secrets and `head-sha`, because only a merge by the App starts
   `REPO-release.yml`, `REPO-publish-docs.yml` and the `swap` job. Only
-  `dev` of this repository, no drafts: a draft holds a release back. **Not
-  yet run for real**: the first `dev` → `main` PR after it will show it;
-  if it fails, merging by hand works as before),
+  `dev` of this repository, no drafts: a draft holds a release back. **Ran
+  for real 2026-12-15**: #219 was merged by the App about 30 seconds after
+  its last check, and the merge started the release (v1.2.0), the docs and
+  the `swap` job),
   `REPO-issue-label-check.yml` (calls `issue-label-check.yml`,
   `allowed-logins: FlorianSchw`, no `runner-repository`: no triage here;
   2026-12-02), `REPO-cleanup-agent-branches.yml` (calls `cleanup-suggestion-branch.yml` for
@@ -768,8 +783,6 @@ Everything planned in [dev-notes/v1-planning.md](dev-notes/v1-planning.md)
 - Issue flow: what needs a second account (the approval or request label
   set by a login that isn't listed, an objection by a third person).
 - `workflow-graphs.yml`'s one-line note on pull requests.
-- `REPO-merge-release-pr.yml` (2026-12-15): the waiting was tried on the
-  real runs of two finished pull requests, the merge by the App not yet.
 - The DataSHIELD naming workflows (see below).
 
 ### After v1 (agreed)
