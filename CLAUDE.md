@@ -32,7 +32,8 @@ the live caller used to validate changes before wider rollout.
   - `r-cmd-check.yml` — R CMD check matrix + optional codecov upload.
     Inputs: `os-list`, `r-version-list` (JSON array strings; default
     release + oldrel-1/2), `run-codecov`, `extra-apt-packages`,
-    `extra-r-packages` (plain names, `any::` added internally).
+    `extra-r-packages` (plain names, `any::` added internally; other pak
+    references unchanged, e.g. `pkg=?ignore-before-r=4.6.0`, 2026-12-15).
   - `package-release.yml` — semantic-release. `dry-run` defaults to `true`
     (user, 2026-12-01, `feat!:`; like `cran-submit.yml`), with a warning on
     every dry run; callers set `dry-run: false` for real releases. Inputs

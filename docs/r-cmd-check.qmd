@@ -34,6 +34,18 @@ Extra system libraries go into `extra-apt-packages`; extra R packages that
 aren't in your `DESCRIPTION` (e.g. for tests) go into `extra-r-packages`,
 as plain names — the workflow adds the `any::` prefix itself.
 
+Any other [pak reference](https://pak.r-lib.org/reference/pak_package_sources.html)
+is passed on as it is. This is how you leave a suggested package out where
+it can't be installed, for example a Bioconductor package whose release
+for the previous R version depends on a package that has left CRAN:
+
+```yaml
+      extra-r-packages: 'IFAA=?ignore-before-r=4.6.0'
+```
+
+The tests that use the package must then be skipped when it is missing
+(`testthat::skip_if_not_installed()`).
+
 ## Inputs
 
 {{< wf-inputs r-cmd-check.yml >}}
