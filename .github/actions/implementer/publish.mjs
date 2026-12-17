@@ -61,14 +61,34 @@ export function pairNote({ role, issueRef, other }) {
   const link = other || "follows";
   return role === "server"
     ? `> [!NOTE]\n> **One of two pull requests for ${issueRef}.** This is the server package's part; the client package's part: ${link}. Merge and release this one first.\n`
-    : `> [!NOTE]\n> **One of two pull requests for ${issueRef}.** The server package's part: ${link}. Merge and release that one first. This pull request's own checks install the server package the way \`DESCRIPTION\` says, so tests of the new behaviour can fail here until then; the checks listed below ran against the changed server package.\n`;
+    : `> [!NOTE]\n> **One of two pull requests for ${issueRef}.** The server package's part: ${link}. Merge and release that one first. This pull request's own checks install the server package the way \`DESCRIPTION\` says, so tests of the new behaviour can fail here until then (re-run them after the server package's release); the checks listed below ran against the changed server package.\n`;
+}
+
+// How to install both halves of a pair run, for trying the change out before
+// the server package's part is released: the server package first, then the
+// client without upgrading its dependencies (which would bring the released
+// server package back).
+export function tryOut(parts) {
+  const server = parts.find((part) => part.role === "server");
+  const client = parts.find((part) => part.role === "main");
+  if (!server || !client) return "";
+  return [
+    "Both parts have to be installed, the server package first:",
+    "",
+    "```r",
+    `remotes::install_github("${server.repository}@${server.branch}")`,
+    `remotes::install_github("${client.repository}@${client.branch}", upgrade = "never")`,
+    "```",
+    "",
+    "`upgrade = \"never\"` keeps the second call from replacing the server package with its released version.",
+  ].join("\n");
 }
 
 // `madeWith`: what built it (release of datashield-workflows, models), so a
 // reader can tell later what ran, also behind @main. `issueRef`: how this
 // repository refers to the issue (`#7`, or `owner/client#7` from the server
 // package of a pair run, whose issue lives in the client repository).
-export function pullRequestBody({ issue, failed, needsDisclosureReview, result, runUrl, madeWith = "", issueRef = `#${issue}`, pair = "" }) {
+export function pullRequestBody({ issue, failed, needsDisclosureReview, result, runUrl, madeWith = "", issueRef = `#${issue}`, pair = "", install = "" }) {
   const { items, comments } = openPoints(result.review);
   const elsewhere = issueRef !== `#${issue}`;
   return safeText([
@@ -86,6 +106,7 @@ export function pullRequestBody({ issue, failed, needsDisclosureReview, result, 
       ? `Refs ${issueRef}. Built by the agent from the approved spec on that issue, which lives in the client package's repository and closes with the client's pull request.`
       : `Refs ${issueRef}. Built by the agent from the approved spec on that issue. Change \`Refs\` to \`Closes\` once the work is done; the issue then closes with the release.`,
     "",
+    ...section("Try it out", install),
     ...section("Summary from the agent", result.summary || "The agent left no summary."),
     ...section("Tests from the spec", result.oracle),
     ...section("Documentation", result.docs),
@@ -205,15 +226,16 @@ export async function publish(api, ctx) {
       for (const part of parts) part.push();
       // Disclosure is one question for both halves of a pair.
       const needsDisclosureReview = parts.some((part) => part.changes.needsDisclosureReview);
+      const install = both ? tryOut(parts) : "";
       const bodyOf = (part) => pullRequestBody({
-        issue, failed, needsDisclosureReview, result: part.result, runUrl, madeWith, issueRef: part.issueRef,
+        issue, failed, needsDisclosureReview, result: part.result, runUrl, madeWith, issueRef: part.issueRef, install,
         pair: both ? pairNote({ role: part.role, issueRef: part.issueRef, other: urls[part.role === "server" ? "main" : "server"] ?? "" }) : "",
       });
       // Without a pull request (open-pull-request: false): the branches are
       // pushed, and their comparison links and the report go to the issue.
       if (!openPullRequest) {
         const links = parts.map((part) => `Branch \`${part.branch}\` of ${part.repository} is pushed (no pull request opened): https://github.com/${part.repository}/compare/${part.base}...${part.branch}`);
-        await comment(api, repository, issue, `${links.join("\n")}\n\n${pullRequestBody({ issue, failed, needsDisclosureReview, result, runUrl, madeWith })}`);
+        await comment(api, repository, issue, `${links.join("\n")}\n\n${pullRequestBody({ issue, failed, needsDisclosureReview, result, runUrl, madeWith, install })}`);
         const labelsNow = failed ? { remove: done, add: [labels.failed] } : { remove: [...done, labels.failed, labels.triaged], add: [labels.completed] };
         await setLabels(api, repository, issue, labelsNow);
         const pushed = { branch: parts.find((part) => part.role === "main")?.branch ?? parts[0].branch };

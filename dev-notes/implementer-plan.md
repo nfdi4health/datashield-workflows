@@ -396,7 +396,13 @@ changed server package, and did).
   request says so, and shows the run's checks against the changed server
   package. Pinning `Remotes` to the server's branch would need a commit
   that has to be taken out again before merging, on a branch the clean-up
-  deletes. Open for the user to decide otherwise.
+  deletes. Decided so by the user (2026-12-17). Where the client's check
+  is a required one (the packages' `protect-dev`: `check / ubuntu-latest
+  (release)`), the client's pull request can't be merged before the
+  server's release. To try the change before that, both pull requests have
+  a section "Try it out" with the two `remotes::install_github()` lines
+  (`tryOut()`: the server's branch first, the client's with
+  `upgrade = "never"`).
 - **Not built:** a re-run of only one half; the roxygen and test bots on
   the server's branch see only a person's later commits, as on the
   client's (`datashield-implementer` in `bot_names`).

@@ -407,7 +407,9 @@ the live caller used to validate changes before wider rollout.
     pull requests (server first, each naming the other, the server's with
     `Refs owner/client#n`); issue, labels, comment and log stay with the
     client. The client's `DESCRIPTION` isn't touched, so its own CI can
-    fail until the server's change is released. Design:
+    fail until the server's change is released (user, 2026-12-17: no pin
+    of the server's branch in `Remotes`); both pull requests carry a
+    section "Try it out" with the two install lines (`tryOut()`). Design:
     dev-notes/implementer-plan.md, "Pair runs"; tests also
     `tests/shell/test-implementer-pair.sh`.
     **Sandbox probe** (`sandbox-probe.yml`; first a one-off test of

@@ -73,7 +73,9 @@ installed. The result is two pull requests, the server package's first,
 each naming the other; the issue, its labels and its comments stay in the
 client repository. Merge and release the server package's pull request
 first: the client's own checks install the server package the way its
-`DESCRIPTION` says, so they can fail until then. A spec that says only the
+`DESCRIPTION` says, so they can fail until then (re-run them after the
+release). To try the change before that, both pull requests have a section
+"Try it out" with the two lines that install the two branches. A spec that says only the
 server package needs a change is not started: that issue belongs in the
 server package's repository.
 

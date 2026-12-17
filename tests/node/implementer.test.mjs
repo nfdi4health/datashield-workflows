@@ -9,7 +9,7 @@ import test from "node:test";
 import { Refusal, githubApi, labelNames, listAll, parseTargets, safeText, stripClosingKeywords } from "../../.github/actions/implementer/lib.mjs";
 import { commitType, countWaiting, listQueue, parseRequest, pickNext, serverBranchName, verifyIssue } from "../../.github/actions/implementer/queue.mjs";
 import { finalOutcome, nextRound, parseLimit, readExecution, splitDisclosureReview } from "../../.github/actions/implementer/outcome.mjs";
-import { failureComment, needsInputComment, pairNote, publish, pullRequestBody, readServerResult, reviewChanges } from "../../.github/actions/implementer/publish.mjs";
+import { failureComment, needsInputComment, pairNote, publish, pullRequestBody, readServerResult, reviewChanges, tryOut } from "../../.github/actions/implementer/publish.mjs";
 import { mergeEvents, statusRows, timelineEvents, toCsv } from "../../.github/actions/implementer/log.mjs";
 import { fillPrompt, oracleNote, pairNotes, pausedUntil, promptValues, sandboxSettings, stripGitCredentials } from "../../.github/actions/implementer/implementer.mjs";
 
@@ -442,6 +442,10 @@ test("a pair run: the server package's pull request first, then this repository'
   assert.match(mainPr.body, /Refs #7\./);
   assert.match(mainPr.body, /The server package's part: https:\/\/github.com\/org\/pkgServer\/pull\/3/);
   assert.match(mainPr.body, /Merge and release that one first/);
+  // Both say how to install the two branches, the server package first.
+  const lines = 'remotes::install_github("org/pkgServer@agent-suggest/fix/pkg-issue-7")\nremotes::install_github("org/pkg@agent-suggest/fix/issue-7", upgrade = "never")';
+  assert.ok(mainPr.body.includes(`## Try it out`) && mainPr.body.includes(lines));
+  assert.ok(serverPr.body.includes(lines));
   // A disclosure change in one half is flagged in both.
   assert.match(mainPr.body, /Disclosure review needed/);
   // Opened first, the server's pull request gets the other's link afterwards.
@@ -757,4 +761,9 @@ test("newestTriage takes triages of every listed author", async () => {
   ];
   assert.equal(newestTriage(comments, "github-actions[bot]").body, "<!-- bot-triage: bug -->\nold");
   assert.equal(newestTriage(comments, ["github-actions[bot]", "my-app[bot]"]).body, "<!-- bot-triage: idea -->\nnew");
+});
+
+test("the install lines only come with both halves of a pair run", () => {
+  assert.equal(tryOut([{ role: "main", repository: "org/pkg", branch: "agent-suggest/fix/issue-7" }]), "");
+  assert.equal(tryOut([{ role: "server", repository: "org/pkgServer", branch: "agent-suggest/fix/pkg-issue-7" }]), "");
 });
