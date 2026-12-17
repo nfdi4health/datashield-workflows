@@ -62,6 +62,25 @@ The issue's labels show where it stands:
 To retry, set `bot-proceed` again. After `bot-needs-input`, answer in a
 comment: a new triage updates the spec, then approve again.
 
+**Client and server in one run:** when the spec's "Affects" line says both
+the client package and its server package need a change (a new function,
+for example), the run changes both. It needs the `server` package in the
+runner's `targets`. The server package is checked out next to the client
+on a branch of its own (`agent-suggest/<type>/<client name>-issue-<n>`),
+its tests from the spec, checks and documentation are handled like the
+client's, and the client is checked with the changed server package
+installed. The result is two pull requests, the server package's first,
+each naming the other; the issue, its labels and its comments stay in the
+client repository. Merge the server package's pull request first: the
+client's own checks fail on tests of the new behaviour until the server
+package they install has the change, then re-run them. That is the server
+package's release, where the check installs what `DESCRIPTION` names, or
+its development branch, where the client's check is
+set up to use it ([R CMD check](r-cmd-check.qmd)). To try the change before that, both pull requests have a section
+"Try it out" with the two lines that install the two branches. A spec that says only the
+server package needs a change is not started: that issue belongs in the
+server package's repository.
+
 **One after another:** a run works on one issue. At its end it starts the
 next run if another approved issue is waiting; an empty list ends the
 chain.
@@ -109,8 +128,9 @@ that is its own runner. In short:
 
 `targets` lists the repositories, per repository its `branch` (where work
 starts and the pull request goes), `setup` (`r`), and for a client package
-optionally its `server` package, checked out read-only for the writer and
-the disclosure reviewer.
+optionally its `server` package, checked out for the writer and the
+disclosure reviewer. It is only read, unless the approved spec says both
+packages need a change (see "Client and server in one run" above).
 
 In each target repository:
 

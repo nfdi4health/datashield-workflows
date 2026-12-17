@@ -22,6 +22,12 @@ concurrency:
   cancel-in-progress: false
   queue: max
 
+# A client package names its server package too, e.g.
+#   {"your-org/your-client": {"branch": "dev", "setup": "r",
+#     "server": "your-org/your-server", "server-branch": "dev"}}
+# It is read for the disclosure review, and changed in the same run (with
+# a pull request of its own) when the approved spec says both packages
+# need a change.
 jobs:
   implement:
     permissions:

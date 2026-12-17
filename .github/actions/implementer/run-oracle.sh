@@ -6,11 +6,20 @@
 # checks (run-checks.sh: the writer may not change these files) read, and
 # .agent/oracle.md for the pull request. Never fails the step.
 # See dev-notes/implementer-plan.md, "Tests from the spec".
+#
+# A pair run (PAIR=true, the server package in .agent/server, SERVER_BRANCH
+# its base): the same for the server package's tests, in its own directory
+# (.agent/server/.agent/oracle.json and oracle.md), with the same notes.
 set -uo pipefail
+self="$(readlink -f "$0")"
 mkdir -p .agent
 rm -f .agent/oracle.json
+notes_file="${ORACLE_NOTES:-.agent/oracle-notes.md}"
 notes=""
-[ -f .agent/oracle-notes.md ] && notes="$(cat .agent/oracle-notes.md)"
+[ -f "$notes_file" ] && notes="$(cat "$notes_file")"
+if [ "${PAIR:-}" = true ] && [ -d .agent/server/.git ]; then
+  (cd .agent/server && PAIR=false BASE="${SERVER_BRANCH:-}" ORACLE_NOTES="$OLDPWD/.agent/oracle-notes.md" bash "$self") > /dev/null
+fi
 start="$(git merge-base HEAD "origin/$BASE")"
 files="$(git diff --name-only "$start" HEAD)"
 

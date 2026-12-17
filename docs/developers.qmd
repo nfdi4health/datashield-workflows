@@ -183,7 +183,9 @@ own, with `datashield-type: client` or `server`. Where the pair matters:
 - **Triage of a client package** takes the input `server` (the server
   package's `owner/name`) and then says which of the two a change
   affects.
-- **The implementer** takes the server package per target (`server`), and
-  checks it out read-only for the writer and the disclosure reviewer.
+- **The implementer** takes the server package per target (`server`) and
+  checks it out for the writer and the disclosure reviewer. When the
+  approved spec says both packages need a change, it changes both in one
+  run and opens a pull request in each, the server package's first.
 
 One GitHub App and one Anthropic organization serve both repositories.
