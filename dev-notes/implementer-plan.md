@@ -736,6 +736,22 @@ reviewer's findings rest on reading alone.
   how the reviewer may add a case without changing the package's tests,
   thresholds from the package's own defaults or DSLite's.
 
+**Progress 2026-12-17 (prompt built; harness wiring TODO).** The knowledge
+now lives in the `disclosure-review` skill (`nfdi4health/datashield-skills`),
+and the standalone **disclosure probe** workflow (`disclosure-probe.yml`,
+PR #228, draft) is the runnable engine — DSLite + the toolbox, an agent that
+iterates through a try helper, each claim measured against ground truth.
+`implementer-disclosure.md` now loads the skill and, for a change that adds
+or alters a server function, runs a **bounded probe** (step 3) when it can
+reach the package's DSLite test setup, reporting a reconstruction the spec
+doesn't allow as a deviation. It is phrased to degrade to the read-only
+review when the reviewer can't run code, so it is safe before the harness
+supports it. Still to wire in the `implementer` composite action: grant the
+disclosure reviewer the DSLite setup (allowed tools, the package installed,
+the standard disclosure mock-data set), reusing the probe's
+`R/try_probe_code.R`; the mock-data set's home (`datashield-skills` vs. here)
+is the open question above.
+
 ## Open
 
 1. **New functions:** see above, for another day.
