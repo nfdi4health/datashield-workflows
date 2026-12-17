@@ -7,11 +7,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { Refusal, githubApi, labelNames, listAll, parseTargets, safeText, stripClosingKeywords } from "../../.github/actions/implementer/lib.mjs";
-import { commitType, countWaiting, listQueue, parseRequest, pickNext, verifyIssue } from "../../.github/actions/implementer/queue.mjs";
+import { commitType, countWaiting, listQueue, parseRequest, pickNext, serverBranchName, verifyIssue } from "../../.github/actions/implementer/queue.mjs";
 import { finalOutcome, nextRound, parseLimit, readExecution, splitDisclosureReview } from "../../.github/actions/implementer/outcome.mjs";
-import { failureComment, needsInputComment, publish, pullRequestBody, reviewChanges } from "../../.github/actions/implementer/publish.mjs";
+import { failureComment, needsInputComment, pairNote, publish, pullRequestBody, readServerResult, reviewChanges } from "../../.github/actions/implementer/publish.mjs";
 import { mergeEvents, statusRows, timelineEvents, toCsv } from "../../.github/actions/implementer/log.mjs";
-import { fillPrompt, oracleNote, pausedUntil, promptValues, sandboxSettings, stripGitCredentials } from "../../.github/actions/implementer/implementer.mjs";
+import { fillPrompt, oracleNote, pairNotes, pausedUntil, promptValues, sandboxSettings, stripGitCredentials } from "../../.github/actions/implementer/implementer.mjs";
 
 const cfg = {
   labels: labelNames({}),
@@ -139,11 +139,53 @@ test("the commit type comes from the issue type, else the labels in order (featu
   assert.equal(commitType({ type: { name: "Task" }, labels: [{ name: "bug" }] }, order, types).type, "fix");
 });
 
-test("the triage's Affects line: server-only or both are refused with a note", async () => {
-  const comments = (value) => [triage({ body: `<!-- bot-triage: bug -->\nDo it.\n<!-- bot-triage-affects: ${value} -->` })];
-  await assert.rejects(verifyIssue(fakeApi({ comments: comments("server") }), cfg, request), /open the issue there/);
-  await assert.rejects(verifyIssue(fakeApi({ comments: comments("both") }), cfg, request), /aren't supported yet/);
-  assert.equal((await verifyIssue(fakeApi({ comments: comments("this") }), cfg, request)).type, "fix");
+const affecting = (value) => [triage({ body: `<!-- bot-triage: bug -->\nDo it.\n<!-- bot-triage-affects: ${value} -->` })];
+
+test("the triage's Affects line: server-only is refused with a note, both needs a server package in the target", async () => {
+  await assert.rejects(verifyIssue(fakeApi({ comments: affecting("server") }), cfg, request), /open the issue there/);
+  await assert.rejects(verifyIssue(fakeApi({ comments: affecting("both") }), cfg, request), /names no `server` package/);
+  const only = await verifyIssue(fakeApi({ comments: affecting("this") }), cfg, request);
+  assert.equal(only.type, "fix");
+  assert.equal(only.pair, false);
+  assert.equal(only.serverWorkBranch, "");
+});
+
+// A client target with its server package; pull requests answered per repository.
+const pairTargets = { "org/pkg": { branch: "dev", server: "org/pkgServer", "server-branch": "dev" } };
+const pairRequest = parseRequest(pairTargets, "org/pkg", "7");
+function pairApi({ pulls = [], serverPulls = [] } = {}, calls = []) {
+  const api = fakeApi({ comments: affecting("both") }, calls);
+  return async (path, o) => {
+    if (path.startsWith("repos/org/pkgServer/pulls")) {
+      calls.push({ path, method: "GET" });
+      return serverPulls;
+    }
+    if (path.startsWith("repos/org/pkg/pulls")) {
+      calls.push({ path, method: "GET" });
+      return pulls;
+    }
+    return api(path, o);
+  };
+}
+
+test("both packages: a pair run, with a branch in the server package that carries the client's name", async () => {
+  const calls = [];
+  const spec = await verifyIssue(pairApi({}, calls), cfg, pairRequest);
+  assert.equal(spec.pair, true);
+  assert.equal(spec.branch, "agent-suggest/fix/issue-7");
+  assert.equal(spec.serverWorkBranch, "agent-suggest/fix/pkg-issue-7");
+  assert.equal(serverBranchName(cfg, "feat", pairRequest), "agent-suggest/feat/pkg-issue-7");
+  assert.equal(spec.existingServerPr, "");
+  // The server's pull requests are looked up by that branch, not by the issue's own.
+  assert.ok(calls.some((c) => c.path.startsWith("repos/org/pkgServer/pulls") && c.path.includes(encodeURIComponent("org:agent-suggest/fix/pkg-issue-7"))));
+});
+
+test("both packages: a finished pull request in the server package stops the run, a draft there is retried", async () => {
+  await assert.rejects(verifyIssue(pairApi({ serverPulls: [{ number: 9, state: "closed", merged_at: "x" }] }), cfg, pairRequest), /org\/pkgServer already has pull request #9/);
+  await assert.rejects(verifyIssue(pairApi({ serverPulls: [{ number: 9, state: "open", draft: false }] }), cfg, pairRequest), /new triage/);
+  const retry = await verifyIssue(pairApi({ pulls: [{ number: 4, state: "open", draft: true }], serverPulls: [{ number: 5, state: "open", draft: true }] }), cfg, pairRequest);
+  assert.equal(retry.existingPr, "4");
+  assert.equal(retry.existingServerPr, "5");
 });
 
 test("targets: branch (or the old base), server-branch, else the default branches", async () => {
@@ -360,6 +402,144 @@ test("forbidden files: nothing pushed, failed", async () => {
   assert.equal(pushed, false);
 });
 
+// --- pair runs: the server package's part ----------------------------------------
+
+function pairCtx(over = {}, server = {}) {
+  const order = [];
+  const ctx = publishCtx({
+    push: () => order.push("push main"),
+    server: {
+      repository: "org/pkgServer", branch: "agent-suggest/fix/pkg-issue-7", base: "dev", existingPr: "", bundleExists: true,
+      result: { ...result, checks: "server checks" },
+      prepare: () => ({ forbidden: [], needsDisclosureReview: true }), push: () => order.push("push server"), ...server,
+    },
+    ...over,
+  });
+  return { ctx, order };
+}
+const pairAnswers = {
+  "repos/org/pkgServer/pulls": { html_url: "https://github.com/org/pkgServer/pull/3", number: 3 },
+  "repos/org/pkg/pulls": { html_url: "https://github.com/org/pkg/pull/8", number: 8 },
+};
+
+test("a pair run: the server package's pull request first, then this repository's, each naming the other", async () => {
+  const calls = [];
+  const { ctx, order } = pairCtx();
+  const out = await publish(recorder(calls, pairAnswers), ctx);
+  assert.deepEqual(order, ["push server", "push main"]);
+  assert.equal(out.result, "completed");
+  assert.equal(out.pr, "https://github.com/org/pkg/pull/8");
+  assert.equal(out.server_pr, "https://github.com/org/pkgServer/pull/3");
+  const created = calls.filter((c) => c.method === "POST" && c.path.endsWith("/pulls"));
+  assert.deepEqual(created.map((c) => c.path), ["repos/org/pkgServer/pulls", "repos/org/pkg/pulls"]);
+  const [serverPr, mainPr] = created.map((c) => c.body);
+  assert.equal(serverPr.head, "agent-suggest/fix/pkg-issue-7");
+  assert.equal(serverPr.title, "fix: A bug");
+  // The server's pull request refers to the issue in the client repository and shows its own checks.
+  assert.match(serverPr.body, /Refs org\/pkg#7\./);
+  assert.match(serverPr.body, /server checks/);
+  assert.doesNotMatch(serverPr.body, /Change `Refs` to `Closes`/);
+  assert.match(mainPr.body, /Refs #7\./);
+  assert.match(mainPr.body, /The server package's part: https:\/\/github.com\/org\/pkgServer\/pull\/3/);
+  assert.match(mainPr.body, /Merge and release that one first/);
+  // A disclosure change in one half is flagged in both.
+  assert.match(mainPr.body, /Disclosure review needed/);
+  // Opened first, the server's pull request gets the other's link afterwards.
+  const patched = calls.find((c) => c.method === "PATCH" && c.path === "repos/org/pkgServer/pulls/3");
+  assert.match(patched.body.body, /the client package's part: https:\/\/github.com\/org\/pkg\/pull\/8/);
+  // The issue, its comment and its labels stay in the client repository.
+  const note = calls.find((c) => c.path === "repos/org/pkg/issues/7/comments").body.body;
+  assert.match(note, /pkgServer\/pull\/3 \(merge and release it first\).*pkg\/pull\/8/);
+  assert.ok(!calls.some((c) => c.path.startsWith("repos/org/pkgServer/issues")));
+  assert.deepEqual(calls.find((c) => c.path.endsWith("/labels") && c.method === "POST").body.labels, ["bot-completed"]);
+});
+
+test("a pair run that fails leaves two drafts; a forbidden file in either half publishes nothing", async () => {
+  let calls = [];
+  let { ctx, order } = pairCtx({ outcome: { result: "failed", reason: "Checks still fail." } });
+  let out = await publish(recorder(calls, pairAnswers), ctx);
+  assert.equal(out.result, "failed");
+  assert.deepEqual(calls.filter((c) => c.method === "POST" && c.path.endsWith("/pulls")).map((c) => c.body.draft), [true, true]);
+  assert.match(calls.find((c) => c.path.endsWith("/comments")).body.body, /pkgServer\/pull\/3 and https:\/\/github.com\/org\/pkg\/pull\/8/);
+
+  calls = [];
+  ({ ctx, order } = pairCtx({}, { prepare: () => ({ forbidden: [".github/workflows/x.yml"] }) }));
+  out = await publish(recorder(calls, pairAnswers), ctx);
+  assert.equal(out.result, "failed");
+  assert.deepEqual(order, []);
+  assert.match(out.reason, /`org\/pkgServer: \.github\/workflows\/x\.yml`/);
+  assert.ok(!calls.some((c) => c.path.endsWith("/pulls")));
+});
+
+test("a pair run with work in one package only opens one pull request, without the pair note", async () => {
+  let calls = [];
+  let { ctx } = pairCtx({ bundleExists: false });
+  let out = await publish(recorder(calls, pairAnswers), ctx);
+  assert.equal(out.pr, "https://github.com/org/pkgServer/pull/3");
+  let created = calls.filter((c) => c.method === "POST" && c.path.endsWith("/pulls"));
+  assert.deepEqual(created.map((c) => c.path), ["repos/org/pkgServer/pulls"]);
+  assert.doesNotMatch(created[0].body.body, /One of two pull requests/);
+  assert.match(calls.find((c) => c.path === "repos/org/pkg/issues/7/comments").body.body, /^Pull request: https:\/\/github.com\/org\/pkgServer\/pull\/3$/);
+
+  calls = [];
+  ({ ctx } = pairCtx({}, { bundleExists: false }));
+  out = await publish(recorder(calls, pairAnswers), ctx);
+  created = calls.filter((c) => c.method === "POST" && c.path.endsWith("/pulls"));
+  assert.deepEqual(created.map((c) => c.path), ["repos/org/pkg/pulls"]);
+  assert.equal(out.server_pr, undefined);
+});
+
+test("a pair run without pull requests puts both comparison links on the issue; a retry updates both drafts", async () => {
+  let calls = [];
+  let { ctx } = pairCtx({ openPullRequest: false });
+  await publish(recorder(calls, pairAnswers), ctx);
+  const note = calls.find((c) => c.path.endsWith("/comments")).body.body;
+  assert.match(note, /org\/pkgServer\/compare\/dev\.\.\.agent-suggest\/fix\/pkg-issue-7/);
+  assert.match(note, /org\/pkg\/compare\/dev\.\.\.agent-suggest\/fix\/issue-7/);
+
+  calls = [];
+  ({ ctx } = pairCtx({ existingPr: "4" }, { existingPr: "5" }));
+  await publish(recorder(calls, { "repos/org/pkg/pulls/4": { html_url: "https://pr/4", number: 4, node_id: "N" }, "repos/org/pkgServer/pulls/5": { html_url: "https://pr/5", number: 5, node_id: "M" } }), ctx);
+  assert.ok(!calls.some((c) => c.method === "POST" && c.path.endsWith("/pulls")));
+  assert.equal(calls.filter((c) => c.path === "graphql").length, 2);
+});
+
+test("the pair note, the server's own report files, and the agents' notes", () => {
+  assert.match(pairNote({ role: "server", issueRef: "org/pkg#7", other: "" }), /client package's part: follows/);
+  const dir = mkdtempSync(join(tmpdir(), "impl-out-"));
+  writeFileSync(join(dir, "summary.md"), "One summary.");
+  writeFileSync(join(dir, "checks.md"), "both");
+  writeFileSync(join(dir, "server-checks.md"), "server only");
+  const serverResult = readServerResult(dir);
+  assert.equal(serverResult.summary, "One summary.");
+  assert.equal(serverResult.checks, "server only");
+  assert.equal(serverResult.oracle, "");
+
+  assert.equal(pairNotes({ PAIR: "false", SERVER: "org/pkgServer" }), null);
+  assert.equal(pairNotes({ PAIR: "true", SERVER: "" }), null);
+  const e = { PAIR: "true", SERVER: "org/pkgServer", SERVER_BRANCH: "dev", REPOSITORY: "org/pkg", ISSUE: "7", BASE: "dev" };
+  const first = promptValues({ ...e, ROUND: "0" });
+  assert.match(first.SERVER, /git -C \.agent\/server commit/);
+  assert.match(first.SERVER, /Refs org\/pkg#7/);
+  assert.match(first.SERVER, /R CMD INSTALL --library=\.agent\/library \.agent\/server/);
+  assert.match(first.SCOPE, /git -C \.agent\/server diff origin\/dev\.\.\.HEAD/);
+  assert.match(first.PAIR_TESTS, /\.agent\/server\/tests\/testthat\//);
+  assert.match(first.PAIR_DOCS, /roxygenise\("\.agent\/server"\)/);
+  assert.match(first.PAIR_REVIEW, /the server part first/);
+  assert.match(promptValues({ ...e, ROUND: "1", SINCE: "aaa", SERVER_SINCE: "bbb" }).SCOPE, /git -C \.agent\/server diff bbb\.\.HEAD/);
+  // Without a pair run the server package is only read, and the notes are empty.
+  const single = promptValues({ ROUND: "0", SERVER: "org/pkgServer", BASE: "dev" });
+  assert.match(single.SERVER, /read-only/);
+  assert.equal(single.PAIR_TESTS, "");
+  assert.doesNotMatch(single.SCOPE, /\.agent\/server/);
+  // Every prompt that takes a pair note has its placeholder.
+  for (const [file, key] of [["writer", "SERVER"], ["correction", "SERVER"], ["oracle", "PAIR_TESTS"], ["roxygen", "PAIR_DOCS"], ["disclosure", "PAIR_REVIEW"]]) {
+    assert.match(readFileSync(join("prompts", `implementer-${file}.md`), "utf8"), new RegExp(`\\{\\{${key}\\}\\}`));
+  }
+  const both = oracleNote({ sha: "abc1234567", files: ["tests/testthat/test-f.R"], tests: 3, failing: 2 }, { sha: "def1234567", files: ["tests/testthat/test-fDS.R"], tests: 1, failing: 1 });
+  assert.match(both, /`\.agent\/server\/tests\/testthat\/test-fDS\.R` \(commit def1234; 1 of 1 failed/);
+});
+
 test("needs input: the question as a comment, no push, bot-needs-input", async () => {
   const calls = [];
   let pushed = false;
@@ -414,6 +594,17 @@ test("commit messages lose their closing keywords before the push", async () => 
   } finally {
     process.chdir(cwd);
   }
+  // The server package of a pair run: in its own checkout (cwd), and the
+  // issue's number gets the client repository's name, so GitHub doesn't
+  // link it to the server repository's own issue of that number.
+  git("checkout", "-q", "-b", "work");
+  writeFileSync(join(dir, "b.R"), "y <- 2\n");
+  git("add", "b.R");
+  git("commit", "-q", "-m", "feat: the server part\n\nRefs #7, see also #70 and org/other#7. Fixes #7");
+  git("bundle", "create", join(dir, "s.bundle"), "HEAD", "--not", "origin/dev");
+  git("checkout", "-q", "dev");
+  prepareBranch({ bundle: join(dir, "s.bundle"), branch: "agent-suggest/feat/pkg-issue-7", base: "dev", cwd: dir, issueRef: { number: "7", repository: "org/pkg" } });
+  assert.match(git("log", "-1", "--format=%B", "agent-suggest/feat/pkg-issue-7"), /Refs org\/pkg#7, see also #70 and org\/other#7\. refs org\/pkg#7/);
 });
 
 // --- log ----------------------------------------------------------------------

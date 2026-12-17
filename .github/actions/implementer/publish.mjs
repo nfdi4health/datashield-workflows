@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { safeText } from "./lib.mjs";
 import { deviations, mustFix, readJson } from "./outcome.mjs";
 
-const git = (...args) => execFileSync("git", args, { encoding: "utf8", maxBuffer: 256 * 1024 * 1024 });
+const gitIn = (cwd) => (...args) => execFileSync("git", args, { cwd, encoding: "utf8", maxBuffer: 256 * 1024 * 1024 });
 
 // Disclosure control is decided by people, so these never pass unmarked.
 export function reviewChanges(files, diff) {
@@ -39,6 +39,13 @@ export function readResult(dir) {
   };
 }
 
+// The server package's part of a pair run: the shared reports (summary,
+// reviews), with the server's own tests from the spec, documentation note
+// and checks (packed as server-*.md).
+export function readServerResult(dir) {
+  return { ...readResult(dir), oracle: read(dir, "server-oracle.md"), docs: read(dir, "server-docs.md"), checks: read(dir, "server-checks.md") };
+}
+
 function openPoints(review) {
   const items = mustFix(review).map((item) => (typeof item === "string" ? item : `${item.file ? `\`${item.file}\`: ` : ""}${item.problem}`));
   const comments = (Array.isArray(review?.comments) ? review.comments : []).map((c) => (typeof c === "string" ? c : c.text ?? JSON.stringify(c)));
@@ -48,10 +55,22 @@ function openPoints(review) {
 const section = (title, text) => (text ? [`## ${title}`, "", text, ""] : []);
 const bullets = (list) => list.map((x) => `- ${x}`).join("\n");
 
+// What a pull request of a pair run says about its other half. `other`: the
+// other pull request's URL ("" while it doesn't exist yet).
+export function pairNote({ role, issueRef, other }) {
+  const link = other || "follows";
+  return role === "server"
+    ? `> [!NOTE]\n> **One of two pull requests for ${issueRef}.** This is the server package's part; the client package's part: ${link}. Merge and release this one first.\n`
+    : `> [!NOTE]\n> **One of two pull requests for ${issueRef}.** The server package's part: ${link}. Merge and release that one first. This pull request's own checks install the server package the way \`DESCRIPTION\` says, so tests of the new behaviour can fail here until then; the checks listed below ran against the changed server package.\n`;
+}
+
 // `madeWith`: what built it (release of datashield-workflows, models), so a
-// reader can tell later what ran, also behind @main.
-export function pullRequestBody({ issue, failed, needsDisclosureReview, result, runUrl, madeWith = "" }) {
+// reader can tell later what ran, also behind @main. `issueRef`: how this
+// repository refers to the issue (`#7`, or `owner/client#7` from the server
+// package of a pair run, whose issue lives in the client repository).
+export function pullRequestBody({ issue, failed, needsDisclosureReview, result, runUrl, madeWith = "", issueRef = `#${issue}`, pair = "" }) {
   const { items, comments } = openPoints(result.review);
+  const elsewhere = issueRef !== `#${issue}`;
   return safeText([
     needsDisclosureReview
       ? "> [!WARNING]\n> **Disclosure review needed.** This changes disclosure settings, checks or registered methods. People decide these, so read them line by line.\n"
@@ -60,9 +79,12 @@ export function pullRequestBody({ issue, failed, needsDisclosureReview, result, 
       ? `> [!WARNING]\n> **Deviates from the approved spec's disclosure choice** (still open after the correction rounds):\n${result.deviations.map((d) => `> - ${d}`).join("\n")}\n`
       : "",
     failed
-      ? `> [!CAUTION]\n> **Failed attempt, kept as a draft.** The checks still fail after the correction rounds. See the comment on #${issue}.\n`
+      ? `> [!CAUTION]\n> **Failed attempt, kept as a draft.** The checks still fail after the correction rounds. See the comment on ${issueRef}.\n`
       : "",
-    `Refs #${issue}. Built by the agent from the approved spec on that issue. Change \`Refs\` to \`Closes\` once the work is done; the issue then closes with the release.`,
+    pair,
+    elsewhere
+      ? `Refs ${issueRef}. Built by the agent from the approved spec on that issue, which lives in the client package's repository and closes with the client's pull request.`
+      : `Refs ${issueRef}. Built by the agent from the approved spec on that issue. Change \`Refs\` to \`Closes\` once the work is done; the issue then closes with the release.`,
     "",
     ...section("Summary from the agent", result.summary || "The agent left no summary."),
     ...section("Tests from the spec", result.oracle),
@@ -84,7 +106,7 @@ export function failureComment({ reason, result, prUrl, runUrl }) {
     ...section("What it tried", result.summary || "It left no summary."),
     ...section("Checks", result.checks),
     ...section("Open points from the review", bullets(items)),
-    prUrl ? `The partial work is in the draft pull request ${prUrl}.` : "Nothing was published.",
+    [].concat(prUrl).filter(Boolean).length ? `The partial work is in the draft pull request ${[].concat(prUrl).join(" and ")}.` : "Nothing was published.",
     runUrl ? `Run (private): ${runUrl}` : "",
   ].join("\n").trim());
 }
@@ -111,11 +133,20 @@ export const comment = (api, repository, issue, body) =>
   api(`repos/${repository}/issues/${issue}/comments`, { method: "POST", body: { body } });
 
 // Fetches the bundle as the branch, rewrites closing keywords in its commit
-// messages, and returns what it changes. Run in a checkout of the target.
-export function prepareBranch({ bundle, branch, base }) {
+// messages, and returns what it changes. Run in a checkout of the target
+// (`cwd`, else the current directory). `issueRef` (the server package of a
+// pair run): the issue lives in another repository, so a bare `#<number>`
+// in a commit message, which GitHub would link to this repository's own
+// issue of that number, gets that repository's name.
+export function prepareBranch({ bundle, branch, base, cwd, issueRef = null }) {
+  const git = gitIn(cwd);
   git("fetch", bundle, `HEAD:refs/heads/${branch}`);
-  const sed = "sed -E 's/\\b([Cc]lose[sd]?|[Ff]ix(e[sd])?|[Rr]esolve[sd]?)(:?[[:space:]]+)(([A-Za-z0-9_.-]+\\/[A-Za-z0-9_.-]+)?#[0-9]+)/refs \\4/g'";
+  let sed = "sed -E -e 's/\\b([Cc]lose[sd]?|[Ff]ix(e[sd])?|[Rr]esolve[sd]?)(:?[[:space:]]+)(([A-Za-z0-9_.-]+\\/[A-Za-z0-9_.-]+)?#[0-9]+)/refs \\4/g'";
+  if (issueRef && /^[0-9]+$/.test(String(issueRef.number)) && /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(issueRef.repository)) {
+    sed += ` -e 's,(^|[^A-Za-z0-9_./-])#${issueRef.number}\\b,\\1${issueRef.repository}#${issueRef.number},g'`;
+  }
   execFileSync("git", ["filter-branch", "-f", "--msg-filter", sed, `origin/${base}..${branch}`], {
+    cwd,
     env: { ...process.env, FILTER_BRANCH_SQUELCH_WARNING: "1" },
     stdio: "ignore",
   });
@@ -124,7 +155,9 @@ export function prepareBranch({ bundle, branch, base }) {
   return reviewChanges(files, git("diff", range));
 }
 
-// Publishes one result. Returns what the log records.
+// Publishes one result. Returns what the log records. In a pair run
+// (`ctx.server`, with a bundle of its own) the server package's branch and
+// pull request come first, then this repository's, each naming the other.
 export async function publish(api, ctx) {
   const { repository, issue, branch, base, type, title, labels, outcome, result, runUrl, existingPr, openPullRequest = true, madeWith = "" } = ctx;
   const done = [labels.inProgress, labels.proceed];
@@ -149,50 +182,79 @@ export async function publish(api, ctx) {
     return { result: "needs-input" };
   }
 
+  // The parts with work, in publishing order: the server package first.
+  const parts = [];
+  if (ctx.server?.bundleExists) {
+    parts.push({ role: "server", issueRef: `${repository}#${issue}`, ...ctx.server });
+  }
+  if (ctx.bundleExists) {
+    parts.push({ role: "main", issueRef: `#${issue}`, repository, branch, base, existingPr, result, prepare: ctx.prepare, push: ctx.push });
+  }
+  const both = parts.length === 2;
+
   let failed = outcome.result !== "completed";
   let reason = outcome.reason;
-  let prUrl = "";
-  if (ctx.bundleExists) {
-    const changes = ctx.prepare();
-    if (changes.forbidden.length > 0) {
+  const urls = {};
+  if (parts.length > 0) {
+    for (const part of parts) part.changes = part.prepare();
+    const forbidden = parts.flatMap((part) => part.changes.forbidden.map((f) => `\`${part.role === "server" ? `${part.repository}: ` : ""}${f}\``));
+    if (forbidden.length > 0) {
       failed = true;
-      reason = `Its work changes files it may not change (${changes.forbidden.map((f) => `\`${f}\``).join(", ")}), so it was not published.`;
+      reason = `Its work changes files it may not change (${forbidden.join(", ")}), so it was not published.`;
     } else {
-      ctx.push();
-      const body = pullRequestBody({ issue, failed, needsDisclosureReview: changes.needsDisclosureReview, result, runUrl, madeWith });
-      // Without a pull request (open-pull-request: false): the branch is
-      // pushed, and its comparison link and the report go to the issue.
+      for (const part of parts) part.push();
+      // Disclosure is one question for both halves of a pair.
+      const needsDisclosureReview = parts.some((part) => part.changes.needsDisclosureReview);
+      const bodyOf = (part) => pullRequestBody({
+        issue, failed, needsDisclosureReview, result: part.result, runUrl, madeWith, issueRef: part.issueRef,
+        pair: both ? pairNote({ role: part.role, issueRef: part.issueRef, other: urls[part.role === "server" ? "main" : "server"] ?? "" }) : "",
+      });
+      // Without a pull request (open-pull-request: false): the branches are
+      // pushed, and their comparison links and the report go to the issue.
       if (!openPullRequest) {
-        const compare = `https://github.com/${repository}/compare/${base}...${branch}`;
-        await comment(api, repository, issue, `Branch \`${branch}\` is pushed (no pull request opened): ${compare}\n\n${body}`);
+        const links = parts.map((part) => `Branch \`${part.branch}\` of ${part.repository} is pushed (no pull request opened): https://github.com/${part.repository}/compare/${part.base}...${part.branch}`);
+        await comment(api, repository, issue, `${links.join("\n")}\n\n${pullRequestBody({ issue, failed, needsDisclosureReview, result, runUrl, madeWith })}`);
         const labelsNow = failed ? { remove: done, add: [labels.failed] } : { remove: [...done, labels.failed, labels.triaged], add: [labels.completed] };
         await setLabels(api, repository, issue, labelsNow);
-        return failed ? { result: "failed", reason, branch } : { result: "completed", branch };
+        const pushed = { branch: parts.find((part) => part.role === "main")?.branch ?? parts[0].branch };
+        return failed ? { result: "failed", reason, ...pushed } : { result: "completed", ...pushed };
       }
       const prTitle = safeText(`${type}: ${title}`).slice(0, 200);
-      const pull = existingPr
-        ? await api(`repos/${repository}/pulls/${existingPr}`, { method: "PATCH", body: { title: prTitle, body } })
-        : await api(`repos/${repository}/pulls`, { method: "POST", body: { title: prTitle, head: branch, base, draft: failed, body } });
-      if (!pull) throw new Error("The pull request could not be created.");
-      // A retry that now succeeds turns the old draft into a normal pull request.
-      if (existingPr && !failed && pull.node_id) {
-        await api("graphql", {
-          method: "POST",
-          body: { query: "mutation($id: ID!) { markPullRequestReadyForReview(input: {pullRequestId: $id}) { clientMutationId } }", variables: { id: pull.node_id } },
-        });
+      for (const part of parts) {
+        const pull = part.existingPr
+          ? await api(`repos/${part.repository}/pulls/${part.existingPr}`, { method: "PATCH", body: { title: prTitle, body: bodyOf(part) } })
+          : await api(`repos/${part.repository}/pulls`, { method: "POST", body: { title: prTitle, head: part.branch, base: part.base, draft: failed, body: bodyOf(part) } });
+        if (!pull) throw new Error(`The pull request in ${part.repository} could not be created.`);
+        // A retry that now succeeds turns the old draft into a normal pull request.
+        if (part.existingPr && !failed && pull.node_id) {
+          await api("graphql", {
+            method: "POST",
+            body: { query: "mutation($id: ID!) { markPullRequestReadyForReview(input: {pullRequestId: $id}) { clientMutationId } }", variables: { id: pull.node_id } },
+          });
+        }
+        part.number = pull.number;
+        urls[part.role] = pull.html_url;
       }
-      prUrl = pull.html_url;
+      // The server's pull request was opened first: now it can name the other.
+      if (both) {
+        const first = parts[0];
+        await api(`repos/${first.repository}/pulls/${first.number}`, { method: "PATCH", body: { body: bodyOf(first) } });
+      }
     }
   }
+  const prUrls = [urls.server, urls.main].filter(Boolean);
+  const logged = { pr: urls.main ?? urls.server ?? "", ...(urls.server ? { server_pr: urls.server } : {}) };
 
   if (failed) {
-    await comment(api, repository, issue, failureComment({ reason, result, prUrl, runUrl }));
+    await comment(api, repository, issue, failureComment({ reason, result, prUrl: prUrls, runUrl }));
     await setLabels(api, repository, issue, { remove: done, add: [labels.failed] });
-    return { result: "failed", reason, pr: prUrl };
+    return { result: "failed", reason, ...logged };
   }
-  await comment(api, repository, issue, `Pull request: ${prUrl}`);
+  await comment(api, repository, issue, both
+    ? `Pull requests: the server package's part ${urls.server} (merge and release it first), this repository's part ${urls.main}.`
+    : `Pull request: ${prUrls[0]}`);
   // Only now is the triage's `bot-triaged` exchanged for `bot-completed`
   // (user, 2026-11-17): a failed run, a question or a limit keeps it.
   await setLabels(api, repository, issue, { remove: [...done, labels.failed, labels.triaged], add: [labels.completed] });
-  return { result: "completed", pr: prUrl };
+  return { result: "completed", ...logged };
 }

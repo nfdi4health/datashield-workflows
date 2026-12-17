@@ -3,6 +3,7 @@ directory. You only read; your final answer is the review.
 
 The change is `git diff origin/{{BASE}}...HEAD`. If a server package is
 checked out at `.agent/server`, it is the server side the client calls.
+{{PAIR_REVIEW}}
 {{DISCLOSURE_SCOPE}}
 
 Work in this order, so your view is your own:

@@ -63,6 +63,24 @@ outputs:
   existing_pr:
     description: 'See implementer.mjs (existing_pr).'
     value: ${{ steps.run.outputs.existing_pr }}
+  server_name:
+    description: 'See implementer.mjs (server_name).'
+    value: ${{ steps.run.outputs.server_name }}
+  pair:
+    description: 'See implementer.mjs (pair).'
+    value: ${{ steps.run.outputs.pair }}
+  server_work_branch:
+    description: 'See implementer.mjs (server_work_branch).'
+    value: ${{ steps.run.outputs.server_work_branch }}
+  existing_server_pr:
+    description: 'See implementer.mjs (existing_server_pr).'
+    value: ${{ steps.run.outputs.existing_server_pr }}
+  server_head:
+    description: 'See implementer.mjs (server_head).'
+    value: ${{ steps.run.outputs.server_head }}
+  server_pr:
+    description: 'See implementer.mjs (server_pr).'
+    value: ${{ steps.run.outputs.server_pr }}
   paused_until:
     description: 'See implementer.mjs (paused_until).'
     value: ${{ steps.run.outputs.paused_until }}
