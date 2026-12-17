@@ -1,3 +1,15 @@
+## [1.3.0](https://github.com/nfdi4health/datashield-workflows/compare/v1.2.1...v1.3.0) (2026-12-17)
+
+### Features
+
+* a pair run's pull requests say how to install both branches ([5be98d2](https://github.com/nfdi4health/datashield-workflows/commit/5be98d2c940a5a003721d2d049e9825219bf27b4))
+* the implementer changes a client and its server package in one run ([f0fd76b](https://github.com/nfdi4health/datashield-workflows/commit/f0fd76b2e817962dc8ee793953e2fc191e2f0dd7))
+* the R CMD check can replace a dependency with another version ([65f4f18](https://github.com/nfdi4health/datashield-workflows/commit/65f4f18983065a6b879a45cca85fd7dd01635e0d))
+
+### Bug Fixes
+
+* a pair run's pull requests ask for the server's merge first, not its release ([42c2acb](https://github.com/nfdi4health/datashield-workflows/commit/42c2acbea301b5d94e654454655c355d3a97fbdc))
+
 ## [1.2.1](https://github.com/nfdi4health/datashield-workflows/compare/v1.2.0...v1.2.1) (2026-12-15)
 
 ### Bug Fixes
