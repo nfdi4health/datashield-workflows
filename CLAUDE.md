@@ -33,7 +33,17 @@ the live caller used to validate changes before wider rollout.
     Inputs: `os-list`, `r-version-list` (JSON array strings; default
     release + oldrel-1/2), `run-codecov`, `extra-apt-packages`,
     `extra-r-packages` (plain names, `any::` added internally; other pak
-    references unchanged, e.g. `pkg=?ignore-before-r=4.6.0`, 2026-12-15).
+    references unchanged, e.g. `pkg=?ignore-before-r=4.6.0`, 2026-12-15),
+    `override-r-packages` (2026-12-17, user: a client's pull requests into
+    `dev` are checked with the server package's `dev`, not its release, and
+    `DESCRIPTION` stays as it is): pak references installed after the
+    dependencies, replacing what `DESCRIPTION` brought. Not possible in
+    `extra-r-packages`: pak takes one source per package, and a GitHub
+    dependency is only met by the same commit
+    (`satisfy_remote_github()`). Tried for real in dsBiomarkerClient #14
+    (closed trial, ubuntu and windows: dsBiomarker 2.0.0 of `main`
+    replaced by an older commit, check green). The callers come after the
+    release that holds the input.
   - `package-release.yml` — semantic-release. `dry-run` defaults to `true`
     (user, 2026-12-01, `feat!:`; like `cran-submit.yml`), with a warning on
     every dry run; callers set `dry-run: false` for real releases. Inputs

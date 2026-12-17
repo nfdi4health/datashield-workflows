@@ -46,6 +46,31 @@ for the previous R version depends on a package that has left CRAN:
 The tests that use the package must then be skipped when it is missing
 (`testthat::skip_if_not_installed()`).
 
+### A client package checked with its server package's `dev` {#server-dev}
+
+A DataSHIELD client package tests against its server package, which
+`Remotes` in `DESCRIPTION` usually names without a branch: the release. A
+pull request into `dev` that needs a server change then stays red until
+the server package is released. `override-r-packages` installs a package
+after the dependencies, replacing the version `DESCRIPTION` brought, so the
+check on pull requests into `dev` can use the server package's `dev`
+branch, while `DESCRIPTION` and the release check keep the release:
+
+```yaml
+      # everywhere but on main (pull requests into dev, runs by hand on dev):
+      # the server package's dev branch instead of its release
+      override-r-packages: ${{ github.ref_name != 'main' && 'owner/server-package@dev' || '' }}
+```
+
+The order for a change in both packages is then: the server's pull
+request into its `dev`, the client's into its `dev` (re-run its check once
+the server's is merged), the server's release, the client's release. The
+step's log names the version and commit the check ran with.
+
+It can't go into `extra-r-packages`: there pak accepts one source per
+package, and a dependency on a GitHub repository is only met by the same
+commit, so the two references would not resolve once the branches differ.
+
 ## Inputs
 
 {{< wf-inputs r-cmd-check.yml >}}
