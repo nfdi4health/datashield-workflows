@@ -1,0 +1,172 @@
+name: Disclosure probe
+
+# Red-teams a DataSHIELD package's disclosure control against SYNTHETIC data
+# and reports whether an individual record can be reconstructed. Defensive:
+# synthetic data only, changes no code, detailed chains go to a private sink,
+# the public record is a short summary. Design: dev-notes/disclosure-probe.md.
+# DRAFT (2026-12-17): not yet run in CI.
+
+on:
+  workflow_call:
+    inputs:
+      target-package:
+        description: 'The package to probe (its name). Empty: this repository''s package, read from DESCRIPTION.'
+        required: false
+        type: string
+        default: ''
+      opt-in-packages:
+        description: 'Extra released packages the probe may use, comma-separated. dsBase and the target are always included.'
+        required: false
+        type: string
+        default: ''
+      privacy-levels:
+        description: 'Which datashield.privacyControlLevel modes to run, comma-separated. Empty: all four (permissive, banana, avocado, non-permissive).'
+        required: false
+        type: string
+        default: ''
+      findings-repo:
+        description: 'Private repository "owner/name" to receive the detailed chains (one private issue per run). Empty: the config''s findings.repo, else none (summary only on a public repo).'
+        required: false
+        type: string
+        default: ''
+      model:
+        description: 'Claude model for the probe agent, instead of the one in config/claude.yml. Empty: the config''s.'
+        required: false
+        type: string
+        default: ''
+      effort:
+        description: 'How much Claude thinks: low, medium, high, xhigh or max. Empty: the config''s, else the model''s default.'
+        required: false
+        type: string
+        default: ''
+      subscription-logins:
+        description: 'With claude-code-oauth-token: who may start a run that uses the subscription (exact logins, comma- or space-separated). Empty: the repo owner / direct admins.'
+        required: false
+        type: string
+        default: ''
+    secrets:
+      claude-code-oauth-token:
+        description: 'Token of your Claude subscription (claude setup-token). Use this or the three Anthropic IDs. Only runs started by subscription-logins use it.'
+        required: false
+      anthropic-organization-id:
+        description: 'Anthropic organization ID (WIF; instead of claude-code-oauth-token).'
+        required: false
+      anthropic-service-account-id:
+        description: 'svac_... ID of the service account for this repo (WIF).'
+        required: false
+      anthropic-federation-rule-id:
+        description: 'fdrl_... ID of the federation rule for this repo and workflow (WIF).'
+        required: false
+      findings-repo-token:
+        description: 'Token with access to findings-repo, to open the private issue with the detailed chains (optional).'
+        required: false
+      app-client-id:
+        description: 'GitHub App Client ID; its token lets a PR-targeted run''s comment trigger checks (optional).'
+        required: false
+      app-private-key:
+        description: 'Private key of that GitHub App (required with app-client-id).'
+        required: false
+
+jobs:
+  probe:
+    if: ${{ !startsWith(github.ref_name, 'bot-suggest/') }}
+    # 24.04, not ubuntu-latest: on 26.04 the sandbox can't set up its user
+    # namespace (as for the analysis agent and the implementer).
+    runs-on: ubuntu-24.04
+    concurrency:
+      group: disclosure-probe-${{ github.repository }}-${{ github.event_name == 'pull_request' && github.base_ref || github.ref_name }}
+      cancel-in-progress: true
+    # Installs + one agent run per privacy level; caps a hanging run.
+    timeout-minutes: 180
+    env:
+      USE_WIF: ${{ secrets.anthropic-organization-id != '' }}
+      USE_SUBSCRIPTION: ${{ secrets.claude-code-oauth-token != '' && secrets.anthropic-organization-id == '' }}
+    permissions:
+      id-token: write
+      contents: read
+      pull-requests: write
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false   # no token in .git/config while package or generated code runs
+
+      - name: Shared scripts
+        uses: $/.github/actions/shared-files
+
+      - uses: r-lib/actions/setup-r@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2.14.0
+        with:
+          use-public-rspm: true
+
+      - uses: r-lib/actions/setup-r-dependencies@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2.14.0
+        with:
+          packages: >-
+            any::httr2, any::jsonlite, any::purrr, any::yaml,
+            any::pak, any::callr, any::processx, any::here, any::stringr,
+            any::DSI, any::DSLite
+
+      - name: Claude Code and its sandbox
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq bubblewrap socat > /dev/null
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+          npm install -g --no-fund --no-audit @anthropic-ai/claude-code@2.1.312
+
+      - name: Subscription — who started this run
+        id: subscription
+        if: env.USE_SUBSCRIPTION == 'true'
+        uses: $/.github/actions/subscription-gate
+        with:
+          logins: ${{ inputs.subscription-logins }}
+          token: ${{ github.token }}
+          app-client-id: ${{ secrets.app-client-id }}
+          app-private-key: ${{ secrets.app-private-key }}
+
+      - name: Get Anthropic access token
+        id: anthropic_auth
+        if: env.USE_WIF == 'true'
+        uses: $/.github/actions/anthropic-token
+        with:
+          organization-id: ${{ secrets.anthropic-organization-id }}
+          service-account-id: ${{ secrets.anthropic-service-account-id }}
+          federation-rule-id: ${{ secrets.anthropic-federation-rule-id }}
+
+      - name: Red-team the package
+        id: probe
+        if: steps.subscription.outputs.ok != 'false'
+        env:
+          ANTHROPIC_API_KEY: ${{ steps.anthropic_auth.outputs.access-token }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ steps.subscription.outputs.ok == 'true' && secrets.claude-code-oauth-token || '' }}
+          CLAUDE_MODEL_DISCLOSURE_PROBE: ${{ inputs.model }}
+          CLAUDE_EFFORT_DISCLOSURE_PROBE: ${{ inputs.effort }}
+          # For renewing the token in a long run.
+          ANTHROPIC_ORG_ID: ${{ secrets.anthropic-organization-id }}
+          ANTHROPIC_SERVICE_ACCOUNT_ID: ${{ secrets.anthropic-service-account-id }}
+          ANTHROPIC_FEDERATION_RULE_ID: ${{ secrets.anthropic-federation-rule-id }}
+          TARGET_PACKAGE: ${{ inputs.target-package }}
+          OPT_IN_PACKAGES: ${{ inputs.opt-in-packages }}
+          PRIVACY_LEVELS: ${{ inputs.privacy-levels }}
+          FINDINGS_REPO: ${{ inputs.findings-repo }}
+          FINDINGS_REPO_TOKEN: ${{ secrets.findings-repo-token }}
+          REPO_IS_PRIVATE: ${{ github.event.repository.private }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: Rscript .shared-workflows/R/probe_disclosure.R
+
+      # The detailed chains as an artifact ONLY when the target repo is
+      # private; on a public repo the artifact would be world-readable, so the
+      # detail is withheld (it goes to the private findings repo instead).
+      - name: Keep the detailed findings (private repos only)
+        if: always() && steps.probe.outcome != 'skipped' && github.event.repository.private
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: disclosure-probe-detail
+          path: disclosure_detail.md
+          if-no-files-found: ignore
+
+      - name: Count this run
+        if: always()
+        continue-on-error: true
+        uses: $/.github/actions/count-run
+        with:
+          workflow: disclosure-probe
+          job-status: ${{ job.status }}

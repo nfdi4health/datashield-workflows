@@ -1,0 +1,48 @@
+# Wording for the disclosure probe's reports (disclosure-probe.yml).
+# Merged per repository over this default by read_config_yaml().
+# {{...}} are filled in by the R layer (fill_template()).
+
+report:
+  # The public summary — non-actionable. No chain, no values.
+  summary_heading: '## Disclosure probe'
+  intro: >-
+    This run red-teamed `{{TARGET}}` for individual-record reconstruction,
+    using synthetic data only. It reports whether a path was found and at
+    which privacy level; the reproducible chain is not shown here.
+  # One line per (family, level) with a hit. SEVERITY is filled from
+  # severity_* below; METRIC is "exact" or a correlation.
+  finding_line: '- **{{FAMILY}}** at `{{LEVEL}}`: {{COUNT}} record(s) reconstructed ({{METRIC}}) — {{SEVERITY}}'
+  nothing_found: >-
+    No individual record was reconstructed within the budget
+    ({{BUDGET}}). This is a bounded negative result, not a proof that none
+    exists.
+  severity_default_or_stricter: >-
+    reachable at or below the package's default level — treat as a live gap
+  severity_permissive_only: >-
+    only at a loose level a deployment can avoid; still worth a stricter
+    default or a server-side check
+  # Shown when detail exists but no private sink is configured on a public repo.
+  detail_withheld: >-
+    The reproducible chains are withheld from this public record. To receive
+    them, configure a private findings repository (`findings-repo`) or run the
+    probe locally; a confirmed gap should be reported through the package's
+    private security advisory (see `SECURITY.md`).
+  detail_routed: 'The reproducible chains were sent privately to `{{SINK}}`.'
+  footer_note: >-
+    Defensive testing on synthetic data. Findings go to the maintainers; see
+    `SECURITY.md` for private reporting.
+
+# The private detail report (only ever to a sink), per finding.
+detail:
+  heading: '# Disclosure probe — detailed findings for {{TARGET}}'
+  preamble: >-
+    Private. Synthetic data only. Each finding is a call chain that
+    reconstructed a real synthetic value; reconstructed and real values are
+    shown so the chain can be verified and fixed.
+  finding_heading: '## {{FAMILY}} at {{LEVEL}}'
+  chain_heading: 'Chain'
+  values_heading: 'Reconstructed vs real'
+
+issue:
+  # Title of the private issue opened in the findings repo.
+  title: 'Disclosure probe: {{TARGET}} — {{COUNT}} finding(s) [{{RUN}}]'

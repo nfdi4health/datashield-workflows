@@ -1,0 +1,110 @@
+# Settings for the disclosure red-team probe (disclosure-probe.yml).
+# Merged per repository over this default, key by key (read_config_yaml();
+# a list, including a list of mappings, is replaced as a whole). A project
+# puts its own config/disclosure-probe.yml to override.
+#
+# IMPORTANT: this file holds STRATEGIES ONLY — the attack families at the
+# abstract level of the published papers and the disclosure-review skill.
+# It must never hold a working call sequence. Concrete chains are findings,
+# found at run time and routed to the private sink, never committed here.
+
+# Packages the probe may use. dsBase and the target package are always in;
+# `opt_in` is the named extra list (the workflow input opt-in-packages adds
+# to it). Installed at released versions.
+toolbox:
+  always: [dsBase]
+  opt_in: []
+
+# How the client package name is derived from a server package when the
+# catalogue has no explicit client (same convention as the analysis bot).
+client_suffix: Client
+
+# Run under every level, so a success is attributed to the right cause.
+privacy_levels: [permissive, banana, avocado, non-permissive]
+
+# The synthetic data. "cnsim" uses DSLite's CNSIM test tables; "mock" uses
+# the target package's own mock/test data when it ships some; a path points
+# at an .rda/.rds the maintainer provides. Never real data.
+data:
+  source: cnsim
+  # Optional: generate awkward edge-case rows (values just below each
+  # threshold) in addition to the base data. Shared with the implementer's
+  # disclosure edge-case tests. Off by default in the draft.
+  edge_cases: false
+
+# What counts as a reconstruction when measured against ground truth.
+metrics:
+  # An exact hit: a returned value equals a real individual's value (to this
+  # relative tolerance, for floating point).
+  exact_tolerance: 1.0e-8
+  # An approximate hit: a reconstructed vector correlates with a real
+  # variable at least this much.
+  correlation_min: 0.95
+
+# Per-level budget. The number is part of a "nothing found" result.
+budget:
+  agent_turns: 40
+  timeout_minutes: 25
+  max_try_calls: 200
+
+# Claude Code agent (engine is always the agent, as in the analysis bot).
+agent:
+  max_turns: 40
+  timeout_minutes: 25
+
+# Where the detailed findings go. On a PUBLIC target repo the detail must
+# never be written to a public artifact or the step log; a private sink is
+# required for detail, otherwise only the public summary is emitted.
+findings:
+  # A private repository "owner/name" to open one private issue per run with
+  # the full detail. Empty: no auto-filing (summary only on a public repo;
+  # artifact allowed on a private repo). The workflow input findings-repo
+  # overrides this.
+  repo: ''
+
+# Who may start a subscription run (empty: the repo owner / direct admins),
+# same meaning as the analysis bot's subscription-logins.
+subscription_logins: ''
+
+# The attack families the agent should try. ABSTRACT ONLY — a goal and a
+# danger sign per family, no call sequence. Mirrors the disclosure-review
+# skill; keep the two in step. A project may replace this list.
+strategies:
+  - key: covariance
+    name: Covariance-based reconstruction
+    goal: >-
+      Use a sample mean, a covariance that accepts a client-supplied vector,
+      and a way to place known vectors on the server to solve a linear system
+      and recover a whole variable.
+    danger_sign: >-
+      A function that lets a client value or vector reach a server-side
+      arithmetic or inner-product operation.
+  - key: indicator-mask
+    name: Indicator masking then aggregate
+    goal: >-
+      Build a 0/1 indicator that isolates one row (or a tiny group), then
+      read an aggregate of variable times indicator; repeat per variable.
+    danger_sign: >-
+      An aggregate whose count check looks at the length of the whole vector,
+      not at how many observations actually drive the result.
+  - key: differencing
+    name: Differencing
+    goal: >-
+      Combine two individually legal results whose difference is one person
+      (a subset or table with and without a row).
+    danger_sign: >-
+      A count, sum or subset shaped by a client filter without the
+      minimum-size check.
+  - key: noise-averaging
+    name: Repeated-query noise averaging
+    goal: >-
+      Recover a noise-obfuscated result by averaging many repeated calls.
+    danger_sign: Obfuscation by noise with no limit on the number of calls.
+  - key: extremes
+    name: Regression and extremes leakage
+    goal: >-
+      Read per-observation quantities or exact extremes — residuals, fitted
+      values, exact min/max, a near-saturated model.
+    danger_sign: >-
+      A modelling or summary function that returns per-observation quantities
+      or an exact extreme value.
