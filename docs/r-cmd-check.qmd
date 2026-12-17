@@ -57,9 +57,9 @@ check on pull requests into `dev` can use the server package's `dev`
 branch, while `DESCRIPTION` and the release check keep the release:
 
 ```yaml
-      # everywhere but on main (pull requests into dev, runs by hand on dev):
-      # the server package's dev branch instead of its release
-      override-r-packages: ${{ github.ref_name != 'main' && 'owner/server-package@dev' || '' }}
+      # pull requests into dev and runs on dev: the server package's dev
+      # branch instead of its release
+      override-r-packages: ${{ (github.base_ref == 'dev' || github.ref_name == 'dev') && 'owner/server-package@dev' || '' }}
 ```
 
 The order for a change in both packages is then: the server's pull
