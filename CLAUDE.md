@@ -406,9 +406,12 @@ the live caller used to validate changes before wider rollout.
     checked with the changed server package installed. Two bundles, two
     pull requests (server first, each naming the other, the server's with
     `Refs owner/client#n`); issue, labels, comment and log stay with the
-    client. The client's `DESCRIPTION` isn't touched, so its own CI can
-    fail until the server's change is released (user, 2026-12-17: no pin
-    of the server's branch in `Remotes`); both pull requests carry a
+    client. The client's `DESCRIPTION` isn't touched (user, 2026-12-17: no
+    pin of the server's branch in `Remotes`), so its own CI fails until
+    the server package it installs has the change: the release, or the
+    server's `dev` where the client's check uses `r-cmd-check.yml`'s
+    `override-r-packages` (the server's pull request is merged first, not
+    released first); both pull requests carry a
     section "Try it out" with the two install lines (`tryOut()`). Design:
     dev-notes/implementer-plan.md, "Pair runs"; tests also
     `tests/shell/test-implementer-pair.sh`.

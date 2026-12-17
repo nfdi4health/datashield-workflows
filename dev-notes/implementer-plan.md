@@ -399,7 +399,13 @@ changed server package, and did).
   deletes. Decided so by the user (2026-12-17). Where the client's check
   is a required one (the packages' `protect-dev`: `check / ubuntu-latest
   (release)`), the client's pull request can't be merged before the
-  server's release. To try the change before that, both pull requests have
+  server package its check installs has the change. The user doesn't
+  release a server package whose client part isn't in `dev` yet, so the
+  clients' checks on pull requests into `dev` are to install the server's
+  `dev` (`r-cmd-check.yml`'s `override-r-packages`, a pull request of its
+  own); the order is then: server pull request into `dev`, client pull
+  request into `dev`, server release, client release (whose check installs
+  the release). To try the change before any of that, both pull requests have
   a section "Try it out" with the two `remotes::install_github()` lines
   (`tryOut()`: the server's branch first, the client's with
   `upgrade = "never"`).

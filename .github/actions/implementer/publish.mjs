@@ -60,8 +60,8 @@ const bullets = (list) => list.map((x) => `- ${x}`).join("\n");
 export function pairNote({ role, issueRef, other }) {
   const link = other || "follows";
   return role === "server"
-    ? `> [!NOTE]\n> **One of two pull requests for ${issueRef}.** This is the server package's part; the client package's part: ${link}. Merge and release this one first.\n`
-    : `> [!NOTE]\n> **One of two pull requests for ${issueRef}.** The server package's part: ${link}. Merge and release that one first. This pull request's own checks install the server package the way \`DESCRIPTION\` says, so tests of the new behaviour can fail here until then (re-run them after the server package's release); the checks listed below ran against the changed server package.\n`;
+    ? `> [!NOTE]\n> **One of two pull requests for ${issueRef}.** This is the server package's part; the client package's part: ${link}. Merge this one first.\n`
+    : `> [!NOTE]\n> **One of two pull requests for ${issueRef}.** The server package's part: ${link}. Merge that one first. This pull request's own checks take the server package from where this repository's check installs it (its development branch, or the release \`DESCRIPTION\` names), so tests of the new behaviour fail here until the change has arrived there; re-run them then. The checks listed below ran against the changed server package.\n`;
 }
 
 // How to install both halves of a pair run, for trying the change out before
@@ -273,7 +273,7 @@ export async function publish(api, ctx) {
     return { result: "failed", reason, ...logged };
   }
   await comment(api, repository, issue, both
-    ? `Pull requests: the server package's part ${urls.server} (merge and release it first), this repository's part ${urls.main}.`
+    ? `Pull requests: the server package's part ${urls.server} (merge it first), this repository's part ${urls.main}.`
     : `Pull request: ${prUrls[0]}`);
   // Only now is the triage's `bot-triaged` exchanged for `bot-completed`
   // (user, 2026-11-17): a failed run, a question or a limit keeps it.

@@ -71,10 +71,12 @@ its tests from the spec, checks and documentation are handled like the
 client's, and the client is checked with the changed server package
 installed. The result is two pull requests, the server package's first,
 each naming the other; the issue, its labels and its comments stay in the
-client repository. Merge and release the server package's pull request
-first: the client's own checks install the server package the way its
-`DESCRIPTION` says, so they can fail until then (re-run them after the
-release). To try the change before that, both pull requests have a section
+client repository. Merge the server package's pull request first: the
+client's own checks fail on tests of the new behaviour until the server
+package they install has the change, then re-run them. That is the server
+package's release, where the check installs what `DESCRIPTION` names, or
+its development branch, where the client's check is
+set up to use it ([R CMD check](r-cmd-check.qmd)). To try the change before that, both pull requests have a section
 "Try it out" with the two lines that install the two branches. A spec that says only the
 server package needs a change is not started: that issue belongs in the
 server package's repository.

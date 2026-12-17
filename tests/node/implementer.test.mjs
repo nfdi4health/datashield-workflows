@@ -441,7 +441,7 @@ test("a pair run: the server package's pull request first, then this repository'
   assert.doesNotMatch(serverPr.body, /Change `Refs` to `Closes`/);
   assert.match(mainPr.body, /Refs #7\./);
   assert.match(mainPr.body, /The server package's part: https:\/\/github.com\/org\/pkgServer\/pull\/3/);
-  assert.match(mainPr.body, /Merge and release that one first/);
+  assert.match(mainPr.body, /Merge that one first/);
   // Both say how to install the two branches, the server package first.
   const lines = 'remotes::install_github("org/pkgServer@agent-suggest/fix/pkg-issue-7")\nremotes::install_github("org/pkg@agent-suggest/fix/issue-7", upgrade = "never")';
   assert.ok(mainPr.body.includes(`## Try it out`) && mainPr.body.includes(lines));
@@ -453,7 +453,7 @@ test("a pair run: the server package's pull request first, then this repository'
   assert.match(patched.body.body, /the client package's part: https:\/\/github.com\/org\/pkg\/pull\/8/);
   // The issue, its comment and its labels stay in the client repository.
   const note = calls.find((c) => c.path === "repos/org/pkg/issues/7/comments").body.body;
-  assert.match(note, /pkgServer\/pull\/3 \(merge and release it first\).*pkg\/pull\/8/);
+  assert.match(note, /pkgServer\/pull\/3 \(merge it first\).*pkg\/pull\/8/);
   assert.ok(!calls.some((c) => c.path.startsWith("repos/org/pkgServer/issues")));
   assert.deepEqual(calls.find((c) => c.path.endsWith("/labels") && c.method === "POST").body.labels, ["bot-completed"]);
 });
