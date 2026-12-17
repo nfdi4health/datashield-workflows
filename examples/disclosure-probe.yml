@@ -1,0 +1,54 @@
+name: Disclosure probe
+
+# Red-teams this package's disclosure control against SYNTHETIC data and
+# reports whether an individual record can be reconstructed. Run it by hand,
+# or on a schedule. It changes no code; detailed findings go to a private
+# sink (see findings-repo), and the public record is a short summary only.
+
+on:
+  workflow_dispatch:
+    inputs:
+      opt-in-packages:
+        description: 'Extra released packages the probe may use, comma-separated (dsBase and this package are always included).'
+        required: false
+        type: string
+        default: ''
+  schedule:
+    # Monthly, a few minutes off the hour (see the other callers).
+    - cron: '41 4 1 * *'
+
+jobs:
+  disclosure-probe:
+    permissions:
+      id-token: write
+      contents: read
+      pull-requests: write
+    uses: nfdi4health/datashield-workflows/.github/workflows/disclosure-probe.yml@v1
+    with:
+      # The package to probe. Defaults to this repository's package.
+      target-package: ''
+      opt-in-packages: ${{ github.event.inputs.opt-in-packages }}
+      # A private repository to receive the detailed chains (one private
+      # issue per run). Leave empty to get the public summary only; the
+      # detail is then withheld on a public repo.
+      findings-repo: ''
+      # Who may start a subscription run (empty: you, as owner / direct admin).
+      subscription-logins: ''
+    secrets:
+      # Either your Claude subscription ...
+      claude-code-oauth-token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+      # ... or an Anthropic organization through WIF (three IDs):
+      # anthropic-organization-id: ${{ secrets.ANTHROPIC_ORG_ID }}
+      # anthropic-service-account-id: ${{ secrets.ANTHROPIC_SVAC_ID }}
+      # anthropic-federation-rule-id: ${{ secrets.ANTHROPIC_FDRL_DISCLOSURE }}
+      # Token with access to findings-repo, to open the private issue there.
+      findings-repo-token: ${{ secrets.DISCLOSURE_FINDINGS_TOKEN }}
+      # Optional: a GitHub App token so a PR-targeted run's comment triggers checks.
+      app-client-id: ${{ secrets.APP_CLIENT_ID }}
+      app-private-key: ${{ secrets.APP_PRIVATE_KEY }}
+
+  keepalive:
+    if: github.event_name == 'schedule'
+    permissions:
+      actions: write
+    uses: nfdi4health/datashield-workflows/.github/workflows/workflow-keepalive.yml@v1

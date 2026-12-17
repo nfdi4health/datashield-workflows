@@ -59,6 +59,20 @@ datashield-analysis:
     fallbacks: default
     betas: [server-side-fallback-2026-07-01]
 
+# Disclosure red-team probe (disclosure-probe.yml): an agent that tries to
+# reconstruct records from synthetic data. Model and effort only (the agent
+# takes no token limit); the workflow inputs model/effort override these.
+disclosure-probe:
+  anthropic:
+    tool_name: submit_probe_attempts
+    model: claude-opus-5
+    max_tokens: 32000
+    thinking:
+      type: adaptive
+    effort: high
+    fallbacks: default
+    betas: [server-side-fallback-2026-07-01]
+
 # DataSHIELD argument naming: classifies arguments the code can't place
 # (role, object class). Small, checkable answers; a person approves every
 # rename, so the cheaper model.
