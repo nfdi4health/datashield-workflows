@@ -28,6 +28,11 @@ on:
         required: false
         type: string
         default: ''
+      override-r-packages:
+        description: 'Comma-separated pak references of packages installed after the dependencies, replacing the version `DESCRIPTION` brought, e.g. "owner/server-package@dev" so that a DataSHIELD client package is checked on pull requests into `dev` with its server package''s `dev` branch, while `Remotes` keeps naming the release. (In `extra-r-packages` a second source for a package among the dependencies would not resolve.) Default: none.'
+        required: false
+        type: string
+        default: ''
       cran-incoming:
         description: 'With as-cran: also run CRAN''s incoming checks (maintainer, new submission, dependencies on CRAN, URLs). Turn off while a dependency is not on CRAN yet: its WARNING would fail every check.'
         required: false
@@ -134,6 +139,33 @@ jobs:
             any::covr
             ${{ steps.extra_r_packages.outputs.list }}
           needs: check
+
+      # Packages that replace what the dependencies brought, e.g. a
+      # DataSHIELD server package from its `dev` branch where `Remotes` names
+      # the release. They can't go into the dependency list above: pak
+      # accepts one source per package there, and a GitHub dependency is only
+      # met by the same commit. Installed afterwards, a different commit
+      # replaces the installed one; packages the new version needs come
+      # along, the others stay as they are. The log shows what the check
+      # then runs with.
+      - name: Install the override R packages
+        if: ${{ inputs.override-r-packages != '' }}
+        env:
+          OVERRIDE_R_PACKAGES: ${{ inputs.override-r-packages }}
+        shell: Rscript {0}
+        run: |
+          refs <- trimws(strsplit(Sys.getenv("OVERRIDE_R_PACKAGES"), ",", fixed = TRUE)[[1]])
+          refs <- refs[nzchar(refs)]
+          library(pak, lib.loc = Sys.getenv("R_LIB_FOR_PAK"))
+          done <- pak::pkg_install(refs, upgrade = FALSE, ask = FALSE)
+          asked <- if (all(c("package", "direct") %in% names(done))) done$package[done$direct] else character()
+          for (pkg in asked) {
+            d <- suppressWarnings(utils::packageDescription(pkg))
+            if (!is.list(d)) next
+            cat(sprintf("%s %s (ref %s, commit %s)\n", pkg, d$Version,
+              if (is.null(d$RemoteRef)) "-" else d$RemoteRef,
+              if (is.null(d$RemoteSha)) "-" else substr(d$RemoteSha, 1, 7)))
+          }
 
       - uses: r-lib/actions/check-r-package@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2.14.0
         if: ${{ !inputs.as-cran }}
