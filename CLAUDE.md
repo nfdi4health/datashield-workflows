@@ -33,7 +33,17 @@ the live caller used to validate changes before wider rollout.
     Inputs: `os-list`, `r-version-list` (JSON array strings; default
     release + oldrel-1/2), `run-codecov`, `extra-apt-packages`,
     `extra-r-packages` (plain names, `any::` added internally; other pak
-    references unchanged, e.g. `pkg=?ignore-before-r=4.6.0`, 2026-12-15).
+    references unchanged, e.g. `pkg=?ignore-before-r=4.6.0`, 2026-12-15),
+    `override-r-packages` (2026-12-17, user: a client's pull requests into
+    `dev` are checked with the server package's `dev`, not its release, and
+    `DESCRIPTION` stays as it is): pak references installed after the
+    dependencies, replacing what `DESCRIPTION` brought. Not possible in
+    `extra-r-packages`: pak takes one source per package, and a GitHub
+    dependency is only met by the same commit
+    (`satisfy_remote_github()`). Tried for real in dsBiomarkerClient #14
+    (closed trial, ubuntu and windows: dsBiomarker 2.0.0 of `main`
+    replaced by an older commit, check green). The callers come after the
+    release that holds the input.
   - `package-release.yml` — semantic-release. `dry-run` defaults to `true`
     (user, 2026-12-01, `feat!:`; like `cran-submit.yml`), with a warning on
     every dry run; callers set `dry-run: false` for real releases. Inputs
@@ -109,12 +119,13 @@ the live caller used to validate changes before wider rollout.
     skip it, the clean-up deletes it). Never merges itself; fails only when
     neither way worked. Token: App, else `commit-push-pat`, else
     `GITHUB_TOKEN`. Logic in the composite action `release-update-branch`,
-    tests `tests/shell/test-release-update-branch.sh`. **Not yet run for
-    real**: v1.2.0 holds the workflow, and the six packages' pull requests
-    that add the job are open (2026-12-15); the first release of one of
-    them after that shows it. (A caller pinning `@v1` may only add a job
-    once a release of this repository holds its workflow, else its
-    `release-publish.yml` is invalid and no release runs.)
+    tests `tests/shell/test-release-update-branch.sh`. **Ran for real
+    2026-12-15** in all six packages (dsSupportClient's 2.0.0, and five
+    release chains without a new version): the App fast-forwarded the
+    protected `dev` each time, no new commit. The pull request for a
+    `dev` that moved on has not run yet. (A caller pinning `@v1` may only
+    add a job once a release of this repository holds its workflow, else
+    its `release-publish.yml` is invalid and no release runs.)
   - `require-head-branch.yml` — fails a PR whose head branch isn't
     `allowed-head` (e.g. only `dev` may merge into `main`).
   - `create-issue.yml` — opens an issue on check failure from
@@ -394,6 +405,26 @@ the live caller used to validate changes before wider rollout.
     daily. Logic in the composite action `implementer` (Node,
     `implementer.mjs <command>`), prompts `prompts/implementer-*.md`,
     tests `tests/node/implementer.test.mjs` (`node --test`).
+    **Pair runs** (2026-12-17, user, after dsBiomarkerClient #13 was
+    refused; **not yet run for real**): a spec whose "Affects" marker says
+    `both` changes the client and its server package (`server` in the
+    target, else refused) in one run. The server package is `.agent/server`
+    with a branch of its own, `agent-suggest/<type>/<client name>-issue-<n>`
+    (not `…/issue-<n>`: the server can be a target with an issue of that
+    number); the scripts (`run-oracle.sh`, `run-checks.sh`, `run-docs.sh`,
+    env `PAIR`) handle it by calling themselves there, and the client is
+    checked with the changed server package installed. Two bundles, two
+    pull requests (server first, each naming the other, the server's with
+    `Refs owner/client#n`); issue, labels, comment and log stay with the
+    client. The client's `DESCRIPTION` isn't touched (user, 2026-12-17: no
+    pin of the server's branch in `Remotes`), so its own CI fails until
+    the server package it installs has the change: the release, or the
+    server's `dev` where the client's check uses `r-cmd-check.yml`'s
+    `override-r-packages` (the server's pull request is merged first, not
+    released first); both pull requests carry a
+    section "Try it out" with the two install lines (`tryOut()`). Design:
+    dev-notes/implementer-plan.md, "Pair runs"; tests also
+    `tests/shell/test-implementer-pair.sh`.
     **Sandbox probe** (`sandbox-probe.yml`; first a one-off test of
     2026-11-16/17, removed afterwards; back for good 2026-12-02, user:
     weekly and by hand from the runner, `examples/sandbox-probe.yml`; ten
@@ -519,7 +550,7 @@ the live caller used to validate changes before wider rollout.
   `gh`, needs `jq`). Run by `REPO-ci.yml` with the static checks;
   locally `Rscript tests/testthat.R`, `bash tests/shell/test-scope.sh` and
   `bash tests/shell/test-label-check.sh`, `test-triage-gate.sh` and
-  `test-release-issues.sh`, `test-cleanup-branch.sh`, `test-release-update-branch.sh`, `node --test tests/node/*.test.mjs`. Locally with `LANG=C.UTF-8` (R stops reading
+  `test-release-issues.sh`, `test-cleanup-branch.sh`, `test-release-update-branch.sh`, `test-implementer-pair.sh`, `node --test tests/node/*.test.mjs`. Locally with `LANG=C.UTF-8` (R stops reading
   files at the first non-ASCII character in the POSIX locale);
   `test-scope.sh` uses its own stand-in `yq` if the installed one isn't
   mikefarah's (2026-12-02).
@@ -775,9 +806,14 @@ Everything planned in [dev-notes/v1-planning.md](dev-notes/v1-planning.md)
   `protect-main-packages` / `protect-main-cran` lacked the App as bypass
   actor, so the release push was rejected (repo-governance #21).
 - Analysis bot: the planned-packages boxes (`boxes` job).
-- `release-update-branch.yml` (2026-12-15): tested with a stand-in for `gh`
-  only; the fast-forward of a protected `dev` by the App and the pull
-  request for a `dev` that moved on have not run in a caller.
+- `release-update-branch.yml`: the pull request for a `dev` that moved on
+  during the release (tested with a stand-in for `gh` only). The
+  fast-forward of a protected `dev` by the App is confirmed (2026-12-15,
+  all six packages).
+- Implementer: pair runs (client and server package in one run,
+  2026-12-17): tested with stand-ins, with real git, and by hand with two
+  small R packages; no real run yet (first candidate: dsBiomarkerClient
+  #13, once the runner's client targets name their `server`).
 - Implementer: the format of Claude Code's limit message (`parseLimit()`,
   only when a run hits the limit; not waited for, user 2026-12-02).
 - Issue flow: what needs a second account (the approval or request label

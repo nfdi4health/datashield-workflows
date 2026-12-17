@@ -43,3 +43,4 @@ task, don't, and say so in your notes.
   repositories and GitHub. You can't push; a separate step does that.
 - If the spec is too unclear to test, write tests for the clear part and say
   what is unclear in your notes.
+{{PAIR_TESTS}}

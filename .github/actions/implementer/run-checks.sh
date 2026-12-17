@@ -8,8 +8,30 @@
 # (lint-changes.R, with the package's `.lintr` or layout linters only), for
 # the maintainability reviewer; they don't count in "ok". A change to the
 # tests written from the spec (.agent/oracle.json) sets "ok" to false. Never fails the step: the result is in the files.
+#
+# A pair run (PAIR=true, the server package in .agent/server on a branch of
+# its own, SERVER_BRANCH its base): the server package is checked first, in
+# its own directory (its files in .agent/server/.agent/), then installed
+# into the working folder's library, so this package's check runs against
+# the changed server package. .agent/checks.json and checks.md then cover
+# both ("ok" only if both are), .agent/lint.md too.
 set -uo pipefail
+self="$(readlink -f "$0")"
+pair=false
+if [ "${PAIR:-}" = true ] && [ -d .agent/server/.git ]; then pair=true; fi
 mkdir -p .agent
+server_note=""
+if [ "$pair" = true ]; then
+  (cd .agent/server && PAIR=false BASE="${SERVER_BRANCH:-}" bash "$self") > /dev/null
+  if [ "${SETUP:-r}" = r ]; then
+    mkdir -p .agent/library
+    build="$(mktemp -d)"
+    if ! (cd "$build" && R CMD build --no-build-vignettes --no-manual "$OLDPWD/.agent/server" > build.log 2>&1 \
+        && R CMD INSTALL --library="$OLDPWD/.agent/library" ./*.tar.gz >> build.log 2>&1); then
+      server_note="The changed server package could not be built and installed, so this package was checked against the server package installed before: $(tail -n 5 "$build/build.log" | tr '\n' ' ')"
+    fi
+  fi
+fi
 case "${SETUP:-r}" in
   r)
     Rscript - <<'RSCRIPT'
@@ -52,10 +74,34 @@ if [ -f .agent/oracle.json ]; then
     jq '.ok = false | .oracle_changed = true' .agent/checks.json > .agent/checks.tmp && mv .agent/checks.tmp .agent/checks.json
   fi
 fi
-cat .agent/checks.md
 rm -f .agent/lint.md
 if [ "${SETUP:-r}" = r ] && [ -n "${BASE:-}" ]; then
-  Rscript "$(dirname "$0")/lint-changes.R" "$BASE"
-  cat .agent/lint.md
+  Rscript "$(dirname "$self")/lint-changes.R" "$BASE"
 fi
+if [ "$pair" = true ]; then
+  {
+    echo "### Server package${SERVER:+ ($SERVER)}"
+    echo ""
+    cat .agent/server/.agent/checks.md 2> /dev/null || echo "The server package's checks left no result."
+    echo ""
+    echo "### This package, with the changed server package installed"
+    echo ""
+    [ -n "$server_note" ] && printf '%s\n\n' "$server_note"
+    cat .agent/checks.md
+  } > .agent/checks.tmp && mv .agent/checks.tmp .agent/checks.md
+  server_json="$(cat .agent/server/.agent/checks.json 2> /dev/null)"
+  jq -e . <<< "$server_json" > /dev/null 2>&1 || server_json='{"ok": false, "errors": 1, "warnings": 0, "notes": 0}'
+  jq --argjson server "$server_json" --arg note "$server_note" \
+    '.server = $server | .ok = (.ok and $server.ok and ($note == ""))' .agent/checks.json > .agent/checks.tmp && mv .agent/checks.tmp .agent/checks.json
+  if [ -s .agent/server/.agent/lint.md ]; then
+    {
+      [ -s .agent/lint.md ] && { cat .agent/lint.md; echo ""; }
+      echo "Server package (files under \`.agent/server/\`):"
+      echo ""
+      cat .agent/server/.agent/lint.md
+    } > .agent/lint.tmp && mv .agent/lint.tmp .agent/lint.md
+  fi
+fi
+cat .agent/checks.md
+[ -f .agent/lint.md ] && cat .agent/lint.md
 exit 0

@@ -27,3 +27,4 @@ the answer needs a person.
 
 Commit your fixes with conventional commit messages, then update
 `.agent/summary.md` so it describes the work as it is now.
+{{SERVER}}

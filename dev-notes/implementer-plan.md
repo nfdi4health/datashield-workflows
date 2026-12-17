@@ -333,11 +333,85 @@ Affects line is a separate PR.
 - **Now:** the writer stops and asks (`bot-needs-input`) when a fix would
   need a server change; the server checkout is read-only, for the disclosure
   reviewer.
-- **Later, after the first live test:** pair changes in one run — the issue
-  in the client repository, both checkouts writable, the changed server
-  installed for the tests, two pull requests with the same branch name
-  (server first, links both ways; the client PR's own CI tests against the
-  server's branch until the server PR is merged).
+- ~~**Later, after the first live test:** pair changes in one run~~ Built
+  2026-12-17, see the next section.
+
+## Pair runs: client and server in one run (built 2026-12-17)
+
+Asked for by the user on 2026-12-17, after the implementer refused
+dsBiomarkerClient #13 (a new function, `ds.matsuda` + `matsudaDS`; triage:
+*both*). **Not yet run for real**: tested in `tests/node/`, in
+`tests/shell/test-implementer-pair.sh` (real git, no R) and by hand with
+two small R packages (the client's R CMD check only passes against the
+changed server package, and did).
+
+- **When:** the spec's hidden marker says `both` and the target names a
+  `server`. Without a `server` in the target the issue is refused with a
+  note to add it. `server` alone (only the server package) is refused as
+  before: that issue belongs in the server repository.
+- **Layout:** the client is the working directory, the server package is
+  `.agent/server` (where it was already checked out read-only), now with
+  full history and a branch of its own. It stays a separate git repository;
+  the agents reach it with `git -C .agent/server …` (allowed tools:
+  `status`, `diff`, `log`, `show`, `add`, `commit`, `restore` for the
+  writers, the reading ones for the reviewers). Each package has its own
+  state folder: `.agent/` and `.agent/server/.agent/` (both excluded from
+  git).
+- **Branch in the server package:** `agent-suggest/<type>/<client
+  name>-issue-<n>`, not the client's `…/issue-<n>` as first sketched: the
+  server package can be a target itself, and its own issue of the same
+  number would use that branch (a draft there would be overwritten, and
+  the log would count the pull request for the wrong issue).
+- **The scripts** take `PAIR`, `SERVER_BRANCH` (and `SERVER_START` for the
+  documentation step) from the job's env and do the server package
+  themselves, by calling themselves in `.agent/server`:
+  - `run-oracle.sh`: tests from the spec for both, each kept only if it
+    changes nothing outside its `tests/`;
+  - `run-checks.sh`: R CMD check of the server package, then build and
+    install it into `.agent/library` (first on `R_LIBS`, so it wins over
+    the release the client's `Remotes` installed), then the client's
+    check. `.agent/checks.json` is ok only if both are (the server's part
+    under `server`); `checks.md` has a part per package; a server package
+    that can't be built fails the whole;
+  - `run-docs.sh`: the same scope rule per package; one verdict (a failing
+    check drops both packages' documentation commits).
+- **One report:** one summary, one maintainability review (server files
+  named with the prefix `.agent/server/`), one disclosure review, shown in
+  both pull requests; tests from the spec, documentation note and checks
+  are each package's own in the server's (`server-*.md` in the result).
+- **Publish:** the token covers both repositories only in a pair run. The
+  server package's bundle is fetched in its own checkout; a file under
+  `.github/` in either half publishes nothing. Server first, then the
+  client, then the server's description is updated with the client's
+  link. The server's pull request says `Refs owner/client#n`; a bare `#n`
+  in its commit messages gets the client repository's name (it would link
+  to the server repository's own issue n). Issue comment, labels and log
+  stay with the client's issue; the log's `run_end` gets `server_pr`.
+  Only one half with commits: one pull request, no pair note.
+- **The client pull request's own CI** (changed from the first sketch,
+  which had it test against the server's branch): nothing in the client's
+  `DESCRIPTION` is touched. Its checks install the server package as
+  `Remotes` says (usually the release), so tests of new behaviour fail
+  there until the server's pull request is merged and released; the pull
+  request says so, and shows the run's checks against the changed server
+  package. Pinning `Remotes` to the server's branch would need a commit
+  that has to be taken out again before merging, on a branch the clean-up
+  deletes. Decided so by the user (2026-12-17). Where the client's check
+  is a required one (the packages' `protect-dev`: `check / ubuntu-latest
+  (release)`), the client's pull request can't be merged before the
+  server package its check installs has the change. The user doesn't
+  release a server package whose client part isn't in `dev` yet, so the
+  clients' checks on pull requests into `dev` are to install the server's
+  `dev` (`r-cmd-check.yml`'s `override-r-packages`, a pull request of its
+  own); the order is then: server pull request into `dev`, client pull
+  request into `dev`, server release, client release (whose check installs
+  the release). To try the change before any of that, both pull requests have
+  a section "Try it out" with the two `remotes::install_github()` lines
+  (`tryOut()`: the server's branch first, the client's with
+  `upgrade = "never"`).
+- **Not built:** a re-run of only one half; the roxygen and test bots on
+  the server's branch see only a person's later commits, as on the
+  client's (`datashield-implementer` in `bot_names`).
 
 ## Disclosure review: deviations go back, judgement stays (user, 2026-11-10)
 

@@ -36,6 +36,12 @@ export function affectedRepositories(spec) {
   return (String(spec ?? "").match(AFFECTS_MARKER) ?? [])[1] ?? "this";
 }
 
+// The branch of a pair run in the server package: like the issue's branch,
+// with the client repository's name in it.
+export function serverBranchName(cfg, type, request) {
+  return `${cfg.branchPrefix}${type}/${request.name}-issue-${request.issue}`;
+}
+
 // The latest time the label was set, with who set it.
 export function latestApproval(events, label) {
   return events.filter((e) => e.event === "labeled" && sameLabel(e.label?.name, label)).at(-1) ?? null;
@@ -100,13 +106,16 @@ export async function verifyIssue(api, cfg, request) {
     throw new Refusal(`The spec of issue ${issue} changed after it was approved. Read it and approve again.`);
   }
 
-  // Where the change belongs (the triage's "Affects" line).
+  // Where the change belongs (the triage's "Affects" line). "both" is a
+  // pair run: the server package is changed in the same run, on a branch
+  // and with a pull request of its own.
   const affects = affectedRepositories(triage.body);
   if (affects === "server") {
     throw new Refusal(`The spec says only the server package ${request.server || ""} needs a change: open the issue there.`);
   }
-  if (affects === "both") {
-    throw new Refusal(`The spec says both this repository and the server package ${request.server || ""} need changes; changes to both in one run aren't supported yet.`);
+  const pair = affects === "both";
+  if (pair && !request.server) {
+    throw new Refusal("The spec says the server package needs a change too, but the runner's target for this repository names no `server` package, so the agent can't reach it. Add it to the runner's `targets`.");
   }
 
   const { type, note: typeNote } = commitType(found, cfg.typeLabels, cfg.issueTypes);
@@ -117,6 +126,20 @@ export async function verifyIssue(api, cfg, request) {
   const blocking = pulls.find((p) => p.merged_at || (p.state === "open" && !p.draft));
   if (blocking) throw new Refusal(`${branch} already has pull request #${blocking.number}, so this issue seems done.`);
   const draft = pulls.find((p) => p.state === "open" && p.draft);
+
+  // The server's branch carries this repository's name: the server package
+  // may be a target itself, with an issue of the same number.
+  const serverWorkBranch = pair ? serverBranchName(cfg, type, request) : "";
+  let serverDraft;
+  if (pair) {
+    const serverOwner = request.server.split("/")[0];
+    const serverPulls = await listAll(api, `repos/${request.server}/pulls?state=all&head=${encodeURIComponent(`${serverOwner}:${serverWorkBranch}`)}`);
+    const serverBlocking = serverPulls.find((p) => p.merged_at || (p.state === "open" && !p.draft));
+    if (serverBlocking) {
+      throw new Refusal(`${request.server} already has pull request #${serverBlocking.number} for this issue (${serverWorkBranch}). If only this repository still needs the change, ask for a new triage that says so.`);
+    }
+    serverDraft = serverPulls.find((p) => p.state === "open" && p.draft);
+  }
 
   // Empty branches are the repositories' default branches.
   const base = request.base || (await api(`repos/${repository}`))?.default_branch;
@@ -136,6 +159,9 @@ export async function verifyIssue(api, cfg, request) {
     type,
     branch,
     existingPr: draft ? String(draft.number) : "",
+    pair,
+    serverWorkBranch,
+    existingServerPr: serverDraft ? String(serverDraft.number) : "",
   };
 }
 

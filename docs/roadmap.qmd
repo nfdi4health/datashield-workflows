@@ -240,9 +240,16 @@ Reports of what happens for you are welcome.
 - **[CRAN](cran.qmd):** a real submission. The release chain itself
   ran for real, with the waiting time, the `cran-hotfix` label and the
   submission as a dry run.
+- **[Update dev after a release](release-update-branch.qmd):** the pull
+  request for a `dev` that got commits during the release. Moving `dev`
+  forward to `main` ran for real.
 - **Analysis scripts:** the package checkboxes.
 - **Triage in a runner repository,** and the implementer's handling of a
   subscription limit.
+- **[Implementer](implementer.qmd): client and server in one run.** A spec
+  that says both packages need a change gets a branch and a pull request
+  in each; tested with stand-ins and small local packages, not yet in a
+  real run.
 - **A package repository as its own runner**
   ([issue flow](issue-flow.qmd#no-runner)).
 - **Workflow graphs:** the note on pull requests.

@@ -14,11 +14,17 @@ name: Implement Issue
 #              a writer, the checks, a maintainability and a disclosure
 #              reviewer, up to two correction rounds (must-fix points and
 #              disclosure deviations from the spec), a disclosure re-check;
-#              the result is a git bundle and text files
+#              the result is a git bundle and text files. A pair run (the
+#              spec says the server package needs a change too): the server
+#              package is writable on a branch of its own, checked first and
+#              installed for this package's checks; its commits leave as a
+#              second bundle
 #   publish    a clean machine that never runs the agent: checks the
 #              approval again, pushes, opens the pull request (a draft if
 #              the attempt failed), comments, sets the labels, starts the
-#              timer after a 5-hour limit
+#              timer after a 5-hour limit. A pair run: the server package's
+#              branch and pull request first, then this repository's, each
+#              naming the other
 #   finish     logs the run and, while an approved issue is waiting,
 #              starts the next one
 #
@@ -28,7 +34,7 @@ on:
   workflow_call:
     inputs:
       targets:
-        description: 'The repositories the runner works on, as JSON: {"owner/name": {"branch": "dev", "setup": "r", "server": "owner/server-package", "server-branch": "dev"}}. One owner (one App installation). `branch`: where work starts and the pull request goes (default: the repository''s default branch). `server` (optional) is checked out read-only at `server-branch` (default: its default branch) for the writer and the disclosure reviewer.'
+        description: 'The repositories the runner works on, as JSON: {"owner/name": {"branch": "dev", "setup": "r", "server": "owner/server-package", "server-branch": "dev"}}. One owner (one App installation). `branch`: where work starts and the pull request goes (default: the repository''s default branch). `server` (optional): the server package of a client package, checked out at `server-branch` (default: its default branch) for the writer and the disclosure reviewer. It is only read, unless the approved spec says both packages need a change (the triage''s "Affects" line): then the run changes both and opens a pull request in each, the server package''s on a branch `agent-suggest/<type>/<client name>-issue-<n>`; the App needs write access to the server package''s repository too.'
         required: true
         type: string
       allowed-logins:
@@ -197,6 +203,10 @@ jobs:
       branch: ${{ steps.pick.outputs.branch }}
       spec_sha: ${{ steps.pick.outputs.spec_sha }}
       existing_pr: ${{ steps.pick.outputs.existing_pr }}
+      server_name: ${{ steps.pick.outputs.server_name }}
+      pair: ${{ steps.pick.outputs.pair }}
+      server_work_branch: ${{ steps.pick.outputs.server_work_branch }}
+      existing_server_pr: ${{ steps.pick.outputs.existing_server_pr }}
     steps:
       - name: The App installation of the targets
         id: owner
@@ -247,9 +257,15 @@ jobs:
     timeout-minutes: ${{ inputs.timeout-minutes }}
     permissions:
       contents: read
-    # For the writer's prompt (promptValues()).
+    # For the prompts (promptValues()) and the scripts between the agents.
+    # PAIR: the spec says the server package needs a change too, so it is
+    # changed in the same run (.agent/server, a branch of its own).
     env:
       SERVER: ${{ needs.pick.outputs.server }}
+      SERVER_BRANCH: ${{ needs.pick.outputs.server_branch }}
+      PAIR: ${{ needs.pick.outputs.pair }}
+      REPOSITORY: ${{ needs.pick.outputs.repository }}
+      ISSUE: ${{ needs.pick.outputs.issue }}
       TYPE_NOTE: ${{ needs.pick.outputs.type_note }}
     steps:
       - name: Read-only token for the target repository
@@ -259,7 +275,7 @@ jobs:
           client-id: ${{ secrets.app-client-id }}
           private-key: ${{ secrets.app-private-key }}
           owner: ${{ needs.pick.outputs.owner }}
-          repositories: ${{ needs.pick.outputs.name }}
+          repositories: ${{ needs.pick.outputs.server_name && format('{0},{1}', needs.pick.outputs.name, needs.pick.outputs.server_name) || needs.pick.outputs.name }}
           permission-contents: read
 
       - name: Check out the target repository
@@ -277,7 +293,10 @@ jobs:
         with:
           repository: ${{ needs.pick.outputs.server }}
           ref: ${{ needs.pick.outputs.server_branch }}
+          token: ${{ steps.token.outputs.token }}
           path: .agent/server
+          # A pair run commits there and packs its commits: the history is needed.
+          fetch-depth: ${{ needs.pick.outputs.pair == 'true' && '0' || '1' }}
           persist-credentials: false
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -294,6 +313,15 @@ jobs:
         if: needs.pick.outputs.setup == 'r'
         with:
           extra-packages: any::devtools, any::roxygen2, any::testthat, any::rcmdcheck, any::lintr
+          needs: check
+
+      # A pair run checks the server package too, so it needs what that
+      # package's own DESCRIPTION asks for.
+      - name: The server package's dependencies
+        uses: r-lib/actions/setup-r-dependencies@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2.14.0
+        if: needs.pick.outputs.pair == 'true' && needs.pick.outputs.setup == 'r'
+        with:
+          working-directory: .agent/server
           needs: check
 
       # Claude Code's sandbox runs the agent's commands with bubblewrap and
@@ -317,6 +345,7 @@ jobs:
       - name: Prepare the workspace
         env:
           BRANCH: ${{ needs.pick.outputs.branch }}
+          SERVER_WORK_BRANCH: ${{ needs.pick.outputs.server_work_branch }}
           SPEC_DIR: ${{ runner.temp }}/spec
         run: |
           mkdir -p .agent/library
@@ -326,6 +355,14 @@ jobs:
           git config user.name "datashield-implementer"
           git config user.email "datashield-implementer@users.noreply.github.com"
           git switch --create "$BRANCH"
+          # A pair run: the server package gets a branch of its own, and its
+          # own .agent/ folder for the scripts' files about it.
+          if [ "$PAIR" = true ]; then
+            echo ".agent/" >> .agent/server/.git/info/exclude
+            git -C .agent/server config user.name "datashield-implementer"
+            git -C .agent/server config user.email "datashield-implementer@users.noreply.github.com"
+            git -C .agent/server switch --create "$SERVER_WORK_BRANCH"
+          fi
 
       # Tests first (dev-notes/implementer-plan.md, "Tests from the spec"):
       # a separate agent writes them from the spec alone; run-oracle.sh keeps
@@ -345,7 +382,7 @@ jobs:
         id: oracle
         if: inputs.oracle
         continue-on-error: true
-        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         env:
           CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: '1'   # keeps secrets out of what the agent's commands can read
         with:
@@ -362,7 +399,7 @@ jobs:
           claude_args: |
             --model ${{ inputs.model }}
             --max-turns ${{ inputs.max-turns }}
-            --allowedTools "Read,Edit,Write,Glob,Grep,Skill,Bash(Rscript:*),Bash(R:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git add:*),Bash(git commit:*),Bash(git restore:*)"
+            --allowedTools "Read,Edit,Write,Glob,Grep,Skill,Bash(Rscript:*),Bash(R:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git add:*),Bash(git commit:*),Bash(git restore:*),Bash(git -C .agent/server status:*),Bash(git -C .agent/server diff:*),Bash(git -C .agent/server log:*),Bash(git -C .agent/server show:*),Bash(git -C .agent/server add:*),Bash(git -C .agent/server commit:*),Bash(git -C .agent/server restore:*)"
             --disallowedTools "WebFetch,WebSearch"
 
       - name: Check the tests from the spec
@@ -388,7 +425,7 @@ jobs:
         id: writer0
         if: success()
         continue-on-error: true
-        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         env:
           CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: '1'   # keeps secrets out of what the agent's commands can read
         with:
@@ -405,7 +442,7 @@ jobs:
           claude_args: |
             --model ${{ inputs.model }}
             --max-turns ${{ inputs.max-turns }}
-            --allowedTools "Read,Edit,Write,Glob,Grep,Skill,Bash(Rscript:*),Bash(R:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git add:*),Bash(git commit:*),Bash(git restore:*)"
+            --allowedTools "Read,Edit,Write,Glob,Grep,Skill,Bash(Rscript:*),Bash(R:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git add:*),Bash(git commit:*),Bash(git restore:*),Bash(git -C .agent/server status:*),Bash(git -C .agent/server diff:*),Bash(git -C .agent/server log:*),Bash(git -C .agent/server show:*),Bash(git -C .agent/server add:*),Bash(git -C .agent/server commit:*),Bash(git -C .agent/server restore:*)"
             --disallowedTools "WebFetch,WebSearch"
 
       - name: Checks after round 0
@@ -435,7 +472,7 @@ jobs:
         id: maintainability0
         if: steps.writer0.outcome == 'success' && hashFiles('.agent/needs-input.md') == ''
         continue-on-error: true
-        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         env:
           CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: '1'   # keeps secrets out of what the agent's commands can read
         with:
@@ -452,7 +489,7 @@ jobs:
           claude_args: |
             --model ${{ inputs.review-model }}
             --max-turns ${{ inputs.review-max-turns }}
-            --allowedTools "Read,Glob,Grep,Skill,Bash(git diff:*),Bash(git log:*),Bash(git show:*)"
+            --allowedTools "Read,Glob,Grep,Skill,Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git -C .agent/server diff:*),Bash(git -C .agent/server log:*),Bash(git -C .agent/server show:*)"
             --disallowedTools "WebFetch,WebSearch"
 
       # Reviewers only read; their final answer is the review.
@@ -483,7 +520,7 @@ jobs:
         id: disclosure0
         if: steps.writer0.outcome == 'success' && hashFiles('.agent/needs-input.md') == ''
         continue-on-error: true
-        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         env:
           CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: '1'   # keeps secrets out of what the agent's commands can read
         with:
@@ -500,7 +537,7 @@ jobs:
           claude_args: |
             --model ${{ inputs.review-model }}
             --max-turns ${{ inputs.review-max-turns }}
-            --allowedTools "Read,Glob,Grep,Skill,Bash(git diff:*),Bash(git log:*),Bash(git show:*)"
+            --allowedTools "Read,Glob,Grep,Skill,Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git -C .agent/server diff:*),Bash(git -C .agent/server log:*),Bash(git -C .agent/server show:*)"
             --disallowedTools "WebFetch,WebSearch"
 
       # Reviewers only read; their final answer is the review.
@@ -538,7 +575,7 @@ jobs:
         id: writer1
         if: steps.round0.outputs.again == 'true'
         continue-on-error: true
-        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         env:
           CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: '1'   # keeps secrets out of what the agent's commands can read
         with:
@@ -555,7 +592,7 @@ jobs:
           claude_args: |
             --model ${{ inputs.model }}
             --max-turns ${{ inputs.max-turns }}
-            --allowedTools "Read,Edit,Write,Glob,Grep,Skill,Bash(Rscript:*),Bash(R:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git add:*),Bash(git commit:*),Bash(git restore:*)"
+            --allowedTools "Read,Edit,Write,Glob,Grep,Skill,Bash(Rscript:*),Bash(R:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git add:*),Bash(git commit:*),Bash(git restore:*),Bash(git -C .agent/server status:*),Bash(git -C .agent/server diff:*),Bash(git -C .agent/server log:*),Bash(git -C .agent/server show:*),Bash(git -C .agent/server add:*),Bash(git -C .agent/server commit:*),Bash(git -C .agent/server restore:*)"
             --disallowedTools "WebFetch,WebSearch"
 
       - name: Checks after round 1
@@ -581,12 +618,13 @@ jobs:
           BASE: ${{ needs.pick.outputs.base }}
           ROUND: '1'
           SINCE: ${{ steps.round0.outputs.head }}
+          SERVER_SINCE: ${{ steps.round0.outputs.server_head }}
 
       - name: 'Agent: maintainability re-check 1'
         id: maintainability1
         if: steps.writer1.outcome == 'success' && hashFiles('.agent/needs-input.md') == ''
         continue-on-error: true
-        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         env:
           CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: '1'   # keeps secrets out of what the agent's commands can read
         with:
@@ -603,7 +641,7 @@ jobs:
           claude_args: |
             --model ${{ inputs.review-model }}
             --max-turns ${{ inputs.review-max-turns }}
-            --allowedTools "Read,Glob,Grep,Skill,Bash(git diff:*),Bash(git log:*),Bash(git show:*)"
+            --allowedTools "Read,Glob,Grep,Skill,Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git -C .agent/server diff:*),Bash(git -C .agent/server log:*),Bash(git -C .agent/server show:*)"
             --disallowedTools "WebFetch,WebSearch"
 
       # Reviewers only read; their final answer is the review.
@@ -641,7 +679,7 @@ jobs:
         id: writer2
         if: steps.round1.outputs.again == 'true'
         continue-on-error: true
-        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         env:
           CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: '1'   # keeps secrets out of what the agent's commands can read
         with:
@@ -658,7 +696,7 @@ jobs:
           claude_args: |
             --model ${{ inputs.model }}
             --max-turns ${{ inputs.max-turns }}
-            --allowedTools "Read,Edit,Write,Glob,Grep,Skill,Bash(Rscript:*),Bash(R:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git add:*),Bash(git commit:*),Bash(git restore:*)"
+            --allowedTools "Read,Edit,Write,Glob,Grep,Skill,Bash(Rscript:*),Bash(R:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git add:*),Bash(git commit:*),Bash(git restore:*),Bash(git -C .agent/server status:*),Bash(git -C .agent/server diff:*),Bash(git -C .agent/server log:*),Bash(git -C .agent/server show:*),Bash(git -C .agent/server add:*),Bash(git -C .agent/server commit:*),Bash(git -C .agent/server restore:*)"
             --disallowedTools "WebFetch,WebSearch"
 
       - name: Checks after round 2
@@ -684,12 +722,13 @@ jobs:
           BASE: ${{ needs.pick.outputs.base }}
           ROUND: '2'
           SINCE: ${{ steps.round1.outputs.head }}
+          SERVER_SINCE: ${{ steps.round1.outputs.server_head }}
 
       - name: 'Agent: maintainability re-check 2'
         id: maintainability2
         if: steps.writer2.outcome == 'success' && hashFiles('.agent/needs-input.md') == ''
         continue-on-error: true
-        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         env:
           CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: '1'   # keeps secrets out of what the agent's commands can read
         with:
@@ -706,7 +745,7 @@ jobs:
           claude_args: |
             --model ${{ inputs.review-model }}
             --max-turns ${{ inputs.review-max-turns }}
-            --allowedTools "Read,Glob,Grep,Skill,Bash(git diff:*),Bash(git log:*),Bash(git show:*)"
+            --allowedTools "Read,Glob,Grep,Skill,Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git -C .agent/server diff:*),Bash(git -C .agent/server log:*),Bash(git -C .agent/server show:*)"
             --disallowedTools "WebFetch,WebSearch"
 
       # Reviewers only read; their final answer is the review.
@@ -736,7 +775,7 @@ jobs:
         id: disclosure-recheck
         if: steps.writer1.outcome == 'success' && hashFiles('.agent/needs-input.md') == ''
         continue-on-error: true
-        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         env:
           CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: '1'   # keeps secrets out of what the agent's commands can read
         with:
@@ -753,7 +792,7 @@ jobs:
           claude_args: |
             --model ${{ inputs.review-model }}
             --max-turns ${{ inputs.review-max-turns }}
-            --allowedTools "Read,Glob,Grep,Skill,Bash(git diff:*),Bash(git log:*),Bash(git show:*)"
+            --allowedTools "Read,Glob,Grep,Skill,Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git -C .agent/server diff:*),Bash(git -C .agent/server log:*),Bash(git -C .agent/server show:*)"
             --disallowedTools "WebFetch,WebSearch"
 
       # Reviewers only read; their final answer is the review.
@@ -773,7 +812,9 @@ jobs:
       - name: Before the documentation
         id: docs-start
         if: steps.writer0.outcome == 'success' && hashFiles('.agent/needs-input.md') == ''
-        run: echo "head=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+        run: |
+          echo "head=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          if [ "$PAIR" = true ]; then echo "server_head=$(git -C .agent/server rev-parse HEAD)" >> "$GITHUB_OUTPUT"; fi
 
       - name: 'Prompt: documentation'
         id: prompt-roxygen
@@ -789,7 +830,7 @@ jobs:
         id: roxygen
         if: steps.docs-start.outcome == 'success'
         continue-on-error: true
-        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         env:
           CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: '1'   # keeps secrets out of what the agent's commands can read
         with:
@@ -806,7 +847,7 @@ jobs:
           claude_args: |
             --model ${{ inputs.model }}
             --max-turns ${{ inputs.max-turns }}
-            --allowedTools "Read,Edit,Write,Glob,Grep,Skill,Bash(Rscript:*),Bash(R:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git add:*),Bash(git commit:*),Bash(git restore:*)"
+            --allowedTools "Read,Edit,Write,Glob,Grep,Skill,Bash(Rscript:*),Bash(R:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git add:*),Bash(git commit:*),Bash(git restore:*),Bash(git -C .agent/server status:*),Bash(git -C .agent/server diff:*),Bash(git -C .agent/server log:*),Bash(git -C .agent/server show:*),Bash(git -C .agent/server add:*),Bash(git -C .agent/server commit:*),Bash(git -C .agent/server restore:*)"
             --disallowedTools "WebFetch,WebSearch"
 
       - name: Check the documentation's scope
@@ -817,6 +858,7 @@ jobs:
           command: docs-scope
         env:
           START: ${{ steps.docs-start.outputs.head }}
+          SERVER_START: ${{ steps.docs-start.outputs.server_head }}
           AGENT_OUTCOME: ${{ steps.roxygen.outcome }}
 
       - name: Checks after the documentation
@@ -837,6 +879,7 @@ jobs:
           command: docs-verdict
         env:
           START: ${{ steps.docs-start.outputs.head }}
+          SERVER_START: ${{ steps.docs-start.outputs.server_head }}
 
       - name: Pack the result
         id: pack
@@ -851,6 +894,15 @@ jobs:
           done
           if [ "$(git rev-list --count "origin/$BASE..HEAD")" -gt 0 ]; then
             git bundle create "$OUT/agent.bundle" HEAD --not "origin/$BASE"
+          fi
+          # A pair run: the server package's commits, and the files about it.
+          if [ "$PAIR" = true ] && [ -d .agent/server/.git ]; then
+            for file in oracle.md docs.md checks.md; do
+              cp ".agent/server/.agent/$file" "$OUT/server-$file" 2> /dev/null || true
+            done
+            if [ "$(git -C .agent/server rev-list --count "origin/$SERVER_BRANCH..HEAD")" -gt 0 ]; then
+              git -C .agent/server bundle create "$OUT/server.bundle" HEAD --not "origin/$SERVER_BRANCH"
+            fi
           fi
 
       - name: The outcome
@@ -882,9 +934,11 @@ jobs:
       result: ${{ steps.publish.outputs.result }}
       reason: ${{ steps.publish.outputs.reason }}
       pr: ${{ steps.publish.outputs.pr }}
+      server_pr: ${{ steps.publish.outputs.server_pr }}
       paused_until: ${{ steps.publish.outputs.paused_until }}
       rounds: ${{ steps.publish.outputs.rounds }}
     steps:
+      # A pair run pushes to the server package's repository too.
       - name: Token to push and open the pull request
         id: token
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
@@ -892,7 +946,7 @@ jobs:
           client-id: ${{ secrets.app-client-id }}
           private-key: ${{ secrets.app-private-key }}
           owner: ${{ needs.pick.outputs.owner }}
-          repositories: ${{ needs.pick.outputs.name }}
+          repositories: ${{ needs.pick.outputs.pair == 'true' && format('{0},{1}', needs.pick.outputs.name, needs.pick.outputs.server_name) || needs.pick.outputs.name }}
           permission-contents: write
           permission-pull-requests: write
           permission-issues: write
@@ -925,6 +979,17 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - name: Check out the server package
+        if: needs.pick.outputs.pair == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ needs.pick.outputs.server }}
+          ref: ${{ needs.pick.outputs.server_branch }}
+          token: ${{ steps.token.outputs.token }}
+          path: server
+          fetch-depth: 0
+          persist-credentials: false
+
       # Which release of this repository ran, for the pull request's
       # "Made with" line (release-version.sh in shared-files).
       - name: This release
@@ -946,6 +1011,12 @@ jobs:
           TYPE: ${{ needs.pick.outputs.type }}
           TITLE: ${{ steps.verify.outputs.title }}
           EXISTING_PR: ${{ needs.pick.outputs.existing_pr }}
+          PAIR: ${{ needs.pick.outputs.pair }}
+          SERVER: ${{ needs.pick.outputs.server }}
+          SERVER_BRANCH: ${{ needs.pick.outputs.server_branch }}
+          SERVER_WORK_BRANCH: ${{ needs.pick.outputs.server_work_branch }}
+          EXISTING_SERVER_PR: ${{ needs.pick.outputs.existing_server_pr }}
+          SERVER_DIR: ${{ github.workspace }}/server
           OUT: ${{ runner.temp }}/out
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           MADE_WITH: datashield-workflows ${{ steps.release.outputs.version && format('{0} ({1})', steps.release.outputs.version, steps.release.outputs.sha) || steps.release.outputs.sha }} · writer ${{ inputs.model }} · reviewers ${{ inputs.review-model }}
@@ -1001,6 +1072,7 @@ jobs:
           RESULT: ${{ needs.publish.outputs.result || 'failed' }}
           REASON: ${{ needs.publish.outputs.reason }}
           PR: ${{ needs.publish.outputs.pr }}
+          SERVER_PR: ${{ needs.publish.outputs.server_pr }}
           ROUNDS: ${{ needs.publish.outputs.rounds }}
           PAUSED_UNTIL: ${{ needs.publish.outputs.paused_until }}
 
