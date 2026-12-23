@@ -160,12 +160,12 @@ jobs:
             SUB_BRANCH="$SUB_BRANCH" BOT_CONFIG="$BOT_CONFIG" bash .shared-workflows/.github/actions/resolve-suggestion-scope/determine-changes.sh
           fi
 
-      - uses: r-lib/actions/setup-r@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2.14.0
+      - uses: r-lib/actions/setup-r@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2.14.1
         if: steps.files.outputs.count > 0
         with:
           use-public-rspm: true
 
-      - uses: r-lib/actions/setup-r-dependencies@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2.14.0
+      - uses: r-lib/actions/setup-r-dependencies@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2.14.1
         if: steps.files.outputs.count > 0
         with:
           extra-packages: any::roxygen2, any::httr2, any::jsonlite, any::processx, any::purrr, any::yaml
@@ -179,7 +179,7 @@ jobs:
         id: issue_token
         if: steps.files.outputs.count > 0 && inputs.self-test-fixture == ''
         continue-on-error: true
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
           client-id: ${{ secrets.app-client-id }}
           private-key: ${{ secrets.app-private-key }}
