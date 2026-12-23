@@ -80,9 +80,9 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: r-lib/actions/setup-pandoc@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2.14.0
+      - uses: r-lib/actions/setup-pandoc@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2.14.1
 
-      - uses: r-lib/actions/setup-r@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2.14.0
+      - uses: r-lib/actions/setup-r@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2.14.1
         with:
           r-version: ${{ matrix.r-version }}
           use-public-rspm: true
@@ -120,7 +120,7 @@ jobs:
       # and on Windows and R-devel R CMD check's manual build failed with
       # TinyTeX although the same .tex compiled (dsSupportClient #101), and
       # TinyTeX's packages took about 19 minutes on Windows.
-      - uses: r-lib/actions/setup-tinytex@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2.14.0
+      - uses: r-lib/actions/setup-tinytex@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2.14.1
         if: ${{ inputs.as-cran && !startsWith(matrix.os, 'windows') && matrix.r-version == 'release' }}
 
       # TinyTeX is minimal, and R CMD check doesn't install missing LaTeX
@@ -132,7 +132,7 @@ jobs:
         shell: pwsh
         run: tlmgr install inconsolata times helvetic psnfss ec upquote fancyvrb xcolor
 
-      - uses: r-lib/actions/setup-r-dependencies@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2.14.0
+      - uses: r-lib/actions/setup-r-dependencies@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2.14.1
         with:
           extra-packages: |
             any::rcmdcheck
@@ -167,14 +167,14 @@ jobs:
               if (is.null(d$RemoteSha)) "-" else substr(d$RemoteSha, 1, 7)))
           }
 
-      - uses: r-lib/actions/check-r-package@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2.14.0
+      - uses: r-lib/actions/check-r-package@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2.14.1
         if: ${{ !inputs.as-cran }}
         with:
           upload-snapshots: true
 
       # Like CRAN: with the PDF manual (the action's default skips it) and
       # CRAN's incoming checks (maintainer, spelling, URLs).
-      - uses: r-lib/actions/check-r-package@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2.14.0
+      - uses: r-lib/actions/check-r-package@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2.14.1
         if: ${{ inputs.as-cran }}
         env:
           _R_CHECK_CRAN_INCOMING_: ${{ inputs.cran-incoming && 'true' || 'false' }}
